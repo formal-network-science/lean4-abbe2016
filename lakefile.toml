@@ -1,0 +1,47 @@
+name = "Abbe2016"
+version = "0.1.0"
+keywords = ["math", "network-science"]
+description = "A Lean 4 formalization of Abbe, Bandeira, Hall 2016, Exact Recovery in the Stochastic Block Model"
+defaultTargets = ["Abbe2016", "Palomar"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+maxSynthPendingDepth = 3
+
+# The root of the collection: the shared library of network science.
+[[require]]
+name = "NetworkScience"
+git = "https://github.com/formal-network-science/lean4-netsci"
+rev = "9924a8c52c2f35cadaf901cbb54022923054c710"
+
+# The hub of this paper: The statistics of networks.
+[[require]]
+name = "NetSciStatistics"
+git = "https://github.com/formal-network-science/lean4-netsci-statistics"
+rev = "af88cfa549f27a1401e24fb7b8d11a588f7b2434"
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.37.0-rc1"
+
+# Every module of the project is in Abbe2016/, but its Challenge and its Solution, which are in
+# palomar/ (lean4-netsci, docs/CONVENTIONS.md, Sections 2 and 3). Lake fails on a glob whose
+# directory, or a root whose file, does not exist.
+
+# The paper's library, in the namespace Abbe2016: general mathematics in Abbe2016/Basic/, the
+# results the paper cites in Abbe2016/External/, the definitions of the Challenge in
+# Abbe2016/Defs.lean, and the paper's sections.
+[[lean_lib]]
+name = "Abbe2016"
+globs = ["Abbe2016.+"]
+
+# The paper's Challenge and Solution, the modules Abbe2016.Challenge and Abbe2016.Solution of
+# the source directory palomar/ (Comparator: palomar/Abbe2016/comparator.json). Declared last:
+# Lake gives a module to the last library whose patterns match it, and the glob above matches
+# these names when the paper's name is the root.
+[[lean_lib]]
+name = "Palomar"
+srcDir = "palomar"
+roots = ["Abbe2016.Challenge", "Abbe2016.Solution"]
