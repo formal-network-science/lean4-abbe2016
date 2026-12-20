@@ -16,8 +16,8 @@ and are not vacuous at `T* = 0`.
 
 The binomial estimates of the proof are in `Abbe2016.Basic.Binomial`: `C(N, k) ≤ (N e / k)^k`
 (Eqs. (32), (33)), `log C(N, k) ≥ k log N - log k! - log 4` for `k ≤ √N` (the bound the paper takes
-from its reference [28]), and `log k! ≤ (k + 1) log(k + 1) - k`, which holds for every `k` and
-exceeds the paper's `(k + 1) log((k + 1)/e)` (false for `k ≤ 5`) by `1`.
+from its reference [28]), and `log k! ≤ (k + 1) log((k + 1)/e)` for `k ≥ 6` (it fails for
+`k ≤ 5`), which the proof of Eq. (30) uses at indices that tend to infinity with `n`.
 
 The proof of Eq. (29) bounds every term `V(k, l)` by `exp(-L h(k/L, (l - k)/L) + k p + l q)`, with
 `L = (m/n) log n`, and minimises `h` over `τ`. The term `k p + l q`, which Eq. (31) counts in the
@@ -206,17 +206,14 @@ private theorem l7_termV_le {α β p q L E η : ℝ} (hα : 0 < α) (hβ : 0 < �
   rw [hk, hl]
   linarith [mul_le_mul_of_nonneg_left key hL.le]
 
-/-- Eqs. (35)-(39) for one binomial factor: with `m p = α L`, `τ = k / L`, `k² ≤ m` and
+/-- Eqs. (35)-(39) for one binomial factor: with `m p = α L`, `τ = k / L`, `6 ≤ k`, `k² ≤ m` and
 `p ≤ 1/2`, `log(C(m, k) p^k (1 - p)^(m - k)) ≥ -L (τ log(τ/e) - τ log α + α) - O(log(k + 1))
-- 2 α L p`, from `log C(m, k) ≥ k log m - log k! - log 4`, `log k! ≤ (k + 1) log(k + 1) - k`
-and `log(1 - p) ≥ -p - 2p²`.
-
-Departure from the paper: Eq. (35) merges the bound of [28] with
-`log k! ≤ (k + 1) log((k + 1)/e)`, which fails for `k ≤ 5` (`Nat.not_log_factorial_le_one`). The
-bound used here, `log k! ≤ (k + 1) log(k + 1) - k`, holds for every `k` and is larger by `1`, a
-constant that the error `O(log(k + 1))` absorbs. -/
+- 2 α L p`, from `log C(m, k) ≥ k log m - log k! - log 4` and `log k! ≤ (k + 1) log((k + 1)/e)`,
+merged as in Eq. (35), and `log(1 - p) ≥ -p - 2p²`. The bound on `log k!` holds for `k ≥ 6`
+(`Nat.log_factorial_le_of_six_le`); the indices of the proof of Eq. (30) are that large for `n`
+large. -/
 private theorem l7_binPMF_ge {m k : ℕ} {p α L : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1 / 2)
-    (hα : 0 < α) (hL : 0 < L) (hmp : m * p = α * L) (hk : k ^ 2 ≤ m) :
+    (hα : 0 < α) (hL : 0 < L) (hmp : m * p = α * L) (hk6 : 6 ≤ k) (hk : k ^ 2 ≤ m) :
     exp (-(L * (k / L * log (k / L / exp 1) - k / L * log α + α)) - (1 + log (k + 1) + log 4)
       - 2 * α * L * p) ≤ binPMF m p k := by
   have hkm : k ≤ m := (Nat.le_self_pow two_ne_zero k).trans hk
@@ -233,7 +230,8 @@ private theorem l7_binPMF_ge {m k : ℕ} {p α L : ℝ} (hp0 : 0 < p) (hp1 : p �
     rw [mul_add, mul_sub, l7_mul_div_log k L hL, ← mul_assoc, mul_div_cancel₀ _ hL.ne']
   rw [hexp]
   have hlc := Nat.log_choose_ge hk
-  have hlf := Nat.log_factorial_le k
+  have hlf := Nat.log_factorial_le_of_six_le hk6
+  rw [log_div (by positivity) (exp_pos 1).ne', log_exp] at hlf
   have hlogp : log p = log α + log L - log m := by
     have : p = α * L / m := by rw [eq_div_iff hm.ne', ← hmp]; ring
     rw [this, log_div (by positivity) hm.ne', log_mul hα.ne' hL.ne']
@@ -246,9 +244,7 @@ private theorem l7_binPMF_ge {m k : ℕ} {p α L : ℝ} (hp0 : 0 < p) (hp1 : p �
     linarith
   have hlog1p' : log (1 - p) ≤ 0 := Real.log_nonpos hq.le (by linarith)
   have hkk : (k : ℝ) * log (k + 1) ≤ k * log k + 1 := by
-    rcases Nat.eq_zero_or_pos k with rfl | hk0
-    · simp
-    have hk' : (0 : ℝ) < k := by exact_mod_cast hk0
+    have hk' : (0 : ℝ) < k := by exact_mod_cast (show 0 < k by omega)
     have h := Real.log_le_sub_one_of_pos (show 0 < ((k : ℝ) + 1) / k by positivity)
     rw [log_div (by positivity) hk'.ne', show ((k : ℝ) + 1) / k - 1 = 1 / k by field_simp; ring]
       at h
@@ -270,12 +266,13 @@ private theorem l7_binPMF_ge {m k : ℕ} {p α L : ℝ} (hp0 : 0 < p) (hp1 : p �
 `log V(k, l) ≥ -L h(τ, ε) - O(log(k + 1) + log(l + 1)) - 2 L (α p + β q)`. -/
 private theorem l7_termV_ge {α β p q L : ℝ} (hα : 0 < α) (hβ : 0 < β) {m k l : ℕ}
     (hp0 : 0 < p) (hp1 : p ≤ 1 / 2) (hq0 : 0 < q) (hq1 : q ≤ 1 / 2) (hL : 0 < L)
-    (hmp : m * p = α * L) (hmq : m * q = β * L) (hk : k ^ 2 ≤ m) (hl : l ^ 2 ≤ m) :
+    (hmp : m * p = α * L) (hmq : m * q = β * L) (hk6 : 6 ≤ k) (hl6 : 6 ≤ l) (hk : k ^ 2 ≤ m)
+    (hl : l ^ 2 ≤ m) :
     exp (-(L * hFun α β (k / L) (((l : ℝ) - k) / L)) -
       (2 + 2 * log 4 + log (k + 1) + log (l + 1)) - 2 * L * (α * p + β * q)) ≤
         termV m p q k l := by
-  have h1 := l7_binPMF_ge hp0 hp1 hα hL hmp hk
-  have h2 := l7_binPMF_ge hq0 hq1 hβ hL hmq hl
+  have h1 := l7_binPMF_ge hp0 hp1 hα hL hmp hk6 hk
+  have h2 := l7_binPMF_ge hq0 hq1 hβ hL hmq hl6 hl
   have hh := l7_hFun_eq hα hβ (k / L) (l / L)
   rw [show (l : ℝ) / L - k / L = (l - k) / L by ring] at hh
   have hpos : 0 ≤ binPMF m p k := l7_binPMF_nonneg hp0.le (by linarith)
@@ -410,7 +407,7 @@ private theorem l7_upper_core {α β c c' E η B a C L0 : ℝ} (hα : 0 < α) (h
     (hpn : edgeProb α n = α * log n / n) (hqn : edgeProb β n = β * log n / n)
     (hpα : α * (log n / n) < 1 / 2) (hqβ : β * (log n / n) < 1 / 2)
     (hpqη : 2 * (α * (α * (log n / n)) + β * (β * (log n / n))) < η / 2)
-    (hcL : max L0 (2 / a) ≤ c * log n)
+    (hcL : max L0 (7 / a) ≤ c * log n)
     (hsqn : c' * B ^ 2 * log n ^ 2 ≤ (n : ℝ) ^ ((1 : ℝ) / 2))
     (m : ℕ) (hcm : c * n ≤ m) (hmc : (m : ℝ) < c' * (n : ℝ) ^ ((3 : ℝ) / 2))
     (d : ℤ) (hd : |(d : ℝ)| ≤ E * (m / n * log n)) :
@@ -435,7 +432,7 @@ private theorem l7_upper_core {α β c c' E η B a C L0 : ℝ} (hα : 0 < α) (h
     have : c ≤ m / n := by rw [le_div_iff₀ hn0]; exact hcm
     exact mul_le_mul_of_nonneg_right this hlogn.le
   have hLL0 : L0 ≤ L := (le_max_left _ _).trans (hcL.trans hLc)
-  have haL : 2 ≤ a * L := by
+  have haL : 7 ≤ a * L := by
     have := (le_max_right _ _).trans (hcL.trans hLc)
     rw [div_le_iff₀ hapos] at this
     linarith
@@ -506,13 +503,21 @@ private theorem l7_upper_core {α β c c' E η B a C L0 : ℝ} (hα : 0 < α) (h
   have hl2m : l ^ 2 ≤ m := by
     have : (l : ℝ) ^ 2 ≤ m := (pow_le_pow_left₀ (Nat.cast_nonneg l) hlB 2).trans hBL
     exact_mod_cast this
+  -- `k, l ≥ 6`, from `a L ≥ 7`
+  have haLk := mul_le_mul_of_nonneg_right hta hL.le
+  have hk6 : 6 ≤ k := by
+    have : (6 : ℝ) ≤ k := by linarith
+    exact_mod_cast this
+  have hl6 : 6 ≤ l := by
+    have : (6 : ℝ) ≤ l := by rw [hlR, hdε]; linarith
+    exact_mod_cast this
   have hkmem : k ∈ range (m + 1) :=
     mem_range.2 (Nat.lt_succ_of_le ((Nat.le_self_pow two_ne_zero k).trans hk2m))
   -- `T* ≥ V(k, l)`
   refine le_trans ?_ (Finset.le_sup' (fun k : ℕ =>
     if 0 ≤ (k : ℤ) + d then termV m p q k ((k : ℤ) + d).toNat else 0) hkmem)
   simp only [hkd, ↓reduceIte, ← hldef]
-  refine le_trans ?_ (l7_termV_ge hα hβ hp0 hp1 hq0 hq1 hL hmp hmq hk2m hl2m)
+  refine le_trans ?_ (l7_termV_ge hα hβ hp0 hp1 hq0 hq1 hL hmp hmq hk6 hl6 hk2m hl2m)
   apply exp_le_exp.2
   have hεl : ((l : ℝ) - k) / L = ε := by rw [hlR, hεdef]; ring
   rw [hεl]
@@ -587,7 +592,7 @@ theorem lemma7_upper {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) {c c' : ℝ} (h
     have := (((hr.const_mul α).const_mul α).add ((hr.const_mul β).const_mul β)).const_mul 2
     simp only [mul_zero, add_zero] at this
     exact this.eventually (gt_mem_nhds (half_pos hη))
-  have hlogn : ∀ᶠ n : ℕ in atTop, max (max L0 0) (2 / a) ≤ c * log n :=
+  have hlogn : ∀ᶠ n : ℕ in atTop, max (max L0 0) (7 / a) ≤ c * log n :=
     ((Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).const_mul_atTop
       hc).eventually_ge_atTop _
   have hsq : ∀ᶠ n : ℕ in atTop, c' * B ^ 2 * log n ^ 2 ≤ (n : ℝ) ^ ((1 : ℝ) / 2) := by
