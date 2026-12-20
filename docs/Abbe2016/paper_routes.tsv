@@ -1,0 +1,68 @@
+# label	environment	proved	cited statements (from route_check.py extract, corrected by hand)
+# The TeX attributes the proof of Theorem 1 to "Theorem~\ref{lemma-conv}" (published: "Proof of Theorem 4"); it is the proof of theorem:mainlowerbound.
+# Labels starting with rt: are claims of the running text, eq: equations without a TeX label; lem:ml-swap is Lemma 5 and thm:full-recovery Theorem 4, unlabelled in the TeX.
+# Lemma 7 (lemma1) is two results, its equations lemma:result1 (29) and lemma:result2 (30).
+theorem:mainlowerbound	theorem	1	lemma:controlrhoisenough,lemma-conv,eq:7,eq:8,rt:beta0-isolated
+lemma_FAF	lemma	1	
+lemma:reverseunionboundH	lemma	1	lemma:delta910,lemma_FAF
+lemma:controlrhoisenough	lemma	1	lemma:reverseunionboundH
+lemma-conv	lemma	1	lemma:result2,eq:44,start
+eq:7	equation	1	
+eq:8	equation	1	
+eq:44	equation	1	
+rt:beta0-isolated	claim	0	
+theorem:main_upperbound_2	theorem	1	lem:ml-swap,eq:pF_unionbound_ITub,eq:outsidelemmaboundpf5_IT_ub,eq:with14epsilon_14
+lem:ml-swap	lemma	1	
+eq:def:Pnk_1	equation	1	
+eq:pF_unionbound_ITub	equation	1	lem:ml-swap,eq:def:Pnk_1
+eq:comesfromBernstein	equation	1	lemma:pnk_fromCLT_ITub
+eq:outsidelemmaboundpf5_IT_ub	equation	1	eq:pF_unionbound_ITub,eq:comesfromBernstein
+eq:with14epsilon_14	equation	1	eq:outsidelemmaboundpf5_IT_ub
+theorem:main_SDP_provenintheappendix	theorem	1	lemma:lemma1SDP,lemma:lemma2SDP,lemma:proj1,lemma:projorth1
+lemma:lemma1SDP	lemma	1	eq:20
+eq:20	equation	1	
+rt:sdp-relaxation	claim	1	
+lemma:lemma2SDP	lemma	1	
+theorem:MatrixBernstein	theorem	0	
+lemma:proj1	lemma	1	theorem:MatrixBernstein
+lemma:projorth1	lemma	1	theorem:MatrixBernstein
+thm:full-recovery	theorem	1	looseprobfail,failupperbound,fail:last,rt:degH2,rt:g1-sbm,rt:g-continuity,rt:partial-recovery
+looseprobfail	equation	1	prop:degH1
+rt:degH2	claim	1	prop:degH1
+rt:g1-sbm	claim	0	
+rt:g-continuity	claim	0	
+prop:degH1	lemma	1	
+behaviorT	equation	0	
+lemma:result1	equation	1	
+lemma:result2	equation	1	
+lemma:pnk_fromCLT_ITub	lemma	1	lemma:result1,eq:48,Bst1,smallsum
+eq:48	equation	1	
+Bst1	equation	1	
+failupperbound	lemma	1	lemma:result1,Bst1,smallsum
+lemma:delta910	lemma	1	
+eq:1	equation	0	
+rt:ml-rewrite	claim	0	
+rt:thm1-equiv	claim	0	
+rt:f-properties	claim	0	
+rt:detection-equiv	claim	0	
+rt:channel-code	claim	0	
+rt:map-optimal	claim	0	
+rt:ml-min-bisection	claim	0	
+rt:sdp-looser	claim	0	
+rt:sdp-31-3	claim	0	
+rt:sdp-factor-2	claim	0	
+rt:beta0-connected	claim	0	
+rt:zero-prohibits	claim	0	
+rt:alpha0-bipartite	claim	0	
+rt:threshold-possible	claim	0	
+fail:last	equation	1	looseprobfail
+rt:partial-recovery	claim	0	
+start	equation	1	eq:44
+smallsum	equation	1	eq:48
+eq:lemma10-rate	equation	1	
+rt:fig4	claim	0	
+rt:beta0-needs-2	claim	0	
+rt:connectivity-threshold	claim	0	
+rt:p-eq-q	claim	0	
+rt:sparse-impossible	claim	0	
+rt:objective	claim	0	
