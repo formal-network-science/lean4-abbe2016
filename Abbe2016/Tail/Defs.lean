@@ -45,6 +45,69 @@ noncomputable def tailTgen (Nz Nw : ℕ) (p q ε : ℝ) : ℝ :=
 `Bernoulli(p)` and `Z_1, …, Z_N` independent `Bernoulli(q)`, independent of the `W_i`. -/
 noncomputable def tailT (N : ℕ) (p q ε : ℝ) : ℝ := tailTgen N N p q ε
 
+section Measure
+
+open scoped ENNReal
+
+open MeasureTheory ProbabilityTheory unitInterval
+
+/-- The point `(1_{i ∈ s})_i` of `ℝ^N`, for `s ⊆ Fin N`. -/
+private def l7_pt {N : ℕ} (s : Finset (Fin N)) : Fin N → ℝ := fun i => if i ∈ s then 1 else 0
+
+/-- The mass `r^{|s|} (1 - r)^{N - |s|}` of the point `l7_pt s` under the product of `N` laws
+`Bernoulli(r)`. -/
+private noncomputable def l7_wt {N : ℕ} (r : I) (s : Finset (Fin N)) : ℝ≥0∞ :=
+  (∏ _i ∈ s, (unitInterval.toNNReal r : ℝ≥0∞)) *
+    ∏ _i ∈ univ \ s, (unitInterval.toNNReal (σ r) : ℝ≥0∞)
+
+/-- The indicator of a box is the product of the indicators of its sides. -/
+private theorem l7_indicator_pi {N : ℕ} (t : Fin N → Set ℝ) (x : Fin N → ℝ) :
+    (Set.univ.pi t).indicator (1 : (Fin N → ℝ) → ℝ≥0∞) x = ∏ i, (t i).indicator 1 (x i) := by
+  by_cases h : x ∈ Set.univ.pi t
+  · rw [Set.indicator_of_mem h, Pi.one_apply]
+    refine (Finset.prod_eq_one fun i _ => ?_).symm
+    rw [Set.indicator_of_mem (h i (Set.mem_univ i)), Pi.one_apply]
+  · rw [Set.indicator_of_notMem h]
+    simp only [Set.mem_pi, Set.mem_univ, true_implies, not_forall] at h
+    obtain ⟨i, hi⟩ := h
+    exact (Finset.prod_eq_zero (Finset.mem_univ i) (Set.indicator_of_notMem hi _)).symm
+
+/-- The product of `N` laws `Bernoulli(r)` on `{0, 1} ⊆ ℝ` is the sum, over `s ⊆ Fin N`, of the
+point masses at `l7_pt s` with the weights `l7_wt r s`. -/
+private theorem l7_pi_ber (N : ℕ) (r : I) :
+    Measure.pi (fun _ : Fin N => Ber((1 : ℝ), 0, r)) =
+      ∑ s : Finset (Fin N), l7_wt r s • Measure.dirac (l7_pt s) := by
+  refine Measure.pi_eq fun t ht => ?_
+  simp [Measure.dirac_apply' _ (MeasurableSet.univ_pi ht), Measure.dirac_apply' _ (ht _),
+    bernoulliMeasure_def]
+  simp only [ENNReal.smul_def, smul_eq_mul]
+  rw [Finset.prod_add, Finset.powerset_univ]
+  refine Finset.sum_congr rfl fun s _ => ?_
+  rw [l7_indicator_pi, ← Finset.prod_sdiff (Finset.subset_univ s)]
+  have h1 : ∏ i ∈ s, (t i).indicator (1 : ℝ → ℝ≥0∞) (l7_pt s i) =
+      ∏ i ∈ s, (t i).indicator 1 1 :=
+    Finset.prod_congr rfl fun i hi => by simp [l7_pt, hi]
+  have h0 : ∏ i ∈ univ \ s, (t i).indicator (1 : ℝ → ℝ≥0∞) (l7_pt s i) =
+      ∏ i ∈ univ \ s, (t i).indicator 1 0 :=
+    Finset.prod_congr rfl fun i hi => by simp [l7_pt, (Finset.mem_sdiff.1 hi).2]
+  rw [h1, h0, l7_wt, Finset.prod_mul_distrib, Finset.prod_mul_distrib]
+  ring
+
+/-- The product of the two products of Bernoulli laws is the sum of the point masses at the pairs
+`(l7_pt s, l7_pt t)`, with the weights `l7_wt q s * l7_wt p t`. -/
+private theorem l7_prod_ber (N : ℕ) (p q : I) :
+    (Measure.pi fun _ : Fin N => Ber((1 : ℝ), 0, q)).prod
+        (Measure.pi fun _ : Fin N => Ber((1 : ℝ), 0, p)) =
+      ∑ s : Finset (Fin N), ∑ t : Finset (Fin N),
+        (l7_wt q s * l7_wt p t) • Measure.dirac (l7_pt s, l7_pt t) := by
+  refine Measure.prod_eq fun A B hA hB => ?_
+  rw [l7_pi_ber, l7_pi_ber]
+  simp [Measure.dirac_apply' _ (hA.prod hB), Measure.dirac_apply' _ hA,
+    Measure.dirac_apply' _ hB, Set.indicator_prod_one, Finset.sum_mul_sum]
+  exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
+
+end Measure
+
 open MeasureTheory ProbabilityTheory unitInterval in
 /-- `tailT` is the probability of Definition 1 under the product of the Bernoulli laws. -/
 theorem tailT_eq_measure (N : ℕ) (p q : I) (ε : ℝ) :
@@ -52,7 +115,64 @@ theorem tailT_eq_measure (N : ℕ) (p q : I) (ε : ℝ) :
       ((Measure.pi fun _ : Fin N => Ber((1 : ℝ), 0, q)).prod
           (Measure.pi fun _ : Fin N => Ber((1 : ℝ), 0, p))).real
         {x | ε ≤ ∑ i, (x.1 i - x.2 i)} := by
-  sorry
+  set S := {x : (Fin N → ℝ) × (Fin N → ℝ) | ε ≤ ∑ i, (x.1 i - x.2 i)} with hSdef
+  -- the weights and the sums of the coordinates of the points
+  have hw : ∀ (r : I) (s : Finset (Fin N)),
+      (l7_wt r s).toReal = (r : ℝ) ^ #s * (1 - r) ^ (N - #s) := by
+    intro r s
+    simp [l7_wt, ENNReal.toReal_mul, Finset.card_sdiff, coe_symm_eq]
+  have hwt : ∀ (r : I) (s : Finset (Fin N)), l7_wt r s ≠ ⊤ := by
+    intro r s
+    simp [l7_wt, ENNReal.mul_ne_top]
+  have hpt : ∀ s : Finset (Fin N), ∑ i, l7_pt s i = #s := by
+    intro s
+    simp [l7_pt]
+  have hind : ∀ s t : Finset (Fin N),
+      (S.indicator (1 : (Fin N → ℝ) × (Fin N → ℝ) → ENNReal) (l7_pt s, l7_pt t)).toReal =
+        if ε ≤ (#s : ℝ) - #t then 1 else 0 := by
+    intro s t
+    have hmem : (l7_pt s, l7_pt t) ∈ S ↔ ε ≤ (#s : ℝ) - #t := by
+      rw [hSdef, Set.mem_ofPred_eq, Finset.sum_sub_distrib, hpt, hpt]
+    by_cases h : ε ≤ (#s : ℝ) - #t
+    · simp [Set.indicator_of_mem (hmem.2 h), h]
+    · simp [Set.indicator_of_notMem (fun h' => h (hmem.1 h')), h]
+  have hindt : ∀ s t : Finset (Fin N),
+      S.indicator (1 : (Fin N → ℝ) × (Fin N → ℝ) → ENNReal) (l7_pt s, l7_pt t) ≠ ⊤ := by
+    intro s t
+    unfold Set.indicator
+    split_ifs <;> simp
+  -- the probability as a finite sum
+  rw [l7_prod_ber, measureReal_def]
+  simp only [sum_apply, smul_apply, Measure.dirac_apply, smul_eq_mul]
+  -- the real value of each term
+  set G : ℕ → ℕ → ℝ := fun a b => if ε ≤ (a : ℝ) - b then
+    ((q : ℝ) ^ a * (1 - q) ^ (N - a)) * ((p : ℝ) ^ b * (1 - p) ^ (N - b)) else 0 with hG
+  have hX : ∀ s t : Finset (Fin N),
+      l7_wt q s * l7_wt p t * S.indicator 1 (l7_pt s, l7_pt t) ≠ ⊤ :=
+    fun s t => ENNReal.mul_ne_top (ENNReal.mul_ne_top (hwt q s) (hwt p t)) (hindt s t)
+  have hterm : ∀ s t : Finset (Fin N),
+      (l7_wt q s * l7_wt p t * S.indicator 1 (l7_pt s, l7_pt t)).toReal = G #s #t := by
+    intro s t
+    rw [ENNReal.toReal_mul, ENNReal.toReal_mul, hw, hw, hind]
+    simp only [hG]
+    split_ifs <;> ring
+  have hsum : (∑ s : Finset (Fin N), ∑ t : Finset (Fin N),
+      l7_wt q s * l7_wt p t * S.indicator 1 (l7_pt s, l7_pt t)).toReal =
+        ∑ s : Finset (Fin N), ∑ t : Finset (Fin N), G #s #t := by
+    rw [ENNReal.toReal_sum (fun s _ => ENNReal.sum_ne_top.2 fun t _ => hX s t)]
+    refine Finset.sum_congr rfl fun s _ => ?_
+    rw [ENNReal.toReal_sum (fun t _ => hX s t)]
+    exact Finset.sum_congr rfl fun t _ => hterm s t
+  -- the sum over the subsets, grouped by their sizes
+  rw [hsum, ← Finset.powerset_univ,
+    Finset.sum_powerset_apply_card (fun a => ∑ t ∈ (univ : Finset (Fin N)).powerset, G a #t),
+    Finset.card_univ, Fintype.card_fin, tailT, tailTgen, Finset.sum_comm]
+  refine Finset.sum_congr rfl fun l _ => ?_
+  rw [Finset.sum_powerset_apply_card (fun b => G l b), Finset.card_univ, Fintype.card_fin,
+    Finset.smul_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  simp only [hG, nsmul_eq_mul, binPMF]
+  split_ifs <;> ring
 
 /-- The term `V` of Lemma 7 at the integer indices `k` (the paper's `τ (m/n) log n`) and `l`
 (the paper's `(τ + ε)(m/n) log n`): `C(m, l) C(m, k) p^k q^l (1 - p)^(m - k) (1 - q)^(m - l)`,
