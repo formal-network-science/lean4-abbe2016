@@ -201,6 +201,18 @@ theorem sdp_factor_two :
 `(α - β)² - 4(α + β) + 4 = 0`. The caption prints `(α - β)² - 4(α + β) - 4 = 0`. -/
 theorem thresholdF_eq_one_iff {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β) (h : 2 < α + β) :
     thresholdF α β = 1 ↔ (α - β) ^ 2 - 4 * (α + β) + 4 = 0 := by
-  sorry
+  have hP : 0 ≤ α * β := mul_nonneg hα hβ
+  have hsq := Real.sq_sqrt hP
+  have hy : 0 < (α + β) / 2 - 1 := by linarith
+  rw [thresholdF]
+  constructor
+  · intro h1
+    have hs : √(α * β) = (α + β) / 2 - 1 := by linarith
+    rw [hs] at hsq
+    nlinarith
+  · intro h1
+    have h4 : α * β = ((α + β) / 2 - 1) ^ 2 := by nlinarith
+    rw [h4, Real.sqrt_sq hy.le]
+    ring
 
 end Abbe2016
