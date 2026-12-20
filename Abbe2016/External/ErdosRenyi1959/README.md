@@ -25,6 +25,11 @@ and `β = 0` of Section III.
 ## Proof
 
 Erdős and Rényi state the threshold for the graph with a given number of edges. The forms here
-are for `G(N, p)`, and are proved by the standard arguments: the first and second moments of the
-number of isolated vertices below the threshold, and the union bound over the cuts of the vertex
-set above it. Not proved yet.
+are for `G(N, p)`, and are proved by the standard arguments, not by theirs:
+
+- below the threshold, the second moment method for the number `X` of isolated vertices:
+  `E X = N(1 - p)^{N-1} → ∞`, `E X² = E X + N(N - 1)(1 - p)^{2N-3}`, and
+  `P(X > 0) ≥ (E X)² / E X²` (Cauchy-Schwarz);
+- above it, the union bound over the sets `T` with `1 ≤ |T| ≤ N/2` and no edge to their
+  complement, `P(disconnected) ≤ ∑_{k ≤ N/2} C(N, k)(1 - p)^{k(N - k)}`, each term at most `r^k`
+  with `r → 0`.

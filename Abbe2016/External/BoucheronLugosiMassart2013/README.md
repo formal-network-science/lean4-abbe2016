@@ -17,5 +17,7 @@ for sums of centred Bernoulli variables, bounded by `1 + O(log n / n)`.
 
 ## Proof
 
-By the moment generating function: Bernstein's bound on the moment generating function of a
-centred variable bounded above, and Markov's inequality. Not proved yet.
+By Chernoff's method: Bernstein's bound on the moment generating function of a centred variable
+bounded above by `b`, `E e^{s X} ≤ exp(s² E X² / (2(1 - s b/3)))` for `0 ≤ s < 3/b` (from
+`(1 - x/3) e^x ≤ 1 + 2x/3 + x²/6`), the product of the moment generating functions of independent
+variables, and Markov's inequality, at `s = t/(v + b t/3)` (at `s = 3/(2b)` when `v = 0`).

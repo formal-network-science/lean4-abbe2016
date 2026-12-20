@@ -17,5 +17,6 @@ Lemma 10 (degrees inside `H`), Lemma 9 (the second sum of Eq. (56)) and Lemma 14
 
 ## Proof
 
-By the moment generating function of the binomial distribution and Markov's inequality, with the
-optimal parameter `log t`. Not proved yet.
+By the moment generating function of the binomial distribution, `(1 - p + p e^s)^N ≤
+exp(N p (e^s - 1))`, and Markov's inequality on `e^{s X}`, with the optimal parameter `s = log t`:
+the argument of Mitzenmacher and Upfal.
