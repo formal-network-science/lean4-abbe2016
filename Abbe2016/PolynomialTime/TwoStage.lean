@@ -178,8 +178,9 @@ theorem twoStageAlgorithm_polyTime (a D : ℕ) :
     PolyTimeEstimatorWith (fun n G H₁ => twoStageAlgorithm (spectralPartition a D n) G H₁) :=
   pt_twoStage (spectralPartition_polyTime a D)
 
-/-- **Theorem 4** with its efficiency: for `α > β ≥ 0` with `f(α, β) > 1` an estimator computed in
-polynomial time from `G` and an independent Erdős–Rényi graph recovers the communities w.h.p. -/
+/-- **Theorem 4** (`thm:full-recovery`) with its efficiency: for `α > β ≥ 0` with `f(α, β) > 1` an
+estimator computed in polynomial time from `G` and an independent Erdős–Rényi graph recovers the
+communities with high probability. -/
 theorem theorem4_polyTime (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) (h : 1 < (α + β) / 2 - √(α * β)) :
     ∃ C > 0, ∃ est : (n : ℕ) → SimpleGraph (Fin n) → SimpleGraph (Fin n) → Fin n → Bool,
       PolyTimeEstimatorWith est ∧ Tendsto (fun m : ℕ =>

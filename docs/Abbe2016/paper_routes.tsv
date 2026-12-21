@@ -19,7 +19,7 @@ eq:pF_unionbound_ITub	equation	1	lem:ml-swap,eq:def:Pnk_1
 eq:comesfromBernstein	equation	1	lemma:pnk_fromCLT_ITub
 eq:outsidelemmaboundpf5_IT_ub	equation	1	eq:pF_unionbound_ITub,eq:comesfromBernstein
 eq:with14epsilon_14	equation	1	eq:outsidelemmaboundpf5_IT_ub
-theorem:main_SDP_provenintheappendix	theorem	1	lemma:lemma1SDP,lemma:lemma2SDP,lemma:proj1,lemma:projorth1
+theorem:main_SDP_provenintheappendix	theorem	1	lemma:lemma1SDP,lemma:lemma2SDP,lemma:proj1,lemma:projorth1,rt:sdp-polytime
 lemma:lemma1SDP	lemma	1	eq:20
 eq:20	equation	1	
 rt:sdp-relaxation	claim	1	
@@ -56,7 +56,7 @@ rt:beta0-connected	claim	0
 rt:zero-prohibits	claim	0	
 rt:alpha0-bipartite	claim	0	
 rt:threshold-possible	claim	0	
-fail:last	equation	1	looseprobfail
+fail:last	equation	1	looseprobfail,failupperbound
 rt:partial-recovery	claim	0	
 start	equation	1	eq:44
 smallsum	equation	1	
@@ -67,3 +67,5 @@ rt:connectivity-threshold	claim	0
 rt:p-eq-q	claim	0	
 rt:sparse-impossible	claim	0	
 rt:objective	claim	0	
+rt:ml-np-hard	claim	0	
+rt:sdp-polytime	claim	0	

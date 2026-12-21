@@ -1,1 +1,15 @@
 # label	±other	reason
+eq:comesfromBernstein	-lemma:pnk_fromCLT_ITub	Eq. (13) holds for every n with no o(1) in the exponent, and Lemma 8, which the paper cites for it, gives it only with an o(1): it is proved by the exact Chernoff bound P(Z >= W) <= inf_t E exp(t (Z - W)).
+eq:outsidelemmaboundpf5_IT_ub	-eq:comesfromBernstein	Eq. (14) has an o(1) in the exponent, which Lemma 8 allows: it is proved from Lemma 8 directly, the use that the paper announces for that lemma.
+theorem:main_SDP_provenintheappendix	+rt:sdp-relaxation	The feasibility of g g^T for the program (17), which the proof of Lemma 6 uses without saying so.
+lemma:lemma1SDP	+rt:sdp-relaxation	The feasibility of g g^T for the program (17), which the paper leaves implicit.
+lemma:lemma2SDP	+eq:20	The decomposition 2 L_SBM + 11^T = C - Gamma is computed entry by entry, and its diagonal is Eq. (20); the paper leaves this implicit.
+lemma:lemma2SDP	+eq:7	The printed Lemma 11 has no margin in its hypotheses, and its proof leaves out the cross terms. For f(alpha, beta) <= 1 the second hypothesis fails, by the lower bound of Section V on the probability that a vertex has as many neighbours across as inside.
+lemma:lemma2SDP	+eq:8	As for eq:7: the lower bound of Section V, for the case f(alpha, beta) <= 1 of the printed Lemma 11.
+lemma:lemma2SDP	+eq:lemma10-rate	As for eq:7: the degrees inside the set H are small, for the case f(alpha, beta) <= 1 of the printed Lemma 11.
+lemma:lemma2SDP	+lemma-conv	As for eq:7: Lemma 4 is the lower bound itself, for the case f(alpha, beta) <= 1 of the printed Lemma 11.
+lemma:proj1	+eq:20	The entries of Gamma come from the decomposition 2 L_SBM + 11^T = C - Gamma, whose diagonal is Eq. (20); the paper leaves this implicit.
+lemma:projorth1	+eq:20	The entries of Gamma come from the decomposition 2 L_SBM + 11^T = C - Gamma, whose diagonal is Eq. (20); the paper leaves this implicit.
+looseprobfail	-prop:degH1	Eq. (23) is stated for every graph H_1 whose complement has the degrees that the paper assumes; Lemma 14 enters in Theorem 4, where H_1 is random.
+rt:degH2	-prop:degH1	The degree of a vertex in H_2 is n - 1 minus its degree in H_1, so the bound n (1 - 2C / log n) asks for deg(H_1) <= 2 C n / log n - 1, one less than Lemma 14 gives: the argument of Lemma 14 is made at that value.
+failupperbound	-smallsum	Eq. (52) is about the sum at the offset 0, and Lemma 9 has the offset -gamma delta log n, for which the paper says that the argument is the same: it is made there again.

@@ -91,7 +91,9 @@ theorem computableInPolyTime_sdpLabels : ComputableInPolyTime sdpLabels encRows 
 theorem length_graphRows {n : ℕ} (G : SimpleGraph (Fin n)) : (graphRows G).length = n := by
   simp [graphRows]
 
-/-- **The estimator is computed in polynomial time.** -/
+/-- **The estimator is computed in polynomial time** (`rt:sdp-polytime`, Section VI: "any SDP can be
+solved in polynomial time using methods such as the Interior Point Method"): the program (17) is
+solved to within `1 / sdpPrecision n` by the interior point method. -/
 theorem sdpEstimator_polyTime : PolyTimeEstimator sdpEstimator := by
   refine ⟨sdpLabels, polyTime_iff.2 computableInPolyTime_sdpLabels, fun n G => ?_⟩
   refine List.ext_getElem (by simp [sdpLabels, length_graphRows]) fun i h1 h2 => ?_

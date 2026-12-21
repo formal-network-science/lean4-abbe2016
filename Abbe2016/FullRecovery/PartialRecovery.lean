@@ -449,8 +449,8 @@ theorem pr_tendsto_delta {α β c₁ : ℝ} (hβα : β < α) :
     rw [Real.sqrt_mul hC.le]; field_simp; ring
   rw [hs, h4, div_mul_div_comm, mul_one, mul_comm α]
 
-/-- **The trimmed spectral partition has the guarantee of partial recovery**: for `α > β ≥ 0`, the
-procedure `spectralPartition` with `a = ⌊C (α + β) / 2⌋` and `D = ⌈20 C α⌉`, on the sparse model
+/-- **The trimmed spectral partition has the guarantee of partial recovery** (`rt:partial-recovery`):
+for `α > β ≥ 0`, the procedure `spectralPartition` with `a = ⌊C (α + β) / 2⌋` and `D = ⌈20 C α⌉`, on the sparse model
 with parameters `(C α, C β)`, returns with high probability a balanced partition correct on all but
 a fraction `δ(C) → 0` of the vertices.
 
