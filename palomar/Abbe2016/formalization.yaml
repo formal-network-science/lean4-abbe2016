@@ -1,0 +1,325 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Abbe, Bandeira and Hall 2016: exact recovery in the stochastic block model"
+  description: >-
+    A Lean 4 formalization of Abbe, Bandeira and Hall, "Exact Recovery in the Stochastic Block
+    Model" (IEEE Transactions on Information Theory 62(1), 471-487, 2016). A random graph has n
+    vertices in two hidden communities of equal size, and edges with probability a log n / n inside
+    a community and b log n / n across, a > b >= 0.
+
+
+    Proved, with no assumption: if (a + b)/2 - sqrt(ab) < 1, maximum likelihood, and every other
+    estimator, fails with probability bounded away from zero (Theorem 1); if it is above 1, maximum
+    likelihood recovers the communities with high probability (Theorem 2); if
+    (a - b)^2 > 8(a + b) + (8/3)(a - b), a semidefinite program has the communities as its unique
+    solution with high probability, and an estimator computed in polynomial time recovers them
+    (Theorem 3); above the threshold, a partial recovery followed by local improvements recovers
+    them too, and it is computed in polynomial time (Theorem 4). Polynomial time is that of
+    multitape Turing machines, from CSLib.
+
+
+    The lemmas of the paper, its claims in running text, and the results from prior work that its
+    proofs use (Tropp's matrix Bernstein inequality, the connectivity threshold of random graphs,
+    the partial recovery) are proved as well; the claims that are false as printed are proved in
+    corrected form. The numerical experiments and the comparisons with other work are not
+    formalized.
+  authors:
+    - "The-Anh Vu-Le"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "The-Anh Vu-Le"
+
+classification:
+  arxiv: ["math.PR", "cs.SI"]
+  msc2020: ["62H30", "05C80", "60C05", "90C22", "60B20", "60E15", "68Q25"]
+
+sources:
+  - title: "Exact Recovery in the Stochastic Block Model"
+    authors:
+      - "Emmanuel Abbe"
+      - "Afonso S. Bandeira"
+      - "Georgina Hall"
+    id: "doi:10.1109/TIT.2015.2490670"
+    type: "article"
+    location: "IEEE Transactions on Information Theory 62(1), 471-487 (2016); arXiv:1405.3267"
+    relationship: "formalizes"
+    author_endorsement: "not-contacted"
+  - title: "User-friendly tail bounds for sums of random matrices"
+    authors:
+      - "Joel A. Tropp"
+    id: "doi:10.1007/s10208-011-9099-z"
+    type: "article"
+    location: "Foundations of Computational Mathematics 12(4), 389-434 (2012)"
+    relationship: "background"
+    note: >-
+      Theorem 1.4 is the paper's Theorem 5, used by Lemmas 12 and 13; proved by Tropp's argument,
+      through Lieb's concavity theorem, in the package lean4-matrix-concentration. The case of
+      dimension one, which the paper calls Bernstein's inequality, is proved by Chernoff's method.
+  - title: "On random graphs I; On the evolution of random graphs"
+    authors:
+      - "Paul Erdos"
+      - "Alfred Renyi"
+    type: "article"
+    location: "Publicationes Mathematicae Debrecen 6, 290-297 (1959); Publ. Math. Inst. Hung. Acad. Sci. 5, 17-61 (1960)"
+    relationship: "background"
+    note: >-
+      The connectivity threshold, used for b = 0; proved for G(N, p) by the second moment method
+      and the union bound over cuts.
+  - title: "Probability and Computing"
+    authors:
+      - "Michael Mitzenmacher"
+      - "Eli Upfal"
+    type: "book"
+    location: "Cambridge University Press (2005), Theorem 4.4"
+    relationship: "background"
+    note: >-
+      Not cited by the paper; the source of the form of the multiplicative Chernoff bound that the
+      paper uses without a reference. Proved by its argument.
+  - title: "Community detection thresholds and the weak Ramanujan property"
+    authors:
+      - "Laurent Massoulie"
+    id: "doi:10.1145/2591796.2591857"
+    type: "article"
+    location: "STOC 2014, 694-703"
+    relationship: "background"
+    note: >-
+      The paper takes from it a partial recovery correct on a fraction 1 - delta(C) of the
+      vertices, delta(C) -> 0. Its main theorem does not state this; it follows from its Theorem 2.1
+      (iii), for independent labels and without balance. Its own theorems are not formalized.
+  - title: "Stochastic block model and community detection in sparse graphs: a spectral algorithm with optimal rate of recovery"
+    authors:
+      - "Peter Chin"
+      - "Anup Rao"
+      - "Van Vu"
+    id: "arXiv:1501.05021"
+    type: "article"
+    location: "COLT 2015"
+    relationship: "background"
+    note: >-
+      Not cited by the paper; its spectral partition and its argument prove the partial recovery
+      that Theorem 4 needs.
+  - title: "Spectral techniques applied to sparse random graphs"
+    authors:
+      - "Uriel Feige"
+      - "Eran Ofek"
+    id: "doi:10.1002/rsa.20089"
+    type: "article"
+    location: "Random Structures & Algorithms 27(2), 251-275 (2005)"
+    relationship: "background"
+    note: >-
+      Not cited by the paper; its bound on the spectral norm of a sparse random graph, in the form
+      of Chin, Rao and Vu, is proved in lean4-matrix-concentration and used for the partial recovery
+      and for Lemma 11.
+  - title: "Achieving Exact Cluster Recovery Threshold via Semidefinite Programming"
+    authors:
+      - "Bruce Hajek"
+      - "Yihong Wu"
+      - "Jiaming Xu"
+    id: "doi:10.1109/TIT.2016.2546280"
+    type: "article"
+    location: "IEEE Transactions on Information Theory 62(5), 2788-2797 (2016)"
+    relationship: "background"
+    note: >-
+      Not cited by the paper; its dual certificate, valid down to the threshold, proves Lemma 11 as
+      printed.
+  - title: "Random Laplacian Matrices and Convex Relaxations"
+    authors:
+      - "Afonso S. Bandeira"
+    id: "doi:10.1007/s10208-016-9341-9"
+    type: "article"
+    location: "Foundations of Computational Mathematics 18(2), 345-379 (2018)"
+    relationship: "background"
+    note: "A second source of the theorem that the semidefinite program succeeds down to the threshold."
+  - title: "Some simplified NP-complete graph problems"
+    authors:
+      - "Michael R. Garey"
+      - "David S. Johnson"
+      - "Larry Stockmeyer"
+    id: "doi:10.1016/0304-3975(76)90059-1"
+    type: "article"
+    location: "Theoretical Computer Science 1(3), 237-267 (1976)"
+    relationship: "background"
+    note: >-
+      The NP-completeness of minimum bisection, behind the remark that maximum likelihood is
+      NP-hard; proved by its reduction in the package lean4-complexity.
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers-2018/tree/main/arxiv/1810.09533"
+    relationship: "independent"
+    note: >-
+      Lean 4. Kleijn and van Waaij (2023), arXiv:1810.09533: exact recovery by every maximum
+      likelihood estimator above the threshold, for sequences of parameters; for constant parameters
+      this is Theorem 2 of the paper, by a union bound with the Hellinger affinity in place of Lemma
+      8. (Search of 21 December 2026; the
+      statements read, not built. No code of it is used.)
+  - id: "https://github.com/google-deepmind/formal-papers-2021/tree/main/arxiv/2106.05644"
+    relationship: "independent"
+    note: >-
+      Lean 4. Wang, Liu, Zhou and So, arXiv:2106.05644: projected power iterations recover equal
+      communities above the threshold, from a starting point assumed close to the truth. (Search of
+      21 December 2026; the statements read, not built. No code of it is used.)
+  - id: "https://github.com/cslib-community/cslib-frontier"
+    relationship: "builds-on"
+    note: >-
+      Lean 4. Its library on computation in polynomial time is used here, at a commit without its
+      files on community detection. Those prove exact recovery in polynomial time for two
+      communities with fixed edge probabilities, not at the logarithmic scale of the paper. (Search
+      of 21 December 2026; the statements read, not built.)
+  - id: "https://github.com/vltanh/lean4-power-of-few"
+    relationship: "adapts"
+    note: >-
+      Lean 4, by the maintainer of this project. The proof of the bound of Feige and Ofek on the
+      spectral norm of a sparse random graph, in the required package lean4-matrix-concentration, is
+      adapted from it.
+
+status:
+  scope: >-
+    Every mathematical claim of the paper (the published article and arXiv:1405.3267v4) is
+    formalized and proved with no assumption: Theorems 1 to 5, Lemmas 1 to 14, the displayed
+    equations that the proofs use, the claims of the running text, and the claims on running times,
+    for multitape Turing machines over a binary alphabet. The claims that are false as printed are
+    proved in corrected form. The results from prior work that the proofs use are proved: the matrix
+    and scalar Bernstein inequalities, the multiplicative Chernoff bound, the connectivity threshold
+    of random graphs, and a partial recovery with the guarantee that Theorem 4 needs. In the
+    polynomial-time form of Theorem 4 the time to draw the auxiliary random graph is not counted.
+    Not formalized: the numerical experiments (Fig. 4), the comparison with channel coding beyond
+    the rate of the code, the earlier results that the paper mentions for context, and the open
+    problems (the report's Section 9).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-5", "claude-opus-5-6", "claude-haiku-5-5"]
+      framework: "Claude Code 2.1.353 and 2.1.354 (VS Code extension)"
+      tool_setup: >-
+        The formalize-math-paper skill (https://github.com/vltanh/formalize-math-paper, version
+        4.8.1). One main session: it read the paper, wrote the statements and the Challenge,
+        integrated the proofs, ran the checks and wrote the documents. Parallel sub-agents proved
+        the library by sections, built the packages lean4-matrix-concentration and lean4-complexity
+        (its branch for minimum bisection and the semidefinite program), reviewed the statements,
+        the proofs and the report, and searched the literature. Claude Opus 5.5 on 19 December 2026,
+        Claude Opus 5.6 on 21 December 2026; Claude Haiku 5.5 read web pages. Lean v4.37.0-rc1,
+        Mathlib v4.37.0-rc1.
+      cost:
+        wall_time: "43.5 h elapsed (19 to 21 December 2026), of which 3.8 h of work, with a pause between"
+        spend_usd: "not tracked"
+        hardware: "local machine and API"
+      prompting_notes: >-
+        The maintainer chose the scope: the cited matrix Bernstein inequality proved in a package of
+        its own, Theorem 4 with no assumption, the claims on running times in a model of
+        computation, and statements as close as possible to the printed ones.
+  spend_usd: "not tracked"
+  notes: >-
+    The AI system wrote the code and the documents. No person has reviewed the statements or the
+    proofs; Lean has checked the proofs. Independent AI agents compared the statements and the
+    proofs with the paper and its sources, and checked the findings of the report.
+
+fidelity:
+  divergences: >-
+    Corrections of statements (the report's Section 3): the matrix of Lemma 6 is 2 L + 11^T (E9);
+    the exponent of Lemma 9 is g(a, b, -gamma delta) with the g of the proof of Theorem 4 (E17); the
+    constant 31/3 is 32/3 (E3); connectivity for a = 0 needs b > 2 (E1); the bound on log k! holds
+    for k >= 6 (E14); Eq. (52) holds for the sums, with the factors of E16; the curve of Fig. 4
+    (E19). Hypotheses made explicit: n >= 4 in Lemma 1, n large in Lemmas 2 and 10, delta small in
+    Lemma 9, and a balanced partial recovery in Theorem 4, whose last rule needs it. Departures from
+    the paper's proofs (the report's Section 7): Eq. (13) by Chernoff's bound, since Lemma 8 has an
+    o(1) in the exponent; Lemma 3 by a bound for every n instead of a limit; Lemma 7 with an error
+    term kept, since it is not uniform in tau; Lemma 9 with 2 delta n terms, since the paper's
+    inequality goes the wrong way; Lemma 11 as printed by the certificate of Hajek, Wu and Xu above
+    the threshold and by the failure of its second hypothesis below it, since the paper's proof
+    leaves out cross terms, and Theorem 3 through a form of Lemma 11 with a margin, by the paper's
+    argument; Theorem 4 with the actual counts, a fixed accuracy, the rule on the numbers of flips
+    and the case b = 0 treated, and the partial recovery proved for the spectral partition of Chin,
+    Rao and Vu, since the result cited is for independent labels and does not give a balanced
+    partition. Failure with probability tending to 1 below the threshold and recovery at the
+    threshold, stated without proof, are proved, the first by the estimates of Theorem 1, the second
+    by a sharpened Chernoff bound. Readings: the model as a finite sum over balanced labellings and
+    graphs; edge probabilities clamped at 1; recovery up to a global flip; ties count as failures of
+    maximum likelihood; o(1) terms written out; polynomial time on multitape Turing machines, and
+    the semidefinite program solved to a precision that is enough to read the communities.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Claude Opus 5.5 sub-agent: the statements against the TeX source, before the proofs"
+    - "Claude Opus 5.6 sub-agents: the proofs of Theorems 1 and 2 and of the tail estimates; the semidefinite program, Section VII, the discussion and the cited results; the margin form of Lemma 11, the partial recovery and the running times, against the TeX source"
+    - "Claude Opus 5.6 sub-agents: the packages lean4-matrix-concentration and the minimum bisection and semidefinite program of lean4-complexity, against their sources"
+    - "Claude Opus 5.6 sub-agents: the report's findings, recomputed, and its account of the literature"
+  notes: >-
+    Independent agents checked every statement against the TeX source before it was proved, compared
+    the proofs with the paper's, the packages with their sources, and the report's findings and
+    account of the literature with the sources. No person has reviewed the work.
+
+alignment:
+  namespace: "Abbe2016Challenge"
+  statements:
+    - source: "Theorem 1"
+      lean: "Abbe2016Challenge.theorem1"
+      module: "Abbe2016.Challenge"
+      status: "proved"
+      note: "below the threshold, maximum likelihood fails with probability bounded away from zero"
+    - source: "Section III"
+      lean: "Abbe2016Challenge.theorem1_estimator"
+      module: "Abbe2016.Challenge"
+      status: "proved"
+      note: "below the threshold, every estimator fails with probability bounded away from zero"
+    - source: "Theorem 2"
+      lean: "Abbe2016Challenge.theorem2"
+      module: "Abbe2016.Challenge"
+      status: "proved"
+      note: "above the threshold, maximum likelihood recovers the communities with high probability"
+    - source: "Theorem 3"
+      lean: "Abbe2016Challenge.theorem3"
+      module: "Abbe2016.Challenge"
+      status: "proved"
+      note: "the semidefinite program (17) has the unique solution g g^T with high probability"
+    - source: "Theorem 3, last sentence"
+      lean: "Abbe2016Challenge.theorem3_polyTime"
+      module: "Abbe2016.Challenge"
+      status: "proved"
+      note: "one estimator computed in polynomial time on a multitape Turing machine recovers the communities under the condition of Theorem 3"
+    - source: "Theorem 4"
+      lean: "Abbe2016Challenge.theorem4"
+      module: "Abbe2016.Challenge"
+      status: "proved"
+      note: "for every partial recovery with the guarantee of Section VII-B, balanced partitions included"
+    - source: "Section VII-B"
+      lean: "Abbe2016Challenge.partialRecovery_exists"
+      module: "Abbe2016.Challenge"
+      status: "proved"
+      note: "a partial recovery with that guarantee, computed in polynomial time, exists; the paper cites it"
+    - source: "Theorem 4, Section VII-B"
+      lean: "Abbe2016Challenge.theorem4_polyTime"
+      module: "Abbe2016.Challenge"
+      status: "proved"
+      note: "with an efficient partial recovery, the algorithm of Theorem 4 is computed in polynomial time from the graph and the random graph it draws"
+    - source: "Section III"
+      lean: "Abbe2016Challenge.sbmProb_true"
+      module: "Abbe2016.Challenge"
+      status: "proved"
+      note: "compared theorem: the model is a probability distribution"
+    - source: "Section III"
+      lean: "Abbe2016Challenge.edgeProb_eventually_eq"
+      module: "Abbe2016.Challenge"
+      status: "proved"
+      note: "compared theorem: the edge probability is c log n / n for n large"
+    - source: "Section III"
+      lean: "Abbe2016Challenge.mlFails_iff_cut"
+      module: "Abbe2016.Challenge"
+      status: "proved"
+      note: "compared theorem: maximum likelihood is the minimum bisection"
+    - source: "Theorem 2"
+      lean: "Abbe2016Challenge.threshold_iff"
+      module: "Abbe2016.Challenge"
+      status: "proved"
+      note: "the two forms of the condition of Theorem 2"
+
+acknowledgements: >-
+  Mathlib. CSLib and cslib-frontier for Turing machines, encodings and polynomial time. The packages
+  lean4-matrix-concentration and lean4-complexity. The libraries of the collection, lean4-netsci and
+  lean4-netsci-statistics.
