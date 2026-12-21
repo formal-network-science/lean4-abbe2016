@@ -4,10 +4,16 @@ public import Abbe2016.SDP.Lemma11
 
 /-! # Theorem 3: the SDP recovers the communities
 
-Lemma 11 reduces condition (21) to the largest eigenvalues of the projections `Γ^1` and `Γ^{⊥1}`,
-which Lemmas 12 and 13 bound with the matrix Bernstein inequality (Theorem 5,
-`External.Tropp2012.matrixBernstein`), applied to `Γ` as a sum of independent matrices, one for each
-pair. Theorem 3 follows by Lemma 6.
+Theorem 3 follows from Lemma 6 and condition (21), which Lemma 11 derives from bounds on the largest
+eigenvalues of the projections `Γ^1` and `Γ^{⊥1}` of `Γ`. Lemmas 12 and 13 give these bounds with
+the matrix Bernstein inequality (Theorem 5, `External.Tropp2012.matrixBernstein`), applied to `Γ` as
+a sum of independent matrices, one for each pair.
+
+Lemma 11 is used in the form with a margin (`lemma11_margin`), where the bounds are at `1 - η` times
+the eigenvalues of `C`. `lemma12_margin` and `lemma13_margin` prove them there, by the computations
+of the paper; the strict inequality `(α - β)² > 8(α + β) + (8/3)(α - β)` leaves room for `η > 0`.
+`lemma12` and `lemma13` are the statements of the paper, the case `η = 0`. `condition21_tendsto` is
+the conclusion on condition (21).
 
 All of it given the standard labelling of `Fin (2 m)`, with `p = α log n / n`, `q = β log n / n`;
 `Abbe2016.MainResults` transfers Theorem 3 to the model with a uniform labelling. -/
@@ -19,46 +25,6 @@ namespace Abbe2016
 open Finset Matrix Filter Topology Real
 
 variable {n : ℕ}
-
-/-! ### Eigenvalues and norms through quadratic forms -/
-
-/-- `λ_max(A) ≤ R` when `xᵀ A x ≤ R xᵀ x` for every `x`, for `R ≥ 0`: an eigenvector `v` of the
-eigenvalue `μ` has `vᵀ A v = μ vᵀ v`. -/
-private lemma sdp2_lambdaMax_le {d : ℕ} {A : Matrix (Fin d) (Fin d) ℝ} {R : ℝ} (hR : 0 ≤ R)
-    (h : ∀ x : Fin d → ℝ, x ⬝ᵥ (A *ᵥ x) ≤ R * (x ⬝ᵥ x)) :
-    External.Tropp2012.lambdaMax A ≤ R := by
-  refine Real.sSup_le (fun μ hμ => ?_) hR
-  rw [← spectrum_toLin', ← Module.End.hasEigenvalue_iff_mem_spectrum] at hμ
-  obtain ⟨v, hv⟩ := hμ.exists_hasEigenvector
-  have hAv : A *ᵥ v = μ • v := by
-    have := hv.apply_eq_smul
-    rwa [Matrix.toLin'_apply] at this
-  have hvv : 0 < v ⬝ᵥ v := by
-    have := dotProduct_star_self_pos_iff.2 hv.2
-    simpa using this
-  have := h v
-  rw [hAv, dotProduct_smul, smul_eq_mul] at this
-  exact le_of_mul_le_mul_right this hvv
-
-open scoped Matrix.Norms.L2Operator in
-/-- The spectral norm of a positive semidefinite matrix `A` is at most `c` when
-`xᵀ A x ≤ c xᵀ x` for every `x`: it is the supremum of the Rayleigh quotients. -/
-private lemma sdp2_norm_le {d : ℕ} {A : Matrix (Fin d) (Fin d) ℝ} (hA : A.PosSemidef) {c : ℝ}
-    (hc : 0 ≤ c) (h : ∀ x : Fin d → ℝ, x ⬝ᵥ (A *ᵥ x) ≤ c * (x ⬝ᵥ x)) : ‖A‖ ≤ c := by
-  have hsymm : (toEuclideanCLM (n := Fin d) (𝕜 := ℝ) A).IsSymmetric :=
-    isSymmetric_toEuclideanLin_iff.2 hA.isHermitian
-  rw [cstar_norm_def, ContinuousLinearMap.norm_eq_iSup_rayleighQuotient _ hsymm]
-  refine Real.iSup_le (fun x => ?_) hc
-  have hq : (toEuclideanCLM (n := Fin d) (𝕜 := ℝ) A).reApplyInnerSelf x =
-      x.ofLp ⬝ᵥ (A *ᵥ x.ofLp) := by
-    simp [ContinuousLinearMap.reApplyInnerSelf, EuclideanSpace.inner_eq_star_dotProduct]
-  have hx : ‖x‖ ^ 2 = x.ofLp ⬝ᵥ x.ofLp := by
-    rw [EuclideanSpace.norm_sq_eq]
-    simp [dotProduct, sq]
-  have h0 : 0 ≤ x.ofLp ⬝ᵥ (A *ᵥ x.ofLp) := by simpa using hA.dotProduct_mulVec_nonneg x.ofLp
-  rw [ContinuousLinearMap.rayleighQuotient, hq, hx,
-    abs_of_nonneg (div_nonneg h0 (by rw [← hx]; positivity))]
-  exact div_le_of_le_mul₀ (by rw [← hx]; positivity) hc (h _)
 
 /-! ### `Γ` as a sum of independent matrices, one for each pair -/
 
@@ -238,23 +204,6 @@ private lemma sdp2_deltaMinus_sq {i j : Fin n} (hij : i ≠ j) :
   rw [deltaMinus, neg_mul_neg, vecMulVec_mul_vecMulVec, h, vecMulVec_smul, smul_neg,
     neg_smul, neg_neg]
 
-/-- `Q v` is constant, the mean of the entries of `v`. -/
-private lemma sdp2_projOne_mulVec (v : Fin n → ℝ) :
-    projOne n *ᵥ v = fun _ => (∑ i, v i) / n := by
-  ext k
-  simp only [projOne, onesMatrix, Matrix.mulVec, dotProduct, Matrix.smul_apply, Matrix.of_apply,
-    smul_eq_mul, mul_one, ← mul_sum]
-  ring
-
-/-- `Qᵀ = Q`. -/
-private lemma sdp2_projOne_transpose : (projOne n)ᵀ = projOne n := by
-  ext i j
-  simp [projOne, onesMatrix]
-
-/-- `Pᵀ = P`. -/
-private lemma sdp2_projPerpOne_transpose : (projPerpOne n)ᵀ = projPerpOne n := by
-  rw [projPerpOne, Matrix.transpose_sub, Matrix.transpose_one, sdp2_projOne_transpose]
-
 /-- `Q Q = Q`. -/
 private lemma sdp2_projOne_mul_self (hn : 0 < n) : projOne n * projOne n = projOne n := by
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
@@ -283,16 +232,16 @@ private lemma sdp2_sum_add (i j : Fin n) :
 private lemma sdp2_projOne_deltaPlus (i j : Fin n) :
     projOne n * deltaPlus i j * projOne n = 0 := by
   have h : deltaPlus i j * projOne n = 0 := by
-    rw [deltaPlus, vecMulVec_mul, ← mulVec_transpose, sdp2_projOne_transpose,
-      sdp2_projOne_mulVec, sdp2_sum_sub, zero_div]
+    rw [deltaPlus, vecMulVec_mul, ← mulVec_transpose, l11_projOne_isSymm.eq,
+      l11_projOne_mulVec, sdp2_sum_sub, zero_div]
     ext; simp [vecMulVec_apply]
   rw [Matrix.mul_assoc, h, Matrix.mul_zero]
 
 /-- `Q Δ⁻_{ij} Q = -(4/n) Q` (proof of Lemma 12). -/
 private lemma sdp2_projOne_deltaMinus (i j : Fin n) :
     projOne n * deltaMinus i j * projOne n = (-(4 / n) : ℝ) • projOne n := by
-  rw [deltaMinus, Matrix.mul_neg, Matrix.neg_mul, sdp2_proj_vecMulVec sdp2_projOne_transpose,
-    sdp2_projOne_mulVec, sdp2_sum_add]
+  rw [deltaMinus, Matrix.mul_neg, Matrix.neg_mul, sdp2_proj_vecMulVec l11_projOne_isSymm.eq,
+    l11_projOne_mulVec, sdp2_sum_add]
   ext k l
   simp only [projOne, onesMatrix, Matrix.neg_apply, Matrix.smul_apply, vecMulVec_apply,
     Matrix.of_apply, smul_eq_mul, mul_one]
@@ -303,15 +252,15 @@ private lemma sdp2_projPerpOne_deltaPlus (i j : Fin n) :
     projPerpOne n * deltaPlus i j * projPerpOne n = deltaPlus i j := by
   have h : projPerpOne n *ᵥ (Pi.single i 1 - Pi.single j 1 : Fin n → ℝ) =
       Pi.single i 1 - Pi.single j 1 := by
-    rw [projPerpOne, Matrix.sub_mulVec, Matrix.one_mulVec, sdp2_projOne_mulVec, sdp2_sum_sub,
+    rw [projPerpOne, Matrix.sub_mulVec, Matrix.one_mulVec, l11_projOne_mulVec, sdp2_sum_sub,
       zero_div]
     ext; simp
-  rw [deltaPlus, sdp2_proj_vecMulVec sdp2_projPerpOne_transpose, h]
+  rw [deltaPlus, sdp2_proj_vecMulVec l11_projPerpOne_isSymm.eq, h]
 
 /-- `xᵀ Q x = (∑ x_i)²/n`. -/
 private lemma sdp2_quad_projOne (x : Fin n → ℝ) :
     x ⬝ᵥ (projOne n *ᵥ x) = (∑ i, x i) ^ 2 / n := by
-  rw [sdp2_projOne_mulVec]
+  rw [l11_projOne_mulVec]
   simp only [dotProduct, ← sum_mul]
   ring
 
@@ -330,7 +279,7 @@ private lemma sdp2_quad_projOne_mem (x : Fin n → ℝ) :
 /-- `Q` is positive semidefinite. -/
 private lemma sdp2_projOne_posSemidef (hn : 0 < n) : (projOne n).PosSemidef := by
   have h := posSemidef_conjTranspose_mul_self (projOne n)
-  rwa [conjTranspose_eq_transpose_of_trivial, sdp2_projOne_transpose,
+  rwa [conjTranspose_eq_transpose_of_trivial, l11_projOne_isSymm.eq,
     sdp2_projOne_mul_self hn] at h
 
 /-- `|P x|² ≤ |x|²`: `P` is a projection. -/
@@ -342,7 +291,7 @@ private lemma sdp2_projPerpOne_contract (x : Fin n → ℝ) :
     rw [Matrix.mulVec_mulVec]
     congr 1
     simp [projPerpOne, Matrix.sub_mul, Matrix.mul_sub, sdp2_projOne_mul_self hn]
-  rw [dotProduct_mulVec, ← mulVec_transpose, sdp2_projPerpOne_transpose, hP, dotProduct_comm]
+  rw [dotProduct_mulVec, ← mulVec_transpose, l11_projPerpOne_isSymm.eq, hP, dotProduct_comm]
   have := (sdp2_quad_projOne_mem x).1
   rw [projPerpOne, Matrix.sub_mulVec, Matrix.one_mulVec, dotProduct_sub]
   linarith
@@ -351,16 +300,10 @@ private lemma sdp2_projPerpOne_contract (x : Fin n → ℝ) :
 private lemma sdp2_sum_projPerpOne (hn : 0 < n) (x : Fin n → ℝ) :
     ∑ i, (projPerpOne n *ᵥ x) i = 0 := by
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
-  simp only [projPerpOne, Matrix.sub_mulVec, Matrix.one_mulVec, sdp2_projOne_mulVec, Pi.sub_apply,
+  simp only [projPerpOne, Matrix.sub_mulVec, Matrix.one_mulVec, l11_projOne_mulVec, Pi.sub_apply,
     sum_sub_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
   field_simp
   ring
-
-/-- `xᵀ (S A S) x = (S x)ᵀ A (S x)` for a symmetric `S`. -/
-private lemma sdp2_quad_proj {S : Matrix (Fin n) (Fin n) ℝ} (hS : Sᵀ = S)
-    (A : Matrix (Fin n) (Fin n) ℝ) (x : Fin n → ℝ) :
-    x ⬝ᵥ ((S * A * S) *ᵥ x) = (S *ᵥ x) ⬝ᵥ (A *ᵥ (S *ᵥ x)) := by
-  rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, dotProduct_mulVec, ← mulVec_transpose, hS]
 
 /-- `xᵀ A² x = |A x|²` for a symmetric `A`. -/
 private lemma sdp2_quad_sq {A : Matrix (Fin n) (Fin n) ℝ} (hA : Aᵀ = A) (x : Fin n → ℝ) :
@@ -502,7 +445,7 @@ private lemma sdp2_variance_within {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (�
   have hc : 0 ≤ 4 * (n * p) * (1 - p) := by
     have := mul_nonneg (Nat.cast_nonneg (α := ℝ) n) hv
     linarith
-  refine sdp2_norm_le (posSemidef_sum _ fun x _ => ?_) hc fun y => ?_
+  refine PosSemidef.l2_opNorm_le (posSemidef_sum _ fun x _ => ?_) hc fun y => ?_
   · split_ifs
     · refine (sdp2_sq_posSemidef ?_).smul hv
       rw [sdp2_projPerpOne_deltaPlus, deltaPlus, transpose_vecMulVec]
@@ -526,9 +469,9 @@ open scoped Matrix.Norms.L2Operator in
 /-- `σ₂²` of Lemma 13: `‖∑_{i<j, j ∉ S(i)} 4 q (1 - q) (P Δ⁻_{ij} P)²‖` is at most
 `‖4 q (1 - q) P (∑_{i<j, j ∉ S(i)} -2 Δ⁻_{ij}) P‖`, which is at most `4 n q (1 - q)`.
 
-Departure from the paper: the paper writes `-2M` for `P (∑_{i<j, j ∉ S(i)} -2 Δ⁻_{ij}) P`, a
-misprint, since the first is negative and the second positive semidefinite. The second is
-`2 P ((n/2) I + J_off) P`, and its norm is at most `n`, the norm of `2M`. -/
+The paper prints `-2M` for `P (∑_{i<j, j ∉ S(i)} -2 Δ⁻_{ij}) P`, a misprint of the sign: with `M`
+the Laplacian of the two disjoint cliques on the communities, this matrix is exactly
+`2M = n I - 11ᵀ - g gᵀ`, whose norm is `n`. -/
 private lemma sdp2_variance_across (hn : 0 < n) {q : ℝ} (hq : q ∈ Set.Icc (0 : ℝ) 1)
     (σ : Fin n → Bool) (hσ : σ ∈ balancedLabellings n) :
     ‖∑ x : PairIdx n, if σ x.1.1 = σ x.1.2 then 0 else (4 * q * (1 - q)) •
@@ -543,9 +486,9 @@ private lemma sdp2_variance_across (hn : 0 < n) {q : ℝ} (hq : q ∈ Set.Icc (0
     rw [deltaMinus, Matrix.transpose_neg, transpose_vecMulVec]
   have hPt : ∀ i j : Fin n, (projPerpOne n * deltaMinus i j * projPerpOne n)ᵀ =
       projPerpOne n * deltaMinus i j * projPerpOne n := fun i j => by
-    rw [Matrix.transpose_mul, Matrix.transpose_mul, sdp2_projPerpOne_transpose, hDt,
+    rw [Matrix.transpose_mul, Matrix.transpose_mul, l11_projPerpOne_isSymm.eq, hDt,
       Matrix.mul_assoc]
-  refine sdp2_norm_le (posSemidef_sum _ fun x _ => ?_) hc fun y => ?_
+  refine PosSemidef.l2_opNorm_le (posSemidef_sum _ fun x _ => ?_) hc fun y => ?_
   · split_ifs
     · exact PosSemidef.zero
     · exact (sdp2_sq_posSemidef (hPt _ _)).smul hv
@@ -576,7 +519,7 @@ private lemma sdp2_variance_across (hn : 0 < n) {q : ℝ} (hq : q ∈ Set.Icc (0
   linarith
 
 open scoped Matrix.Norms.L2Operator in
-/-- `σ² ≤ σ₁² + σ₂²` in Lemma 13. -/
+/-- `σ² ≤ σ₁² + σ₂²` in Lemma 13, by the triangle inequality; the paper writes `σ² = σ₁² + σ₂²`. -/
 private lemma sdp2_variance_perp (hn : 0 < n) {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) (σ : Fin n → Bool) (hσ : σ ∈ balancedLabellings n) :
     ‖∑ x : PairIdx n, (4 * pairWeight p q σ x.1 * (1 - pairWeight p q σ x.1)) •
@@ -609,7 +552,7 @@ private lemma sdp2_lambdaMax_one {p q : ℝ} (hq : q ∈ Set.Icc (0 : ℝ) 1) (�
     External.Tropp2012.lambdaMax (sdp2_coef (pairWeight p q σ x.1) b •
       (projOne n * sdp2_delta σ x * projOne n)) ≤ 4 / n * (2 - 2 * q) := by
   have hR : 0 ≤ 4 / (n : ℝ) * (2 - 2 * q) := mul_nonneg (by positivity) (by linarith [hq.2])
-  refine sdp2_lambdaMax_le hR fun y => ?_
+  refine sSup_spectrum_le hR fun y => ?_
   have hyy : 0 ≤ y ⬝ᵥ y := (sdp2_quad_projOne_mem y).1.trans (sdp2_quad_projOne_mem y).2
   unfold sdp2_delta pairWeight
   split_ifs with hs
@@ -630,7 +573,7 @@ private lemma sdp2_lambdaMax_one {p q : ℝ} (hq : q ∈ Set.Icc (0 : ℝ) 1) (�
 private lemma sdp2_lambdaMax_within {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) {i j : Fin n}
     (hij : i ≠ j) (b : Bool) :
     External.Tropp2012.lambdaMax (sdp2_coef p b • deltaPlus i j) ≤ 4 * p := by
-  refine sdp2_lambdaMax_le (by linarith [hp.1]) fun y => ?_
+  refine sSup_spectrum_le (by linarith [hp.1]) fun y => ?_
   rw [Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul, sdp2_quad_deltaPlus]
   have hc : sdp2_coef p b ≤ 2 * p := by
     cases b <;> simp only [sdp2_coef, Bool.false_eq_true, ite_false, ite_true] <;> linarith
@@ -646,7 +589,7 @@ private lemma sdp2_lambdaMax_across {q : ℝ} (hq : q ∈ Set.Icc (0 : ℝ) 1) {
     (hij : i ≠ j) (b : Bool) :
     External.Tropp2012.lambdaMax
       (sdp2_coef q b • (projPerpOne n * deltaMinus i j * projPerpOne n)) ≤ 4 := by
-  refine sdp2_lambdaMax_le (by norm_num) fun y => ?_
+  refine sSup_spectrum_le (by norm_num) fun y => ?_
   have hquad : ∀ z : Fin n → ℝ, z ⬝ᵥ ((sdp2_coef q b • deltaMinus i j) *ᵥ z) ≤ 4 * (z ⬝ᵥ z) := by
     intro z
     rw [Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul, sdp2_quad_deltaMinus]
@@ -656,7 +599,7 @@ private lemma sdp2_lambdaMax_across {q : ℝ} (hq : q ∈ Set.Icc (0 : ℝ) 1) {
     have hz := sdp2_sq_add_sq_le hij z
     have h1 := mul_le_mul_of_nonneg_right hc (sq_nonneg (z i + z j))
     nlinarith [sq_nonneg (z i - z j)]
-  rw [← Matrix.smul_mul, ← Matrix.mul_smul, sdp2_quad_proj sdp2_projPerpOne_transpose]
+  rw [← Matrix.smul_mul, ← Matrix.mul_smul, l11_projPerpOne_isSymm.dotProduct_conj_mulVec]
   refine (hquad _).trans ?_
   linarith [sdp2_projPerpOne_contract y]
 
@@ -684,17 +627,19 @@ private lemma sdp2_eventually_lt (c : ℝ) {δ : ℝ} (hδ : 0 < δ) :
   exact hm
 
 open External.Tropp2012 in
-/-- **Lemma 12** (`lemma:proj1`): for `n` big enough, `P(n - 2β log n ≤ λ_max(Γ^1)) < n^{-ε}`
-for some `ε > 0`. -/
-theorem lemma12 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) :
+/-- **Lemma 12** (`lemma:proj1`), with a margin: for `0 ≤ η ≤ 1/2` and `n` big enough,
+`P((1 - η)(n - 2β log n) ≤ λ_max(Γ^1)) < n^{-ε}` for some `ε > 0`. The paper states the case `η = 0`
+(`lemma12`); the computation is the paper's, the matrix Bernstein inequality with `t` multiplied by
+`1 - η`, and Lemma 11 needs `η > 0` (`lemma11_margin`). -/
+theorem lemma12_margin {α β η : ℝ} (hβ : 0 ≤ β) (hβα : β < α) (hη0 : 0 ≤ η) (hη : η ≤ 1 / 2) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ᶠ m : ℕ in atTop,
-      stdProb α β m (fun G => 2 * m - 2 * β * log (2 * m) ≤ lambdaMax (gammaOne α β m G)) <
-        (2 * m : ℝ) ^ (-ε) := by
+      stdProb α β m (fun G => (1 - η) * (2 * m - 2 * β * log (2 * m)) ≤
+        lambdaMax (gammaOne α β m G)) < (2 * m : ℝ) ^ (-ε) := by
   refine ⟨1, one_pos, ?_⟩
-  filter_upwards [eventually_ge_atTop 40, sdp2_eventually_lt β (δ := 1 / 4) (by norm_num)]
+  filter_upwards [eventually_ge_atTop 160, sdp2_eventually_lt β (δ := 1 / 4) (by norm_num)]
     with m hm h14
   have hm0 : 0 < 2 * m := by omega
-  have hmR : (40 : ℝ) ≤ m := by exact_mod_cast hm
+  have hmR : (160 : ℝ) ≤ m := by exact_mod_cast hm
   have hp := edgeProb_mem_Icc (c := α) (by linarith) (2 * m)
   have hq := edgeProb_mem_Icc hβ (2 * m)
   have hqeq : edgeProb β (2 * m) = β * log (2 * m) / (2 * m) := by
@@ -703,55 +648,62 @@ theorem lemma12 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) :
     · linarith
   set q := edgeProb β (2 * m) with hqdef
   rw [← hqeq] at h14
-  -- `t = n - 2β log n = n(1 - 2q)`
+  -- `t = (1 - η)(n - 2β log n) = (1 - η) n(1 - 2q)`
   have ht : 2 * (m : ℝ) - 2 * β * log (2 * m) = 2 * m * (1 - 2 * q) := by
     rw [hqeq]; field_simp
-  have ht0 : 0 < 2 * (m : ℝ) * (1 - 2 * q) := mul_pos (by linarith) (by linarith)
+  have ht0 : 0 < (1 - η) * (2 * (m : ℝ) * (1 - 2 * q)) :=
+    mul_pos (by linarith) (mul_pos (by linarith) (by linarith))
   have hq1 : 0 ≤ q := hq.1
   have hcast : ((2 * m : ℕ) : ℝ) = 2 * m := by push_cast; rfl
   -- the matrix Bernstein inequality with `R = (4/n)(2 - 2q)` and `σ² = 16 q (1 - q)`
   have hB := sdp2_bernstein (n := 2 * m) (S := projOne (2 * m)) hp hq hm0 (stdLabelling m)
-    (stdLabelling_mem m) sdp2_projOne_transpose
-    (R := 4 / ((2 * m : ℕ) : ℝ) * (2 - 2 * q)) (s := 16 * q * (1 - q)) (t := 2 * m * (1 - 2 * q))
+    (stdLabelling_mem m) l11_projOne_isSymm
+    (R := 4 / ((2 * m : ℕ) : ℝ) * (2 - 2 * q)) (s := 16 * q * (1 - q))
+    (t := (1 - η) * (2 * m * (1 - 2 * q)))
     (by rw [hcast]; exact mul_pos (by positivity) (by linarith)) ht0
     (sdp2_lambdaMax_one hq (stdLabelling m)) (by
       have hv : 0 ≤ 16 * q * (1 - q) := mul_nonneg (by linarith) (by linarith [hq.2])
       rw [sdp2_variance_one hm0 _ (stdLabelling_mem m)]
-      refine sdp2_norm_le ((sdp2_projOne_posSemidef hm0).smul hv) hv fun y => ?_
+      refine PosSemidef.l2_opNorm_le ((sdp2_projOne_posSemidef hm0).smul hv) hv fun y => ?_
       rw [Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul]
       exact mul_le_mul_of_nonneg_left (sdp2_quad_projOne_mem y).2 hv)
   rw [hcast] at hB
   rw [ht]
   refine lt_of_le_of_lt hB ?_
-  -- the exponent is at most `-n²/56`
+  -- the exponent is at most `-n²/224`
   have hD0 : 0 < 16 * q * (1 - q) + 4 / (2 * (m : ℝ)) * (2 - 2 * q) *
-      (2 * m * (1 - 2 * q)) / 3 := by
+      ((1 - η) * (2 * m * (1 - 2 * q))) / 3 := by
     have h1 : 0 ≤ 16 * q * (1 - q) := mul_nonneg (by linarith) (by linarith)
-    have h2 : 0 < 4 / (2 * (m : ℝ)) * (2 - 2 * q) * (2 * m * (1 - 2 * q)) / 3 :=
+    have h2 : 0 < 4 / (2 * (m : ℝ)) * (2 - 2 * q) * ((1 - η) * (2 * m * (1 - 2 * q))) / 3 :=
       div_pos (mul_pos (mul_pos (by positivity) (by linarith)) ht0) (by norm_num)
     linarith
-  have hD : 16 * q * (1 - q) + 4 / (2 * (m : ℝ)) * (2 - 2 * q) * (2 * m * (1 - 2 * q)) / 3 ≤
-      7 := by
-    have h1 : 4 / (2 * (m : ℝ)) * (2 - 2 * q) * (2 * m * (1 - 2 * q)) / 3 =
-        4 / 3 * ((2 - 2 * q) * (1 - 2 * q)) := by
+  have hD : 16 * q * (1 - q) + 4 / (2 * (m : ℝ)) * (2 - 2 * q) *
+      ((1 - η) * (2 * m * (1 - 2 * q))) / 3 ≤ 7 := by
+    have h1 : 4 / (2 * (m : ℝ)) * (2 - 2 * q) * ((1 - η) * (2 * m * (1 - 2 * q))) / 3 =
+        4 / 3 * ((1 - η) * ((2 - 2 * q) * (1 - 2 * q))) := by
       have : (m : ℝ) ≠ 0 := by positivity
       field_simp
+    have h2 : (1 - η) * ((2 - 2 * q) * (1 - 2 * q)) ≤ (2 - 2 * q) * (1 - 2 * q) :=
+      mul_le_of_le_one_left (mul_nonneg (by linarith) (by linarith)) (by linarith)
     rw [h1]
     nlinarith
-  have hexp : -((2 * (m : ℝ) * (1 - 2 * q)) ^ 2 / 2) /
-      (16 * q * (1 - q) + 4 / (2 * (m : ℝ)) * (2 - 2 * q) * (2 * m * (1 - 2 * q)) / 3) ≤
-      -((2 * (m : ℝ)) ^ 2 / 56) := by
+  have hexp : -(((1 - η) * (2 * (m : ℝ) * (1 - 2 * q))) ^ 2 / 2) /
+      (16 * q * (1 - q) + 4 / (2 * (m : ℝ)) * (2 - 2 * q) *
+        ((1 - η) * (2 * m * (1 - 2 * q))) / 3) ≤ -((2 * (m : ℝ)) ^ 2 / 224) := by
     rw [neg_div, neg_le_neg_iff, le_div_iff₀ hD0]
-    have h1 : (1 / 2) ^ 2 ≤ (1 - 2 * q) ^ 2 := pow_le_pow_left₀ (by norm_num) (by linarith) 2
-    have h2 := mul_le_mul_of_nonneg_left hD (by positivity : 0 ≤ (2 * (m : ℝ)) ^ 2 / 56)
-    have h3 := mul_le_mul_of_nonneg_left h1 (by positivity : 0 ≤ (2 * (m : ℝ)) ^ 2)
-    rw [mul_pow]
+    have h1 : 2 * (m : ℝ) / 4 ≤ (1 - η) * (2 * (m : ℝ) * (1 - 2 * q)) := by
+      have h3 : (2 * (m : ℝ)) * (1 / 2) ≤ 2 * (m : ℝ) * (1 - 2 * q) :=
+        mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+      have h4 := mul_le_mul (by linarith : 1 / 2 ≤ 1 - η) h3 (by positivity) (by linarith)
+      linarith
+    have h2 := mul_le_mul_of_nonneg_left hD (by positivity : 0 ≤ (2 * (m : ℝ)) ^ 2 / 224)
+    have h3 := pow_le_pow_left₀ (by positivity) h1 2
     linarith
   refine lt_of_le_of_lt (mul_le_mul_of_nonneg_left (exp_le_exp.2 hexp) (by positivity)) ?_
-  -- `n e^{-n²/56} < 1/n` for `n ≥ 80`
-  have hx := Real.quadratic_le_exp_of_nonneg (by positivity : 0 ≤ (2 * (m : ℝ)) ^ 2 / 56)
-  have hbig : (2 * (m : ℝ)) ^ 2 < exp ((2 * (m : ℝ)) ^ 2 / 56) := by
-    have h80 : (80 : ℝ) ^ 2 ≤ (2 * (m : ℝ)) ^ 2 := pow_le_pow_left₀ (by norm_num) (by linarith) 2
+  -- `n e^{-n²/224} < 1/n` for `n ≥ 320`
+  have hx := Real.quadratic_le_exp_of_nonneg (by positivity : 0 ≤ (2 * (m : ℝ)) ^ 2 / 224)
+  have hbig : (2 * (m : ℝ)) ^ 2 < exp ((2 * (m : ℝ)) ^ 2 / 224) := by
+    have h320 : (320 : ℝ) ^ 2 ≤ (2 * (m : ℝ)) ^ 2 := pow_le_pow_left₀ (by norm_num) (by linarith) 2
     nlinarith
   have hm2 : 0 < 2 * (m : ℝ) := by linarith
   rw [rpow_neg_one, exp_neg, ← div_eq_mul_inv, div_lt_iff₀ (exp_pos _), inv_mul_eq_div,
@@ -759,18 +711,33 @@ theorem lemma12 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) :
   nlinarith
 
 open External.Tropp2012 in
-/-- **Lemma 13** (`lemma:projorth1`): if `(α - β)² > 8(α + β) + (8/3)(α - β)`, then
-`P(λ_max(Γ^{⊥1}) ≥ (α - β) log n) < n^{-ε}` for some `ε > 0`, for every `n` at which
-`α log n / n ≤ 1`. -/
-theorem lemma13 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α)
-    (h : 8 * (α + β) + 8 / 3 * (α - β) < (α - β) ^ 2) :
-    ∃ ε : ℝ, 0 < ε ∧ ∀ m : ℕ, 0 < m → α * log (2 * m) ≤ 2 * m →
-      stdProb α β m (fun G => (α - β) * log (2 * m) ≤ lambdaMax (gammaPerpOne α β m G)) <
+/-- **Lemma 12** (`lemma:proj1`): for `n` big enough, `P(n - 2β log n ≤ λ_max(Γ^1)) < n^{-ε}`
+for some `ε > 0`. -/
+theorem lemma12 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) :
+    ∃ ε : ℝ, 0 < ε ∧ ∀ᶠ m : ℕ in atTop,
+      stdProb α β m (fun G => 2 * m - 2 * β * log (2 * m) ≤ lambdaMax (gammaOne α β m G)) <
         (2 * m : ℝ) ^ (-ε) := by
+  simpa only [sub_zero, one_mul] using lemma12_margin hβ hβα le_rfl (by norm_num)
+
+open External.Tropp2012 in
+/-- **Lemma 13** (`lemma:projorth1`), with a margin: if `0 ≤ η < 1` and
+`(1 - η)² (α - β)² > 8(α + β) + (8/3)(α - β)`, then
+`P(λ_max(Γ^{⊥1}) ≥ (1 - η)(α - β) log n) < n^{-ε}` for some `ε > 0`, for every `n` at which
+`α log n / n ≤ 1`. The paper states the case `η = 0` (`lemma13`); the computation is the paper's,
+the matrix Bernstein inequality with `R = 4`, `σ² ≤ σ₁² + σ₂²` and `t` multiplied by `1 - η`, and
+Lemma 11 needs `η > 0` (`lemma11_margin`).
+
+The last display of the paper's proof prints `Γ₂^{⊥1}`, the part of the pairs across the
+communities, for `Γ^{⊥1}`. -/
+theorem lemma13_margin {α β η : ℝ} (hβ : 0 ≤ β) (hβα : β < α) (hη0 : 0 ≤ η) (hη1 : η < 1)
+    (h : 8 * (α + β) + 8 / 3 * (α - β) < (1 - η) ^ 2 * (α - β) ^ 2) :
+    ∃ ε : ℝ, 0 < ε ∧ ∀ m : ℕ, 0 < m → α * log (2 * m) ≤ 2 * m →
+      stdProb α β m (fun G => (1 - η) * ((α - β) * log (2 * m)) ≤
+        lambdaMax (gammaPerpOne α β m G)) < (2 * m : ℝ) ^ (-ε) := by
   have hα : 0 < α := lt_of_le_of_lt hβ hβα
   have hD0 : 0 < 8 * (α + β) + 8 / 3 * (α - β) := by linarith
   -- the exponent `r > 1`
-  set r := (α - β) ^ 2 / (8 * (α + β) + 8 / 3 * (α - β)) with hr
+  set r := (1 - η) ^ 2 * (α - β) ^ 2 / (8 * (α + β) + 8 / 3 * (α - β)) with hr
   have hr1 : 1 < r := (one_lt_div hD0).2 h
   refine ⟨(r - 1) / 2, by linarith, fun m hm hαm => ?_⟩
   have hm0 : 0 < 2 * m := by omega
@@ -789,11 +756,12 @@ theorem lemma13 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α)
       (mul_le_mul_of_nonneg_right hβα.le hL.le).trans hαm
     rw [edgeProb, hcast, min_eq_right ((div_le_one hm2).2 this)]
     field_simp
-  have ht0 : 0 < (α - β) * log (2 * (m : ℝ)) := mul_pos (by linarith) hL
+  have ht1 : 0 < (α - β) * log (2 * (m : ℝ)) := mul_pos (by linarith) hL
+  have ht0 : 0 < (1 - η) * ((α - β) * log (2 * (m : ℝ))) := mul_pos (by linarith) ht1
   -- the matrix Bernstein inequality with `R = 4` and
   -- `σ² ≤ 4 α log n (1 - p) + 4 β log n (1 - q)`
   have hB := sdp2_bernstein (n := 2 * m) (S := projPerpOne (2 * m)) hp hq hm0 (stdLabelling m)
-    (stdLabelling_mem m) sdp2_projPerpOne_transpose (R := 4) (by norm_num) ht0
+    (stdLabelling_mem m) l11_projPerpOne_isSymm (R := 4) (by norm_num) ht0
     (sdp2_lambdaMax_perp hp hq (stdLabelling m))
     (sdp2_variance_perp hm0 hp hq _ (stdLabelling_mem m))
   rw [hnp, hnq, hcast] at hB
@@ -805,25 +773,29 @@ theorem lemma13 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α)
     have h1 := mul_nonneg (mul_nonneg hα.le hL.le) (sub_nonneg.2 hp.2)
     have h2 := mul_nonneg (mul_nonneg hβ hL.le) (sub_nonneg.2 hq.2)
     linarith
-  have hden : 0 < 4 * (α * L) * (1 - p) + 4 * (β * L) * (1 - q) + 4 * ((α - β) * L) / 3 := by
+  have hden : 0 < 4 * (α * L) * (1 - p) + 4 * (β * L) * (1 - q) +
+      4 * ((1 - η) * ((α - β) * L)) / 3 := by
     linarith
   -- the exponent is at most `-r log n`
-  have hexp : -(((α - β) * L) ^ 2 / 2) /
-      (4 * (α * L) * (1 - p) + 4 * (β * L) * (1 - q) + 4 * ((α - β) * L) / 3) ≤ -(r * L) := by
+  have hexp : -(((1 - η) * ((α - β) * L)) ^ 2 / 2) /
+      (4 * (α * L) * (1 - p) + 4 * (β * L) * (1 - q) + 4 * ((1 - η) * ((α - β) * L)) / 3) ≤
+        -(r * L) := by
     rw [neg_div, neg_le_neg_iff, le_div_iff₀ hden]
-    have hle : 4 * (α * L) * (1 - p) + 4 * (β * L) * (1 - q) + 4 * ((α - β) * L) / 3 ≤
+    have hle : 4 * (α * L) * (1 - p) + 4 * (β * L) * (1 - q) + 4 * ((1 - η) * ((α - β) * L)) / 3 ≤
         (8 * (α + β) + 8 / 3 * (α - β)) * L / 2 := by
       have h1 := mul_nonneg (mul_nonneg hα.le hL.le) hp.1
       have h2 := mul_nonneg (mul_nonneg hβ hL.le) hq.1
+      have h3 := mul_nonneg hη0 ht1.le
       linarith
-    have hr' : r * (8 * (α + β) + 8 / 3 * (α - β)) = (α - β) ^ 2 := div_mul_cancel₀ _ hD0.ne'
-    calc r * L * (4 * (α * L) * (1 - p) + 4 * (β * L) * (1 - q) + 4 * ((α - β) * L) / 3)
+    have hr' : r * (8 * (α + β) + 8 / 3 * (α - β)) = (1 - η) ^ 2 * (α - β) ^ 2 :=
+      div_mul_cancel₀ _ hD0.ne'
+    calc r * L * (4 * (α * L) * (1 - p) + 4 * (β * L) * (1 - q) + 4 * ((1 - η) * ((α - β) * L)) / 3)
         ≤ r * L * ((8 * (α + β) + 8 / 3 * (α - β)) * L / 2) :=
           mul_le_mul_of_nonneg_left hle (mul_nonneg (by linarith) hL.le)
       _ = r * (8 * (α + β) + 8 / 3 * (α - β)) * L ^ 2 / 2 := by ring
-      _ = ((α - β) * L) ^ 2 / 2 := by rw [hr']; ring
-  calc 2 * (m : ℝ) * exp (-(((α - β) * L) ^ 2 / 2) /
-        (4 * (α * L) * (1 - p) + 4 * (β * L) * (1 - q) + 4 * ((α - β) * L) / 3))
+      _ = ((1 - η) * ((α - β) * L)) ^ 2 / 2 := by rw [hr']; ring
+  calc 2 * (m : ℝ) * exp (-(((1 - η) * ((α - β) * L)) ^ 2 / 2) /
+        (4 * (α * L) * (1 - p) + 4 * (β * L) * (1 - q) + 4 * ((1 - η) * ((α - β) * L)) / 3))
       ≤ 2 * (m : ℝ) * exp (-(r * L)) :=
         mul_le_mul_of_nonneg_left (exp_le_exp.2 hexp) hm2.le
     _ = exp (L * (1 - r)) := by
@@ -834,27 +806,64 @@ theorem lemma13 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α)
         linarith
     _ = (2 * m : ℝ) ^ (-((r - 1) / 2)) := by rw [rpow_def_of_pos hm2]
 
-/-- **Theorem 3** (`theorem:main_SDP_provenintheappendix`) given the standard labelling: if
-`(α - β)² > 8(α + β) + (8/3)(α - β)`, the SDP (17) has the unique solution `g gᵀ` with high
-probability. -/
-theorem theorem3_std {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α)
+open External.Tropp2012 in
+/-- **Lemma 13** (`lemma:projorth1`): if `(α - β)² > 8(α + β) + (8/3)(α - β)`, then
+`P(λ_max(Γ^{⊥1}) ≥ (α - β) log n) < n^{-ε}` for some `ε > 0`, for every `n` at which
+`α log n / n ≤ 1`. -/
+theorem lemma13 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α)
     (h : 8 * (α + β) + 8 / 3 * (α - β) < (α - β) ^ 2) :
-    Tendsto (fun m => stdProb α β m (fun G => SDPUniqueSolution (sdpMatrix G)
-        (vecMulVec (signVector (stdLabelling m)) (signVector (stdLabelling m)))))
+    ∃ ε : ℝ, 0 < ε ∧ ∀ m : ℕ, 0 < m → α * log (2 * m) ≤ 2 * m →
+      stdProb α β m (fun G => (α - β) * log (2 * m) ≤ lambdaMax (gammaPerpOne α β m G)) <
+        (2 * m : ℝ) ^ (-ε) := by
+  simpa only [sub_zero, one_mul] using lemma13_margin hβ hβα le_rfl one_pos (by simpa using h)
+
+/-- The dual certificate of Theorem 3: under its condition, condition (21) holds with high
+probability, given the standard labelling. Lemmas 12 and 13 give the hypotheses of Lemma 11, with a
+margin `η > 0` that the strict inequality allows (`lemma12_margin`, `lemma13_margin`,
+`lemma11_margin`). -/
+theorem condition21_tendsto {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α)
+    (h : 8 * (α + β) + 8 / 3 * (α - β) < (α - β) ^ 2) :
+    Tendsto (fun m => stdProb α β m
+        (Condition21 (stdLabelling m) (edgeProb α (2 * m)) (edgeProb β (2 * m))))
       atTop (𝓝 1) := by
-  have hα : 0 ≤ α := by linarith
-  obtain ⟨ε₁, hε₁, h12⟩ := lemma12 hβ hβα
-  obtain ⟨ε₂, hε₂, h13⟩ := lemma13 hβ hβα h
-  -- Lemma 11: condition (21) holds with high probability
-  have h21 := lemma11 hβ hβα ⟨min ε₁ ε₂, lt_min hε₁ hε₂, by
+  -- the margin: `(1 - η)² (α - β)²` is still greater than `8(α + β) + (8/3)(α - β)`
+  obtain ⟨η, hη0, hη1, hη⟩ : ∃ η : ℝ, 0 < η ∧ η ≤ 1 / 2 ∧
+      8 * (α + β) + 8 / 3 * (α - β) < (1 - η) ^ 2 * (α - β) ^ 2 := by
+    have hsq : 0 < (α - β) ^ 2 := pow_pos (sub_pos.2 hβα) 2
+    set r := ((α - β) ^ 2 - (8 * (α + β) + 8 / 3 * (α - β))) / (4 * (α - β) ^ 2) with hr
+    have hr0 : 0 < r := div_pos (sub_pos.2 h) (by positivity)
+    have hr1 : r * (4 * (α - β) ^ 2) = (α - β) ^ 2 - (8 * (α + β) + 8 / 3 * (α - β)) :=
+      div_mul_cancel₀ _ (by positivity)
+    refine ⟨min (1 / 2) r, lt_min (by norm_num) hr0, min_le_left _ _, ?_⟩
+    have h1 := mul_le_mul_of_nonneg_right (min_le_right (1 / 2) r) hsq.le
+    have h2 := mul_nonneg (sq_nonneg (min (1 / 2) r)) hsq.le
+    linarith
+  obtain ⟨ε₁, hε₁, h12⟩ := lemma12_margin hβ hβα hη0.le hη1
+  obtain ⟨ε₂, hε₂, h13⟩ := lemma13_margin hβ hβα hη0.le (by linarith) hη
+  exact lemma11_margin hβ hβα hη0 ⟨min ε₁ ε₂, lt_min hε₁ hε₂, by
     filter_upwards [h12, eventually_ge_atTop 1, sdp2_eventually_lt α one_pos] with m h1 hm hαm
     have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast hm
     have hm2 : 0 < 2 * (m : ℝ) := by linarith
     refine ⟨h1.trans_le ?_, (h13 m hm ((div_lt_one hm2).1 hαm).le).trans_le ?_⟩
     · exact rpow_le_rpow_of_exponent_le (by linarith) (neg_le_neg (min_le_left _ _))
     · exact rpow_le_rpow_of_exponent_le (by linarith) (neg_le_neg (min_le_right _ _))⟩
+
+/-- **Theorem 3** (`theorem:main_SDP_provenintheappendix`) given the standard labelling: if
+`(α - β)² > 8(α + β) + (8/3)(α - β)`, the SDP (17) has the unique solution `g gᵀ` with high
+probability. The proof is the paper's: Lemmas 11, 12 and 13 give condition (21)
+(`condition21_tendsto`), which is condition (18), and Lemma 6 applies.
+
+The paper concludes that full recovery is possible in polynomial time, since a semidefinite program
+can be solved in polynomial time; the clause "in polynomial time" is not part of this statement. -/
+theorem theorem3_std {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α)
+    (h : 8 * (α + β) + 8 / 3 * (α - β) < (α - β) ^ 2) :
+    Tendsto (fun m => stdProb α β m (fun G => SDPUniqueSolution (sdpMatrix G)
+        (vecMulVec (signVector (stdLabelling m)) (signVector (stdLabelling m)))))
+      atTop (𝓝 1) := by
+  have hα : 0 ≤ α := by linarith
   -- condition (21) is condition (18), and Lemma 6 applies
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' h21 tendsto_const_nhds ?_
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (condition21_tendsto hβ hβα h)
+    tendsto_const_nhds ?_
     (Eventually.of_forall fun m =>
       condProb_le_one (edgeProb_mem_Icc hα _) (edgeProb_mem_Icc hβ _) _ _)
   filter_upwards [eventually_ge_atTop 1] with m hm

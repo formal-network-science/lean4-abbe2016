@@ -9,8 +9,8 @@ public import Abbe2016.External.FeigeOfek2005.SpectralNorm
 For `α > β ≥ 0` with `f(α, β) > 1`, condition (21) holds with high probability
 (`sharp_certificate`): the certificate matrix `2 L_SBM + 11ᵀ` of Lemma 6 is positive semidefinite
 with a positive second smallest eigenvalue, up to the information-theoretic threshold. The result is
-Theorem 2 of Hajek, Wu and Xu (2016) and Corollary 3.15 of Bandeira (2018), cited at the theorem; the
-argument is that of Hajek, Wu and Xu, with Feige and Ofek's theorem in place of their Theorem 5:
+Theorem 2 of Hajek, Wu and Xu (2016) and Corollary 3.15 of Bandeira (2018), cited at the theorem;
+the argument is that of Hajek, Wu and Xu, with Feige and Ofek's theorem in place of their Theorem 5:
 
 - the quadratic form of `2 L_SBM + 11ᵀ` on the orthogonal complement of `g` is bounded below by
   `2 (min_i δ_i - ‖A - E A‖) |v|²`, where `δ_i = (D⁺)_{ii} - (D⁻)_{ii}`
@@ -116,8 +116,8 @@ theorem l11_certMatrix_transpose (σ : Fin n → Bool) (G : SimpleGraph (Fin n))
     Matrix.transpose_smul, diagonal_transpose, hA, transpose_vecMulVec]
 
 /-- Condition (21) is the positivity of the quadratic form of `C - Γ = 2 L_SBM + 11ᵀ` on the nonzero
-vectors orthogonal to `g`: since `(2 L_SBM + 11ᵀ) g = 0`, the form takes the same value at `x` and at
-its projection on the orthogonal complement of `g`. -/
+vectors orthogonal to `g`: since `(2 L_SBM + 11ᵀ) g = 0`, the form takes the same value at `x` and
+at its projection on the orthogonal complement of `g`. -/
 theorem l11_condition21_of_pos (σ : Fin n → Bool) (hσ : σ ∈ balancedLabellings n) (hn : 0 < n)
     (p q : ℝ) (G : SimpleGraph (Fin n))
     (h : ∀ x : Fin n → ℝ, x ≠ 0 → signVector σ ⬝ᵥ x = 0 → 0 < x ⬝ᵥ (certMatrix σ G *ᵥ x)) :
@@ -143,8 +143,8 @@ theorem l11_condition21_of_pos (σ : Fin n → Bool) (hσ : σ ∈ balancedLabel
   have hMy : M *ᵥ y = M *ᵥ x := by
     rw [hy, Matrix.mulVec_sub, Matrix.mulVec_smul, hMg, smul_zero, sub_zero]
   have hq : y ⬝ᵥ (M *ᵥ y) = x ⬝ᵥ (M *ᵥ x) := by
-    rw [hMy, hy, sub_dotProduct, smul_dotProduct, hMt.dotProduct_mulVec_comm, hMg, dotProduct_zero,
-      smul_zero, sub_zero]
+    rw [hMy, hy, sub_dotProduct, smul_dotProduct, hMt.dotProduct_mulVec_comm (x := g), hMg,
+      dotProduct_zero, smul_zero, sub_zero]
   rw [star_trivial, ← hq]
   rcases eq_or_ne y 0 with hy0 | hy0
   · rw [hy0, zero_dotProduct]

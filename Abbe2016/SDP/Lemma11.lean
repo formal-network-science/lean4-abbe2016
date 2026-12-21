@@ -4,11 +4,18 @@ public import Abbe2016.SDP.SharpCertificate
 
 /-! # Lemma 11: from the projections of `Γ` to condition (21)
 
-Lemma 11 (`lemma11`) derives condition (21) from bounds on the probabilities that the largest
-eigenvalues of the projections `Γ^1` and `Γ^{⊥1}` reach `n - 2β log n` and `(α - β) log n`. The two
-cases of the proof are separated by the threshold `f(α, β) = 1`. Above it, condition (21) holds with
-high probability (`sharp_certificate`). At and below it, the hypothesis on `Γ^{⊥1}` fails
-(`l11_perp_prob_ge`):
+Lemma 11 derives condition (21) from bounds on the probabilities that the largest eigenvalues of the
+projections `Γ^1` and `Γ^{⊥1}` reach `n - 2β log n` and `(α - β) log n`, the eigenvalues of `C` on
+`1` and on the orthogonal complement of `1` and `g`.
+
+`lemma11_margin`, the form that Theorem 3 uses, takes the bounds with a margin, at
+`(1 - η)(n - 2β log n)` and `(1 - η)(α - β) log n` for some `η > 0`. Its proof bounds the quadratic
+form of `C - Γ` on the line of `1` and on the orthogonal complement of `1` and `g`, as the paper
+does, and the margins absorb the cross terms between the two (`l11_condition21_of_gap`).
+
+`lemma11` is the statement of the paper, without a margin. The two cases of its proof are separated
+by the threshold `f(α, β) = 1`. Above it, condition (21) holds with high probability
+(`sharp_certificate`). At and below it, the hypothesis on `Γ^{⊥1}` fails (`l11_perp_prob_ge`):
 
 - a vertex `i` with `δ_i + 4 (D⁻)_{ii} / n ≤ 0`, where `δ_i = (D⁺)_{ii} - (D⁻)_{ii}`, gives
   `λ_max(Γ^{⊥1}) ≥ (α - β) log n` (`l11_le_lambdaMax`);
@@ -25,22 +32,76 @@ open Finset Matrix Filter Topology Real
 
 variable {n : ℕ}
 
-/-! ### A vertex that makes the projection of `Γ` large -/
+/-! ### The projections on the line of `1` and on its orthogonal complement -/
 
-open scoped MatrixOrder in
-/-- The largest eigenvalue of a symmetric matrix bounds its Rayleigh quotients:
-`xᵀ A x ≤ λ_max(A) |x|²`. -/
-theorem l11_quad_le_lambdaMax {d : ℕ} {A : Matrix (Fin d) (Fin d) ℝ} (hA : Aᵀ = A)
-    (x : Fin d → ℝ) : x ⬝ᵥ (A *ᵥ x) ≤ External.Tropp2012.lambdaMax A * (x ⬝ᵥ x) := by
-  have hsa : IsSelfAdjoint A := by
-    rw [IsSelfAdjoint, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, hA]
-  have h : A ≤ algebraMap ℝ (Matrix (Fin d) (Fin d) ℝ) (External.Tropp2012.lambdaMax A) :=
-    le_algebraMap_of_spectrum_le
-      (fun μ hμ => le_csSup A.finite_real_spectrum.bddAbove hμ) hsa
-  have h2 := (Matrix.le_iff.1 h).dotProduct_mulVec_nonneg x
-  rw [Algebra.algebraMap_eq_smul_one, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec,
-    dotProduct_sub, dotProduct_smul, smul_eq_mul, star_trivial] at h2
-  linarith
+/-- `Q v` is constant, the mean of the entries of `v`. -/
+theorem l11_projOne_mulVec (v : Fin n → ℝ) : projOne n *ᵥ v = fun _ => (∑ i, v i) / n := by
+  ext k
+  simp only [projOne, onesMatrix, Matrix.mulVec, dotProduct, Matrix.smul_apply, Matrix.of_apply,
+    smul_eq_mul, mul_one, ← mul_sum]
+  ring
+
+/-- `Qᵀ = Q`. -/
+theorem l11_projOne_isSymm : (projOne n).IsSymm := by
+  ext i j
+  simp [projOne, onesMatrix]
+
+/-- `Pᵀ = P`. -/
+theorem l11_projPerpOne_isSymm : (projPerpOne n).IsSymm := by
+  rw [Matrix.IsSymm, projPerpOne, Matrix.transpose_sub, Matrix.transpose_one,
+    l11_projOne_isSymm.eq]
+
+/-- `P w = w` for `w` orthogonal to `1`. -/
+theorem l11_projPerpOne_mulVec {w : Fin n → ℝ} (hw : (fun _ => (1 : ℝ)) ⬝ᵥ w = 0) :
+    projPerpOne n *ᵥ w = w := by
+  have h : ∑ i, w i = 0 := by simpa [dotProduct] using hw
+  rw [projPerpOne, Matrix.sub_mulVec, Matrix.one_mulVec, l11_projOne_mulVec, h, zero_div]
+  ext
+  simp
+
+/-- `Cᵀ = C`. -/
+theorem l11_cMatrix_isSymm (σ : Fin n → Bool) (hσ : σ ∈ balancedLabellings n) (p q : ℝ) :
+    (cMatrix σ p q).IsSymm := by
+  ext a b
+  rw [transpose_apply, cMatrix_apply σ hσ, cMatrix_apply σ hσ]
+  simp only [eq_comm (a := b), eq_comm (a := σ b)]
+
+/-- `1ᵀ g = 0`: the communities have the same size. -/
+theorem l11_one_dotProduct_signVector (σ : Fin n → Bool) (hσ : σ ∈ balancedLabellings n) :
+    (fun _ => (1 : ℝ)) ⬝ᵥ signVector σ = 0 := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp [dotProduct]
+  have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
+  obtain ⟨h1, h2, -⟩ := cMatrix_eigen σ hσ 0 0
+  have h3 : signVector σ ⬝ᵥ (cMatrix σ 0 0 *ᵥ fun _ => 1) =
+      (fun _ => (1 : ℝ)) ⬝ᵥ (cMatrix σ 0 0 *ᵥ signVector σ) :=
+    (l11_cMatrix_isSymm σ hσ 0 0).dotProduct_mulVec_comm
+  rw [h1, h2, dotProduct_zero, dotProduct_smul, smul_eq_mul, dotProduct_comm] at h3
+  exact (mul_eq_zero.1 h3).resolve_left (by simpa using hn')
+
+/-- `Γᵀ = Γ`. -/
+theorem l11_gammaMatrix_isSymm (σ : Fin n → Bool) (hσ : σ ∈ balancedLabellings n) (p q : ℝ)
+    (G : SimpleGraph (Fin n)) : (gammaMatrix σ p q G).IsSymm := by
+  rw [Matrix.IsSymm, gammaMatrix, Matrix.transpose_sub, (l11_cMatrix_isSymm σ hσ p q).eq,
+    l11_certMatrix_transpose]
+
+/-- The largest eigenvalue of the projection `S Γ S` bounds the quadratic form of `Γ` on the range
+of `S`: `wᵀ Γ w ≤ λ_max(S Γ S) |w|²` when `S w = w`. -/
+theorem l11_quad_gammaMatrix_le (σ : Fin n → Bool) (hσ : σ ∈ balancedLabellings n) (p q : ℝ)
+    (G : SimpleGraph (Fin n)) {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.IsSymm) {w : Fin n → ℝ}
+    (hw : S *ᵥ w = w) : w ⬝ᵥ (gammaMatrix σ p q G *ᵥ w) ≤
+      External.Tropp2012.lambdaMax (S * gammaMatrix σ p q G * S) * (w ⬝ᵥ w) := by
+  have hsymm : (S * gammaMatrix σ p q G * S).IsSymm := by
+    rw [Matrix.IsSymm, Matrix.transpose_mul, Matrix.transpose_mul, hS.eq,
+      (l11_gammaMatrix_isSymm σ hσ p q G).eq, Matrix.mul_assoc]
+  have h := hsymm.dotProduct_mulVec_le_sSup_spectrum w
+  rwa [hS.dotProduct_conj_mulVec, hw] at h
+
+/-- `C - Γ = 2 L_SBM + 11ᵀ`, as quadratic forms. -/
+theorem l11_quad_certMatrix_eq_sub (σ : Fin n → Bool) (p q : ℝ) (G : SimpleGraph (Fin n))
+    (x : Fin n → ℝ) : x ⬝ᵥ (certMatrix σ G *ᵥ x) =
+      x ⬝ᵥ (cMatrix σ p q *ᵥ x) - x ⬝ᵥ (gammaMatrix σ p q G *ᵥ x) := by
+  rw [gammaMatrix, Matrix.sub_mulVec, dotProduct_sub, sub_sub_cancel]
 
 /-- `(2 L_SBM + 11ᵀ) 1 = n 1 - 4 (deg⁻)`, where `deg⁻` is the vector of the degrees across the
 communities. -/
@@ -54,6 +115,98 @@ theorem l11_certMatrix_mulVec_one (σ : Fin n → Bool) (G : SimpleGraph (Fin n)
     Matrix.smul_mulVec, vecMulVec_mulVec, op_smul_eq_smul, h2]
   simp only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, mulVec_diagonal, h1, mul_one]
   ring
+
+/-! ### Condition (21) from bounds with a margin -/
+
+/-- The deterministic part of Lemma 11 with a margin. If `λ_max(Γ^1) ≤ n (1 - 2q) - s` and
+`λ_max(Γ^{⊥1}) ≤ n (p - q) - t`, where `n (1 - 2q)` and `n (p - q)` are the eigenvalues of `C` on
+`1` and on the orthogonal complement of `1` and `g`, and if `s > 0` and `16 |deg⁻|² < n s t`, then
+condition (21) holds. For `x = a 1 + v` with `v` orthogonal to `1` and `g`,
+`xᵀ (C - Γ) x = a² 1ᵀ (C - Γ) 1 - 8 a (deg⁻)ᵀ v + vᵀ (C - Γ) v ≥ n s a² - 8 a (deg⁻)ᵀ v + t |v|²`,
+since `(C - Γ) 1 = n 1 - 4 (deg⁻)`, and the discriminant of the right side is negative by the
+Cauchy-Schwarz inequality. -/
+theorem l11_condition21_of_gap (σ : Fin n → Bool) (hσ : σ ∈ balancedLabellings n) {p q s t : ℝ}
+    (hs : 0 < s) (G : SimpleGraph (Fin n))
+    (h1 : External.Tropp2012.lambdaMax (projOne n * gammaMatrix σ p q G * projOne n) ≤
+      n * (1 - 2 * q) - s)
+    (h2 : External.Tropp2012.lambdaMax (projPerpOne n * gammaMatrix σ p q G * projPerpOne n) ≤
+      n * (p - q) - t)
+    (hd : 16 * ∑ j, degMinus σ G j j ^ 2 < n * s * t) : Condition21 σ p q G := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp at hd
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
+  refine l11_condition21_of_pos σ hσ hn p q G fun x hx0 hgx => ?_
+  set M := certMatrix σ G with hM
+  set g := signVector σ with hg
+  set o : Fin n → ℝ := fun _ => 1 with ho
+  have hMt : M.IsSymm := l11_certMatrix_transpose σ G
+  have hoo : o ⬝ᵥ o = n := by simp [ho, dotProduct]
+  have hog : o ⬝ᵥ g = 0 := l11_one_dotProduct_signVector σ hσ
+  -- `x = a 1 + v` with `v` orthogonal to `1` and to `g`
+  set a := (o ⬝ᵥ x) / n with ha
+  set v := x - a • o with hv
+  have hxv : x = a • o + v := by rw [hv, add_sub_cancel]
+  have hov : o ⬝ᵥ v = 0 := by
+    rw [hv, dotProduct_sub, dotProduct_smul, hoo, smul_eq_mul, ha, div_mul_cancel₀ _ hn0.ne',
+      sub_self]
+  have hgv : g ⬝ᵥ v = 0 := by
+    rw [hv, dotProduct_sub, dotProduct_smul, dotProduct_comm g o, hog, hgx, smul_zero, sub_zero]
+  have hvv : 0 ≤ v ⬝ᵥ v := sum_nonneg fun j _ => mul_self_nonneg (v j)
+  -- the form on the line of `1`
+  have hline : n * s ≤ o ⬝ᵥ (M *ᵥ o) := by
+    have hQ : projOne n *ᵥ o = o := by
+      rw [l11_projOne_mulVec]
+      simp [ho, div_self hn0.ne']
+    have h := l11_quad_gammaMatrix_le σ hσ p q G l11_projOne_isSymm hQ
+    have h' := mul_le_mul_of_nonneg_right h1 hn0.le
+    rw [hoo] at h
+    rw [hM, l11_quad_certMatrix_eq_sub σ p q, (cMatrix_eigen σ hσ p q).1, dotProduct_smul, hoo,
+      smul_eq_mul]
+    linarith
+  -- the form on the orthogonal complement of `1` and `g`
+  have hperp : t * (v ⬝ᵥ v) ≤ v ⬝ᵥ (M *ᵥ v) := by
+    have h := l11_quad_gammaMatrix_le σ hσ p q G l11_projPerpOne_isSymm (l11_projPerpOne_mulVec hov)
+    have h' := mul_le_mul_of_nonneg_right h2 hvv
+    rw [hM, l11_quad_certMatrix_eq_sub σ p q, (cMatrix_eigen σ hσ p q).2.2 v hov hgv,
+      dotProduct_smul, smul_eq_mul]
+    linarith
+  -- the cross term
+  set c := ∑ j, v j * degMinus σ G j j with hc
+  have hcross : v ⬝ᵥ (M *ᵥ o) = -4 * c := by
+    have h : ∀ j, (M *ᵥ o) j = n - 4 * degMinus σ G j j := l11_certMatrix_mulVec_one σ G
+    have h0 : ∑ j, v j = 0 := by simpa [dotProduct, ho] using hov
+    simp only [dotProduct, h, mul_sub, sum_sub_distrib, ← sum_mul, h0, hc, mul_sum]
+    rw [zero_mul, zero_sub, ← sum_neg_distrib]
+    exact sum_congr rfl fun j _ => by ring
+  have hcs : c ^ 2 ≤ (v ⬝ᵥ v) * ∑ j, degMinus σ G j j ^ 2 := by
+    have h := sum_mul_sq_le_sq_mul_sq univ v fun j => degMinus σ G j j
+    have e : v ⬝ᵥ v = ∑ j, v j ^ 2 := by simp [dotProduct, sq]
+    rwa [e]
+  have hform : x ⬝ᵥ (M *ᵥ x) = a ^ 2 * (o ⬝ᵥ (M *ᵥ o)) - 8 * a * c + v ⬝ᵥ (M *ᵥ v) := by
+    rw [hxv, Matrix.mulVec_add, Matrix.mulVec_smul, add_dotProduct, dotProduct_add, dotProduct_add,
+      smul_dotProduct, smul_dotProduct, dotProduct_smul, dotProduct_smul,
+      hMt.dotProduct_mulVec_comm (x := o) (y := v), hcross]
+    simp only [smul_eq_mul]
+    ring
+  have hlow : n * s * a ^ 2 - 8 * a * c + t * (v ⬝ᵥ v) ≤ x ⬝ᵥ (M *ᵥ x) := by
+    have := mul_le_mul_of_nonneg_left hline (sq_nonneg a)
+    rw [hform]
+    linarith
+  refine lt_of_lt_of_le ((mul_pos_iff_of_pos_left (mul_pos hn0 hs)).1 ?_) hlow
+  rcases hvv.eq_or_lt with hv0 | hv0
+  · -- `v = 0`, so `a ≠ 0`
+    have hv0' : v = 0 := dotProduct_self_eq_zero.1 hv0.symm
+    have ha0 : a ≠ 0 := by
+      rintro h0
+      exact hx0 (by rw [hxv, h0, hv0', zero_smul, zero_add])
+    have hc0 : c = 0 := by simp [hc, hv0']
+    rw [hc0, ← hv0]
+    have : 0 < (n * s) * (n * s * a ^ 2) := by positivity
+    linarith
+  · have h := mul_pos hv0 (sub_pos.2 hd)
+    nlinarith [sq_nonneg (n * s * a - 4 * c)]
+
+/-! ### A vertex that makes the projection of `Γ` large -/
 
 /-- The diagonal entries of `2 L_SBM + 11ᵀ` are `2 δ_i + 1`. -/
 theorem l11_certMatrix_diag (σ : Fin n → Bool) (G : SimpleGraph (Fin n)) (i : Fin n) :
@@ -79,27 +232,12 @@ theorem l11_le_lambdaMax (σ : Fin n → Bool) (hσ : σ ∈ balancedLabellings 
   set o : Fin n → ℝ := fun _ => 1 with ho
   set u : Fin n → ℝ := Pi.single i 1 - (1 / (n : ℝ)) • o with hu
   set w : Fin n → ℝ := u - (g i / n) • g with hw
-  have hMt : Mᵀ = M := l11_certMatrix_transpose σ G
+  have hMt : M.IsSymm := l11_certMatrix_transpose σ G
   have hMg : M *ᵥ g = 0 := sdp_certMatrix_mulVec_signVector σ hσ G
   have hgg : g ⬝ᵥ g = n := by simp [hg, dotProduct, sdp_signVector_mul_self]
   have hoo : o ⬝ᵥ o = n := by simp [ho, dotProduct]
   have hgi : g i * g i = 1 := sdp_signVector_mul_self σ i
-  have hsymm : ∀ x y : Fin n → ℝ, x ⬝ᵥ (M *ᵥ y) = y ⬝ᵥ (M *ᵥ x) := by
-    intro x y
-    rw [dotProduct_mulVec, ← mulVec_transpose, hMt, dotProduct_comm]
-  -- the communities have the same size: `1ᵀ g = 0`
-  have hog : o ⬝ᵥ g = 0 := by
-    have h1 := (cMatrix_eigen σ hσ 0 0).1
-    have h2 := (cMatrix_eigen σ hσ 0 0).2.1
-    have hCt : (cMatrix σ 0 0)ᵀ = cMatrix σ 0 0 := by
-      ext a b
-      rw [transpose_apply, cMatrix_apply σ hσ, cMatrix_apply σ hσ]
-      simp only [eq_comm (a := b), eq_comm (a := σ b)]
-    have h3 : g ⬝ᵥ (cMatrix σ 0 0 *ᵥ o) = o ⬝ᵥ (cMatrix σ 0 0 *ᵥ g) := by
-      rw [dotProduct_mulVec, ← mulVec_transpose, hCt, dotProduct_comm]
-    rw [h1, h2, dotProduct_zero, dotProduct_smul, smul_eq_mul, dotProduct_comm] at h3
-    have h4 : (n : ℝ) * (1 - 2 * 0) ≠ 0 := by simpa using hn0
-    exact (mul_eq_zero.1 h3).resolve_left h4
+  have hog : o ⬝ᵥ g = 0 := l11_one_dotProduct_signVector σ hσ
   have how : o ⬝ᵥ w = 0 := by
     rw [hw, hu, dotProduct_sub, dotProduct_sub, dotProduct_smul, dotProduct_smul, hoo, hog,
       dotProduct_single]
@@ -131,8 +269,8 @@ theorem l11_le_lambdaMax (σ : Fin n → Bool) (hσ : σ ∈ balancedLabellings 
     have h1 : M *ᵥ w = M *ᵥ u := by
       rw [hw, Matrix.mulVec_sub, Matrix.mulVec_smul, hMg, smul_zero, sub_zero]
     have h2 : w ⬝ᵥ (M *ᵥ w) = u ⬝ᵥ (M *ᵥ u) := by
-      rw [h1, hw, sub_dotProduct, smul_dotProduct, hsymm g u, hMg, dotProduct_zero, smul_zero,
-        sub_zero]
+      rw [h1, hw, sub_dotProduct, smul_dotProduct, hMt.dotProduct_mulVec_comm (x := g) (y := u),
+        hMg, dotProduct_zero, smul_zero, sub_zero]
     have h3 : (Pi.single i 1 : Fin n → ℝ) ⬝ᵥ (M *ᵥ Pi.single i 1) =
         2 * (degPlus σ G i i - degMinus σ G i i) + 1 := by
       rw [← l11_certMatrix_diag, single_dotProduct, one_mul, mulVec_single_one]
@@ -152,7 +290,7 @@ theorem l11_le_lambdaMax (σ : Fin n → Bool) (hσ : σ ∈ balancedLabellings 
         4 / (n : ℝ) ^ 2 * ∑ j, degMinus σ G j j := by
       rw [hu, Matrix.mulVec_sub, Matrix.mulVec_smul, sub_dotProduct, dotProduct_sub,
         dotProduct_sub, smul_dotProduct, smul_dotProduct, dotProduct_smul, dotProduct_smul,
-        hsymm o (Pi.single i 1), h3, h4, h5]
+        hMt.dotProduct_mulVec_comm (x := o) (y := Pi.single i 1), h3, h4, h5]
       simp only [smul_eq_mul]
       field_simp
       ring
@@ -160,31 +298,9 @@ theorem l11_le_lambdaMax (σ : Fin n → Bool) (hσ : σ ∈ balancedLabellings 
     have h8 : 0 ≤ 4 / (n : ℝ) ^ 2 * ∑ j, degMinus σ G j j := by positivity
     linarith
   -- `P w = w` and `C w = n (p - q) w`
-  have hPw : projPerpOne n *ᵥ w = w := by
-    have h1 : projOne n *ᵥ w = 0 := by
-      ext k
-      have : ∑ l, w l = 0 := by simpa [dotProduct, ho] using how
-      simp [projOne, onesMatrix, Matrix.mulVec, dotProduct, ← mul_sum, this]
-    rw [projPerpOne, Matrix.sub_mulVec, Matrix.one_mulVec, h1, sub_zero]
-  have hPt : (projPerpOne n)ᵀ = projPerpOne n := by
-    ext a b
-    simp [projPerpOne, projOne, onesMatrix, Matrix.one_apply, eq_comm]
-  have hCt : (cMatrix σ p q)ᵀ = cMatrix σ p q := by
-    ext a b
-    rw [transpose_apply, cMatrix_apply σ hσ, cMatrix_apply σ hσ]
-    simp only [eq_comm (a := b), eq_comm (a := σ b)]
-  have hΓt : (gammaMatrix σ p q G)ᵀ = gammaMatrix σ p q G := by
-    rw [gammaMatrix, Matrix.transpose_sub, hCt, l11_certMatrix_transpose]
-  have hAt : (projPerpOne n * gammaMatrix σ p q G * projPerpOne n)ᵀ =
-      projPerpOne n * gammaMatrix σ p q G * projPerpOne n := by
-    rw [Matrix.transpose_mul, Matrix.transpose_mul, hPt, hΓt, Matrix.mul_assoc]
-  have hquad : w ⬝ᵥ ((projPerpOne n * gammaMatrix σ p q G * projPerpOne n) *ᵥ w) =
-      n * (p - q) * (w ⬝ᵥ w) - w ⬝ᵥ (M *ᵥ w) := by
-    rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hPw, dotProduct_mulVec,
-      ← mulVec_transpose, hPt, hPw, gammaMatrix, Matrix.sub_mulVec, dotProduct_sub,
-      (cMatrix_eigen σ hσ p q).2.2 w how hgw, dotProduct_smul, smul_eq_mul]
-  have hR := l11_quad_le_lambdaMax hAt w
-  rw [hquad] at hR
+  have hR := l11_quad_gammaMatrix_le σ hσ p q G l11_projPerpOne_isSymm (l11_projPerpOne_mulVec how)
+  rw [hM, l11_quad_certMatrix_eq_sub σ p q, (cMatrix_eigen σ hσ p q).2.2 w how hgw,
+    dotProduct_smul, smul_eq_mul] at hMw
   exact le_of_mul_le_mul_right (by linarith) hww0
 
 /-! ### The probability of such a vertex at and below the threshold -/
@@ -446,6 +562,109 @@ theorem l11_perp_prob_ge {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) (hf : 
   field_simp
 
 open External.Tropp2012 in
+/-- **Lemma 11** (`lemma:lemma2SDP`), with a margin: if, for some `η > 0` and `ε > 0` and for `n`
+large, `P(λ_max(Γ^1) ≥ (1 - η)(n - 2β log n)) < n^{-ε}` and
+`P(λ_max(Γ^{⊥1}) ≥ (1 - η)(α - β) log n) < n^{-ε}`, then condition (21) holds with high probability.
+
+As in the paper, the first bound and the eigenvalue `n - 2β log n` of `C` bound the quadratic form
+of `C - Γ` on the line of `1`, and the second bound and the eigenvalue `(α - β) log n` bound it on
+the orthogonal complement of `1` and `g`.
+
+Departure from the paper: the paper has no margin (`η = 0`), and its proof leaves out the cross
+terms `1ᵀ Γ v`, for `v` orthogonal to `1` and `g`. They do not vanish: `(C - Γ) 1 = n 1 - 4 (deg⁻)`,
+where `deg⁻` is the vector of the degrees across the communities, so `1ᵀ Γ v = 4 (deg⁻)ᵀ v`. Here
+`|1ᵀ Γ v| ≤ 4 |deg⁻| |v|`, where `|deg⁻|² = O(n log² n)` with high probability by Chernoff's bound
+for the degrees (`l11_max_degree`), and the margins `η n (n - 2β log n)` on `1` and
+`η (α - β) log n` on the complement, whose product is of order `n² log n`, absorb them
+(`l11_condition21_of_gap`). Without the margin the two bounds do not imply condition (21): on six
+vertices there are graphs where both hold and `C - Γ` is not positive semidefinite. The bounds of
+Lemmas 12 and 13 hold with a margin (`lemma12_margin`, `lemma13_margin`), so Theorem 3 uses this
+form. -/
+theorem lemma11_margin {α β η : ℝ} (hβ : 0 ≤ β) (hβα : β < α) (hη : 0 < η)
+    (h : ∃ ε : ℝ, 0 < ε ∧ ∀ᶠ m : ℕ in atTop,
+      stdProb α β m (fun G => (1 - η) * (2 * m - 2 * β * log (2 * m)) ≤
+          lambdaMax (gammaOne α β m G)) < (2 * m : ℝ) ^ (-ε) ∧
+        stdProb α β m (fun G => (1 - η) * ((α - β) * log (2 * m)) ≤
+          lambdaMax (gammaPerpOne α β m G)) < (2 * m : ℝ) ^ (-ε)) :
+    Tendsto (fun m => stdProb α β m
+        (Condition21 (stdLabelling m) (edgeProb α (2 * m)) (edgeProb β (2 * m))))
+      atTop (𝓝 1) := by
+  obtain ⟨ε, hε, hev⟩ := h
+  have hα0 : 0 < α := lt_of_le_of_lt hβ hβα
+  have hαβ : 0 < α - β := sub_pos.2 hβα
+  have hL := dis_tendsto_log_two_mul
+  have h2m : Tendsto (fun m : ℕ => 2 * (m : ℝ)) atTop atTop :=
+    tendsto_natCast_atTop_atTop.const_mul_atTop two_pos
+  -- the probabilities of the three exceptional events tend to `0`
+  have hlow : Tendsto (fun m : ℕ => 1 - ((2 * m : ℝ) ^ (-ε) + (2 * m : ℝ) ^ (-ε) +
+      exp (1 - log (2 * m)))) atTop (𝓝 1) := by
+    have h1 := (tendsto_rpow_neg_atTop hε).comp h2m
+    have h2 : Tendsto (fun m : ℕ => exp (1 - log (2 * m))) atTop (𝓝 0) :=
+      tendsto_exp_atBot.comp (tendsto_atBot_add_const_left _ 1 (tendsto_neg_atTop_atBot.comp hL)
+        |>.congr fun m => by simp [sub_eq_add_neg])
+    simpa using tendsto_const_nhds (x := (1 : ℝ)) |>.sub ((h1.add h1).add h2)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlow tendsto_const_nhds ?_
+    (Eventually.of_forall fun m => condProb_le_one (edgeProb_mem_Icc hα0.le _)
+      (edgeProb_mem_Icc hβ _) _ _)
+  -- the margins absorb the cross terms once `16 (α + β + 2)² log n < η² (α - β) m`
+  have hδ : 0 < η ^ 2 * (α - β) / (16 * (α + β + 2) ^ 2) := by positivity
+  filter_upwards [hev, l11_max_degree hα0.le hβ,
+    dis_tendsto_log_two_mul_div.eventually (gt_mem_nhds hδ), hL.eventually_gt_atTop 0,
+    dis_edgeProb_two_mul_eq α, dis_edgeProb_two_mul_eq β, eventually_ge_atTop 1,
+    (dis_tendsto_edgeProb β).eventually (eventually_le_nhds (show (0 : ℝ) < 1 / 4 by norm_num))]
+    with m hbounds hmax hbig hL0 hpα hpβ hm hq4
+  have hp := edgeProb_mem_Icc hα0.le (2 * m)
+  have hq := edgeProb_mem_Icc hβ (2 * m)
+  have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
+  have hcast : ((2 * m : ℕ) : ℝ) = 2 * m := by push_cast; rfl
+  have e1 : 2 * (m : ℝ) - 2 * β * log (2 * m) = 2 * m * (1 - 2 * edgeProb β (2 * m)) := by
+    rw [hpβ]; field_simp
+  have e2 : (α - β) * log (2 * m : ℝ) = 2 * m * (edgeProb α (2 * m) - edgeProb β (2 * m)) := by
+    rw [hpα, hpβ]; field_simp
+  rw [div_lt_iff₀ hm0, div_mul_eq_mul_div, lt_div_iff₀ (by positivity)] at hbig
+  set σ := stdLabelling m with hσ
+  set p := edgeProb α (2 * m) with hpdef
+  set q := edgeProb β (2 * m) with hqdef
+  set L := log (2 * m : ℝ) with hLdef
+  set E₁ : SimpleGraph (Fin (2 * m)) → Prop := fun G =>
+    (1 - η) * (2 * m - 2 * β * L) ≤ lambdaMax (gammaOne α β m G) with hE₁
+  set E₂ : SimpleGraph (Fin (2 * m)) → Prop := fun G =>
+    (1 - η) * ((α - β) * L) ≤ lambdaMax (gammaPerpOne α β m G) with hE₂
+  set E₃ : SimpleGraph (Fin (2 * m)) → Prop := fun G => ∃ i ∈ (univ : Finset (Fin (2 * m))),
+    (α + β + 2) * L ≤ degPlus σ G i i + degMinus σ G i i with hE₃
+  -- off the exceptional events, the bounds of `l11_condition21_of_gap` hold
+  have hcover : ∀ G, ¬ Condition21 σ p q G → (E₁ G ∨ E₂ G) ∨ E₃ G := by
+    intro G hG
+    by_contra hno
+    push Not at hno
+    obtain ⟨⟨h1, h2⟩, h3⟩ := hno
+    simp only [hE₁, hE₂, hE₃, mem_univ, true_and, not_exists, not_le] at h1 h2 h3
+    refine hG (l11_condition21_of_gap σ (stdLabelling_mem m) (s := η * (2 * m * (1 - 2 * q)))
+      (t := η * ((α - β) * L)) (mul_pos hη (mul_pos (by positivity) (by linarith))) G
+      (h1.le.trans (le_of_eq ?_)) (h2.le.trans (le_of_eq ?_)) ?_)
+    · rw [hcast, e1]; ring
+    · rw [hcast, e2]; ring
+    · have hdeg : ∀ j, degMinus σ G j j ^ 2 ≤ ((α + β + 2) * L) ^ 2 := by
+        intro j
+        have h4 : 0 ≤ degPlus σ G j j := by simp only [degPlus, diagonal_apply_eq]; positivity
+        have h5 : 0 ≤ degMinus σ G j j := by simp only [degMinus, diagonal_apply_eq]; positivity
+        exact pow_le_pow_left₀ h5 (by linarith [h3 j]) 2
+      have hsum := sum_le_sum fun j (_ : j ∈ (univ : Finset (Fin (2 * m)))) => hdeg j
+      rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, hcast] at hsum
+      have h6 := mul_lt_mul_of_pos_left hbig (by positivity : 0 < 2 * (m : ℝ) * L)
+      have h7 : 0 ≤ (m : ℝ) ^ 2 * η ^ 2 * ((α - β) * L) * (1 / 2 - 2 * q) :=
+        mul_nonneg (by positivity) (by linarith)
+      rw [hcast]
+      nlinarith
+  have hadd := condProb_add_condProb_not hp hq σ (Condition21 σ p q)
+  have hmono := condProb_mono hp hq σ hcover
+  have hu1 := condProb_or_le hp hq σ (fun G => E₁ G ∨ E₂ G) E₃
+  have hu2 := condProb_or_le hp hq σ E₁ E₂
+  obtain ⟨hb1, hb2⟩ := hbounds
+  unfold stdProb at hb1 hb2 hmax ⊢
+  linarith
+
+open External.Tropp2012 in
 /-- **Lemma 11** (`lemma:lemma2SDP`): if `P(λ_max(Γ^1) ≥ n - 2β log n) < n^{-ε}` and
 `P(λ_max(Γ^{⊥1}) ≥ (α - β) log n) < n^{-ε}` for some `ε > 0` and `n` large, then condition (21)
 holds with high probability.
@@ -456,11 +675,14 @@ first hypothesis, and on the orthogonal complement of `1` and `g` by the second,
 on the cross terms `1ᵀ Γ v`, for `v` orthogonal to `1` and `g`, which do not vanish and which the
 hypotheses do not control: on six vertices there are graphs where both bounds hold and `C - Γ` is
 not positive semidefinite. The proof here splits on the threshold `f(α, β)` instead. For
-`f(α, β) > 1` the conclusion holds without the hypotheses, by the analysis of the dual certificate
-of Hajek, Wu and Xu (2016) and of Bandeira (2018) (`sharp_certificate`). For `f(α, β) ≤ 1` the
-second hypothesis fails for every `ε > 0` (`l11_perp_prob_ge`): with probability at least `n^{-ε}`
-some vertex `i` has more neighbours in the other community than in its own, or is isolated when
-`β = 0`, and the vector `e_i - (1/n) 1 - (g_i/n) g` gives `λ_max(Γ^{⊥1}) ≥ (α - β) log n`. -/
+`f(α, β) > 1` the conclusion holds without the hypotheses, by the dual certificate
+(`sharp_certificate`). The result is Theorem 2 of Hajek, Wu and Xu (2016) and Corollary 3.15 of
+Bandeira (2018); the argument is that of Hajek, Wu and Xu, with Feige and Ofek's theorem in place of
+their Theorem 5. For `f(α, β) ≤ 1` the second hypothesis fails for every `ε > 0`
+(`l11_perp_prob_ge`): with probability at least `n^{-ε}` some vertex `i` has more neighbours in the
+other community than in its own, or is isolated when `β = 0`, and the vector
+`e_i - (1/n) 1 - (g_i/n) g` gives `λ_max(Γ^{⊥1}) ≥ (α - β) log n`. With a margin in the hypotheses,
+the argument of the paper goes through (`lemma11_margin`). -/
 theorem lemma11 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α)
     (h : ∃ ε : ℝ, 0 < ε ∧ ∀ᶠ m : ℕ in atTop,
       stdProb α β m (fun G => 2 * m - 2 * β * log (2 * m) ≤ lambdaMax (gammaOne α β m G)) <
