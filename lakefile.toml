@@ -28,6 +28,13 @@ name = "MatrixConcentration"
 git = "https://github.com/vltanh/lean4-matrix-concentration"
 rev = "2afcbeb3beceec74ae413c1818a85b39a6b29af3"
 
+# Polynomial time on Turing machines (over cslib-frontier): minimum bisection is NP-complete, and the
+# semidefinite program over the elliptope is solved in polynomial time by path following.
+[[require]]
+name = "Complexity"
+git = "https://github.com/vltanh/lean4-complexity"
+rev = "378eb00a39880be01807f38bde2378a76eeee493"
+
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"
