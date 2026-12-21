@@ -120,7 +120,7 @@ theorem maximumLikelihood_npHard {p q : ℝ} (hq : 0 < q) (hqp : q < p) (hp : p 
   obtain ⟨f, hf, hfml⟩ := hpoly
   obtain ⟨g, hg, h⟩ := MinBisection_npHard_simpleGraph hA
   have hlab : ComputableInPolyTime (fun a => f (instanceRows (g a))) enc encLabels :=
-    hf.comp (computableInPolyTime_instanceRows.comp hg)
+    (polyTime_iff.1 hf).comp (computableInPolyTime_instanceRows.comp hg)
   refine mem_P.2 ⟨fun a => decide ((instanceCut (g a) (f (instanceRows (g a)))).length ≤
     (g a).bound), computableInPolyTime_instanceCut_le.comp (hg.prod hlab), fun a => ?_⟩
   obtain ⟨m, G, hG, K, hga, hiff⟩ := h a

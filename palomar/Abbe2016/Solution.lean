@@ -1,12 +1,15 @@
 module
 
 public import Abbe2016.MainResults
+public import Abbe2016.PolynomialTime.MaximumLikelihood
+public import Abbe2016.PolynomialTime.Theorem3
+public import Abbe2016.PolynomialTime.TwoStage
 
 /-! # Abbe, Bandeira, Hall 2016: the proofs of the statements of record
 
 Restates each theorem of `Abbe2016.Challenge` word for word, in the namespace
-`Abbe2016Challenge`, and proves it from the library (`Abbe2016.MainResults`). It is the entry
-point of the library. -/
+`Abbe2016Challenge`, and proves it from the library (`Abbe2016.MainResults`, and
+`Abbe2016.PolynomialTime` for the running times). It is the entry point of the library. -/
 
 @[expose] public section
 
@@ -56,6 +59,17 @@ theorem theorem3 (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α)
       atTop (𝓝 1) :=
   Abbe2016.theorem3 α β hβ hβα h
 
+/-- **Theorem 3, in polynomial time** (its last sentence: "Hence, if
+`(α - β)² > 8(α + β) + (8/3)(α - β)`, full recovery of the communities is possible in polynomial
+time"). One estimator, computed in polynomial time from the adjacency matrix of the graph, recovers
+the communities with high probability for all `α > β ≥ 0` that satisfy the condition. -/
+theorem theorem3_polyTime :
+    ∃ est : (n : ℕ) → SimpleGraph (Fin n) → Fin n → Bool, PolyTimeEstimator est ∧
+      ∀ α β : ℝ, 0 ≤ β → β < α → 8 * (α + β) + 8 / 3 * (α - β) < (α - β) ^ 2 →
+        Tendsto (fun m : ℕ => sbmProb (2 * m) (edgeProb α (2 * m)) (edgeProb β (2 * m))
+          (fun σ G => SamePartition σ (est (2 * m) G))) atTop (𝓝 1) :=
+  Abbe2016.theorem3_polyTime
+
 /-- **Theorem 4** (`thm:full-recovery`, no label in the paper). Let `α > β ≥ 0`. If
 `(α + β)/2 - √(αβ) > 1`, then for a partial recovery procedure with the guarantee of
 Section VII-B there exists `C`, depending only on `α`, `β` and the procedure, such that, with high
@@ -77,6 +91,18 @@ it, recovers the communities with high probability whenever `(α + β)/2 - √(�
 theorem partialRecovery_exists (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) :
     ∃ PR : ℝ → (n : ℕ) → SimpleGraph (Fin n) → Fin n → Bool, PartialRecoveryGuarantee α β PR :=
   Abbe2016.partialRecovery_exists hβ hβα
+
+/-- **Theorem 4, in polynomial time** (Section VII-B gives "an efficient algorithm"). Let
+`α > β ≥ 0`. If `(α + β)/2 - √(αβ) > 1`, there are `C > 0` and an estimator, computed in polynomial
+time from the observed graph and an independent Erdős–Rényi graph with edge probability `C / log n`,
+that recovers the communities with high probability. -/
+theorem theorem4_polyTime (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α)
+    (h : 1 < (α + β) / 2 - √(α * β)) :
+    ∃ C > 0, ∃ est : (n : ℕ) → SimpleGraph (Fin n) → SimpleGraph (Fin n) → Fin n → Bool,
+      PolyTimeEstimatorWith est ∧ Tendsto (fun m : ℕ =>
+        sbmERProb (2 * m) (edgeProb α (2 * m)) (edgeProb β (2 * m)) (min 1 (C / Real.log (2 * m)))
+          (fun σ G H₁ => SamePartition σ (est (2 * m) G H₁))) atTop (𝓝 1) :=
+  Abbe2016.theorem4_polyTime α β hβ hβα h
 
 /-- The model is a probability distribution: the sure event has probability `1`, for
 `0 ≤ p, q ≤ 1`. -/

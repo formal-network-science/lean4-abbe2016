@@ -93,7 +93,7 @@ theorem length_graphRows {n : ℕ} (G : SimpleGraph (Fin n)) : (graphRows G).len
 
 /-- **The estimator is computed in polynomial time.** -/
 theorem sdpEstimator_polyTime : PolyTimeEstimator sdpEstimator := by
-  refine ⟨sdpLabels, computableInPolyTime_sdpLabels, fun n G => ?_⟩
+  refine ⟨sdpLabels, polyTime_iff.2 computableInPolyTime_sdpLabels, fun n G => ?_⟩
   refine List.ext_getElem (by simp [sdpLabels, length_graphRows]) fun i h1 h2 => ?_
   rw [List.getElem_ofFn, sdpEstimator, List.getD_eq_getElem _ _ h1]
 

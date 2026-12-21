@@ -168,7 +168,8 @@ theorem pt_twoStage {PR : (n : ℕ) → SimpleGraph (Fin n) → Fin n → Bool}
     PolyTimeEstimatorWith (fun n G H₁ => twoStageAlgorithm (PR n) G H₁) := by
   obtain ⟨f, hf, hval⟩ := h
   refine ⟨fun p => pt_improve (pt_diff p.1 p.2) (f (pt_inter p.1 p.2)),
-    pt_improve_polyTime.comp (pt_diff_polyTime.prod (hf.comp pt_inter_polyTime)), fun n G H => ?_⟩
+    polyTime_iff.2 (pt_improve_polyTime.comp
+      (pt_diff_polyTime.prod ((polyTime_iff.1 hf).comp pt_inter_polyTime))), fun n G H => ?_⟩
   simp only [pt_diff_graphRows, pt_inter_graphRows, hval, pt_improve_graphRows, twoStageAlgorithm]
 
 /-- The algorithm of Section VII-B, with the trimmed spectral partition, is computed in polynomial

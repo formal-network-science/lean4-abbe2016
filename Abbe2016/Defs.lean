@@ -1,6 +1,9 @@
 module
 
 public import Mathlib
+public import Cslib.Computability.Encoding.Basic
+public import Cslib.Computability.Machines.Turing.MultiTape.Deterministic
+public import Cslib.Foundations.Data.Nat.PolynomialBound
 
 /-! # The definitions of the Challenge
 
@@ -9,8 +12,8 @@ The definitions that the Challenge states its theorems with, between the markers
 `palomar/Abbe2016/Challenge.lean`
 (formalize-math-paper, `references/palomar.md`, Section 2).
 
-This module imports exactly what the Challenge imports: Lean, Mathlib, and nothing from this
-project, from `NetworkScience` or from any other repository of the collection. The library proves
+This module imports exactly what the Challenge imports: Lean, Mathlib and CSLib (the Turing machines
+and the encodings, for the polynomial-time statements), and nothing from this project, from `NetworkScience` or from any other repository of the collection. The library proves
 that these definitions agree with those of `NetworkScience` that it uses.
 
 ## Conventions
@@ -31,7 +34,12 @@ are natural, and `x / 0 = 0`.
 
 Maximum likelihood fails (`MLFails`) when some balanced partition other than the true one has a
 likelihood at least as large as the true one's: a tie counts as a failure, since a maximiser that
-breaks it may then return the wrong partition. -/
+breaks it may then return the wrong partition.
+
+An estimator is computed in polynomial time (`PolyTimeEstimator`) when a multitape Turing machine
+computes its values from the adjacency matrix of the graph, in time and space polynomial in the
+length of its input. An algorithm that draws a graph `H₁` reads its adjacency matrix too
+(`PolyTimeEstimatorWith`): the time to draw it is not counted. -/
 
 @[expose] public section
 
@@ -140,6 +148,45 @@ def PartialRecoveryGuarantee (α β : ℝ) (PR : ℝ → (n : ℕ) → SimpleGra
         (fun σ G => PR C (2 * m) G ∈ balancedLabellings (2 * m) ∧
           (1 - δ C) * (2 * m : ℝ) ≤ agreement σ (PR C (2 * m) G)))
       atTop (𝓝 1)
+
+section PolynomialTime
+
+open Cslib Cslib.Encoding Turing.MultiTapeTM
+
+/-- `f` is computed in polynomial time: a multitape Turing machine with a binary alphabet and
+finitely many states computes `encOut (f a)` from `encIn a` within time and space bounded by
+polynomially bounded functions of the length of `encIn a`. -/
+def PolyTime {X Y : Type} (f : X → Y) (encIn : X ↪ List Bool) (encOut : Y ↪ List Bool) : Prop :=
+  ∃ t s : ℕ → ℕ, PolynomiallyBounded t ∧ PolynomiallyBounded s ∧
+    ComputableInTimeAndSpaceOfLength f encIn encOut t s
+
+open Classical in
+/-- The rows of the adjacency matrix of a graph on `Fin n`. -/
+noncomputable def graphRows {n : ℕ} (G : SimpleGraph (Fin n)) : List (List Bool) :=
+  List.ofFn fun i => List.ofFn fun j => decide (G.Adj i j)
+
+/-- The encoding of a labelling by the list of its values. -/
+abbrev encLabels : List Bool ↪ List Bool := encList encBool
+
+/-- The encoding of a matrix of truth values by the list of its rows. -/
+abbrev encRows : List (List Bool) ↪ List Bool := encList (encList encBool)
+
+/-- The estimator `est` is computed in polynomial time: some function on lists, computed in
+polynomial time by a multitape Turing machine, takes the adjacency matrix of every graph `G` to the
+values of `est n G`. -/
+def PolyTimeEstimator (est : (n : ℕ) → SimpleGraph (Fin n) → Fin n → Bool) : Prop :=
+  ∃ f : List (List Bool) → List Bool, PolyTime f encRows encLabels ∧
+    ∀ (n : ℕ) (G : SimpleGraph (Fin n)), f (graphRows G) = List.ofFn (est n G)
+
+/-- The estimator `est`, which reads the observed graph `G` and a graph `H` that it has drawn, is
+computed in polynomial time from the two adjacency matrices. -/
+def PolyTimeEstimatorWith
+    (est : (n : ℕ) → SimpleGraph (Fin n) → SimpleGraph (Fin n) → Fin n → Bool) : Prop :=
+  ∃ f : List (List Bool) × List (List Bool) → List Bool,
+    PolyTime f (encProd encRows encRows) encLabels ∧
+      ∀ (n : ℕ) (G H : SimpleGraph (Fin n)), f (graphRows G, graphRows H) = List.ofFn (est n G H)
+
+end PolynomialTime
 
 end Abbe2016
 

@@ -433,6 +433,6 @@ theorem pt_partition_polyTime (a D : ℕ) :
 /-- The trimmed spectral partition is computed in polynomial time. -/
 theorem spectralPartition_polyTime (a D : ℕ) :
     PolyTimeEstimator (fun n G => spectralPartition a D n G) :=
-  ⟨pt_partition a D, pt_partition_polyTime a D, fun _ G => pt_partition_graphRows a D G⟩
+  ⟨pt_partition a D, polyTime_iff.2 (pt_partition_polyTime a D), fun _ G => pt_partition_graphRows a D G⟩
 
 end Abbe2016

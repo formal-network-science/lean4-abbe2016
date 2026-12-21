@@ -1,6 +1,9 @@
 module
 
 public import Mathlib
+public import Cslib.Computability.Encoding.Basic
+public import Cslib.Computability.Machines.Turing.MultiTape.Deterministic
+public import Cslib.Foundations.Data.Nat.PolynomialBound
 
 /-! # Abbe, Bandeira, Hall 2016: the statements of record
 
@@ -9,7 +12,8 @@ Transactions on Information Theory 62(1), 471–487 (2016),
 <https://doi.org/10.1109/TIT.2015.2490670>.
 
 The paper's main results, with `sorry` proofs, in Mathlib's vocabulary, in the namespace
-`Abbe2016Challenge`. This module imports only Lean and Mathlib.
+`Abbe2016Challenge`. This module imports only Lean, Mathlib and CSLib (the Turing machines and the
+encodings, for polynomial time).
 
 ## The model
 
@@ -34,6 +38,9 @@ failures. "With high probability" means with a probability that tends to `1` as 
   probability the semidefinite program (17), `max Tr(B X)` over positive semidefinite `X` with unit
   diagonal, has the unique solution `g gᵀ`, where `B` is `1` on edges, `-1` on non-edges and `0`
   on the diagonal, and `g` is `±1` by community.
+- `theorem3_polyTime` (Theorem 3, its last sentence): one estimator, computed in polynomial time by a
+  multitape Turing machine from the adjacency matrix, recovers the partition with high probability
+  for all `α`, `β` under the same condition.
 - `theorem4` (Theorem 4): if `α > β ≥ 0` and `(α + β)/2 - √(αβ) > 1`, then for every partial
   recovery procedure with the guarantee of Section VII-B (`PartialRecoveryGuarantee`: run with a
   parameter `C` on the model with edge probabilities `C α / n` and `C β / n`, it returns with high
@@ -44,6 +51,9 @@ failures. "With high probability" means with a probability that tends to `1` as 
   than in its own, unless the numbers of flips in the two communities differ.
 - `partialRecovery_exists`: such a partial recovery procedure exists for `α > β ≥ 0` (the paper
   takes it from Massoulié's algorithm, whose theorem gives less), so that `theorem4` applies.
+- `theorem4_polyTime` (Theorem 4 with its efficiency): under the condition of Theorem 4, an estimator
+  computed in polynomial time from the adjacency matrices of the observed graph and of an
+  independent Erdős–Rényi graph recovers the partition with high probability.
 
 ## Compared theorems
 
@@ -163,6 +173,45 @@ def PartialRecoveryGuarantee (α β : ℝ) (PR : ℝ → (n : ℕ) → SimpleGra
           (1 - δ C) * (2 * m : ℝ) ≤ agreement σ (PR C (2 * m) G)))
       atTop (𝓝 1)
 
+section PolynomialTime
+
+open Cslib Cslib.Encoding Turing.MultiTapeTM
+
+/-- `f` is computed in polynomial time: a multitape Turing machine with a binary alphabet and
+finitely many states computes `encOut (f a)` from `encIn a` within time and space bounded by
+polynomially bounded functions of the length of `encIn a`. -/
+def PolyTime {X Y : Type} (f : X → Y) (encIn : X ↪ List Bool) (encOut : Y ↪ List Bool) : Prop :=
+  ∃ t s : ℕ → ℕ, PolynomiallyBounded t ∧ PolynomiallyBounded s ∧
+    ComputableInTimeAndSpaceOfLength f encIn encOut t s
+
+open Classical in
+/-- The rows of the adjacency matrix of a graph on `Fin n`. -/
+noncomputable def graphRows {n : ℕ} (G : SimpleGraph (Fin n)) : List (List Bool) :=
+  List.ofFn fun i => List.ofFn fun j => decide (G.Adj i j)
+
+/-- The encoding of a labelling by the list of its values. -/
+abbrev encLabels : List Bool ↪ List Bool := encList encBool
+
+/-- The encoding of a matrix of truth values by the list of its rows. -/
+abbrev encRows : List (List Bool) ↪ List Bool := encList (encList encBool)
+
+/-- The estimator `est` is computed in polynomial time: some function on lists, computed in
+polynomial time by a multitape Turing machine, takes the adjacency matrix of every graph `G` to the
+values of `est n G`. -/
+def PolyTimeEstimator (est : (n : ℕ) → SimpleGraph (Fin n) → Fin n → Bool) : Prop :=
+  ∃ f : List (List Bool) → List Bool, PolyTime f encRows encLabels ∧
+    ∀ (n : ℕ) (G : SimpleGraph (Fin n)), f (graphRows G) = List.ofFn (est n G)
+
+/-- The estimator `est`, which reads the observed graph `G` and a graph `H` that it has drawn, is
+computed in polynomial time from the two adjacency matrices. -/
+def PolyTimeEstimatorWith
+    (est : (n : ℕ) → SimpleGraph (Fin n) → SimpleGraph (Fin n) → Fin n → Bool) : Prop :=
+  ∃ f : List (List Bool) × List (List Bool) → List Bool,
+    PolyTime f (encProd encRows encRows) encLabels ∧
+      ∀ (n : ℕ) (G H : SimpleGraph (Fin n)), f (graphRows G, graphRows H) = List.ofFn (est n G H)
+
+end PolynomialTime
+
 end Abbe2016
 
 -- END SHARED DEFINITIONS
@@ -213,6 +262,17 @@ theorem theorem3 (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α)
       atTop (𝓝 1) := by
   sorry
 
+/-- **Theorem 3, in polynomial time** (its last sentence: "Hence, if
+`(α - β)² > 8(α + β) + (8/3)(α - β)`, full recovery of the communities is possible in polynomial
+time"). One estimator, computed in polynomial time from the adjacency matrix of the graph, recovers
+the communities with high probability for all `α > β ≥ 0` that satisfy the condition. -/
+theorem theorem3_polyTime :
+    ∃ est : (n : ℕ) → SimpleGraph (Fin n) → Fin n → Bool, PolyTimeEstimator est ∧
+      ∀ α β : ℝ, 0 ≤ β → β < α → 8 * (α + β) + 8 / 3 * (α - β) < (α - β) ^ 2 →
+        Tendsto (fun m : ℕ => sbmProb (2 * m) (edgeProb α (2 * m)) (edgeProb β (2 * m))
+          (fun σ G => SamePartition σ (est (2 * m) G))) atTop (𝓝 1) := by
+  sorry
+
 /-- **Theorem 4** (`thm:full-recovery`, no label in the paper). Let `α > β ≥ 0`. If
 `(α + β)/2 - √(αβ) > 1`, then for a partial recovery procedure with the guarantee of
 Section VII-B there exists `C`, depending only on `α`, `β` and the procedure, such that, with high
@@ -233,6 +293,18 @@ guarantee of `PartialRecoveryGuarantee`. With `theorem4`, the algorithm of Secti
 it, recovers the communities with high probability whenever `(α + β)/2 - √(αβ) > 1`. -/
 theorem partialRecovery_exists (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) :
     ∃ PR : ℝ → (n : ℕ) → SimpleGraph (Fin n) → Fin n → Bool, PartialRecoveryGuarantee α β PR := by
+  sorry
+
+/-- **Theorem 4, in polynomial time** (Section VII-B gives "an efficient algorithm"). Let
+`α > β ≥ 0`. If `(α + β)/2 - √(αβ) > 1`, there are `C > 0` and an estimator, computed in polynomial
+time from the observed graph and an independent Erdős–Rényi graph with edge probability `C / log n`,
+that recovers the communities with high probability. -/
+theorem theorem4_polyTime (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α)
+    (h : 1 < (α + β) / 2 - √(α * β)) :
+    ∃ C > 0, ∃ est : (n : ℕ) → SimpleGraph (Fin n) → SimpleGraph (Fin n) → Fin n → Bool,
+      PolyTimeEstimatorWith est ∧ Tendsto (fun m : ℕ =>
+        sbmERProb (2 * m) (edgeProb α (2 * m)) (edgeProb β (2 * m)) (min 1 (C / Real.log (2 * m)))
+          (fun σ G H₁ => SamePartition σ (est (2 * m) G H₁))) atTop (𝓝 1) := by
   sorry
 
 /-- The model is a probability distribution: the sure event has probability `1`, for
