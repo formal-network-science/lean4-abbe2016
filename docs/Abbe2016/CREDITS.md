@@ -52,7 +52,7 @@ How it was made:
   proof uses, ran the audit of the axioms, the route check and Comparator, and wrote the report and
   the README. Sub-agents searched the literature and checked the report.
 
-Figures, from 2026-12-19 19:27 PST to 2026-12-21 14:57 PST, the commit that completes `REPORT.md`. The
+Figures, from 2026-12-19 19:27 PST to 2026-12-21 14:57 PST, the commit that completes [`REPORT.md`](REPORT.md). The
 work stopped, at the maintainer's request, from 2026-12-19 21:22 PST to 2026-12-21 13:07 PST:
 
 | | 2026-12-19 | 2026-12-21 | Total |
@@ -68,5 +68,5 @@ work stopped, at the maintainer's request, from 2026-12-19 21:22 PST to 2026-12-
 | Model calls | Claude Opus 5.5: 986; Claude Haiku 5.5: 17 | Claude Opus 5.6: 1,157 | 2,160 |
 
 The figures include the work on the two packages, the search of the literature and the checks of the
-report. They leave out the commits after the one that completes `REPORT.md`, which add this file and
+report. They leave out the commits after the one that completes [`REPORT.md`](REPORT.md), which add this file and
 the metadata, and the runs of the final checks.
