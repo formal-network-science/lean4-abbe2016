@@ -36,7 +36,11 @@ noncomputable def flipLabel {n : ℕ} (G₂ : SimpleGraph (Fin n)) (σ' : Fin n 
 
 /-- The balance rule: when every vertex ends in its community after the flips and the partial
 recovery is balanced, the numbers of flips in the two communities agree, and the local
-improvement returns the communities. -/
+improvement returns the communities.
+
+Departure from the paper: the proof of Theorem 4 bounds the probability that some vertex is
+mislabelled after the flips and does not mention the rule that keeps the clusters unchanged when
+the numbers of flips differ; this lemma is the step that the rule asks for. -/
 theorem localImprovement_eq_of_flipLabel_eq {n : ℕ} (σ σ' : Fin n → Bool)
     (hσ : σ ∈ balancedLabellings n) (hσ' : σ' ∈ balancedLabellings n)
     (G₂ : SimpleGraph (Fin n)) (h : ∀ v, flipLabel G₂ σ' v = σ v) :
@@ -172,11 +176,11 @@ private theorem fr_E_ge_of_le {N N' : ℕ} {r : ℝ} (hr : r ∈ Set.Icc (0 : �
 /-! ### Lemma 14 and the degrees of `H₂` -/
 
 open MeasureTheory ProbabilityTheory unitInterval in
-/-- The multiplicative Chernoff bound with `t = x/μ`, in the form
-`P(Bin(N, r) ≥ x) ≤ exp(μ - x log 2)`, `μ = N r < x`: `e^{t - 1}/t^t ≤ e^{1 - t log 2}`. -/
-private theorem fr_chernoff {N : ℕ} {r : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1) {x : ℝ} (hμ : 0 < N * r)
-    (hx : N * r < x) :
-    fr_E N r (fun k => if x ≤ k then 1 else 0) ≤ exp (N * r - x * log 2) := by
+/-- The multiplicative Chernoff bound with `t = x/μ`, `μ = N r < x`: `(e^{t - 1}/t^t)^μ` is
+`exp(x - μ - x log(x/μ))`. -/
+private theorem fr_chernoff_exp {N : ℕ} {r : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1) {x : ℝ}
+    (hμ : 0 < N * r) (hx : N * r < x) :
+    fr_E N r (fun k => if x ≤ k then 1 else 0) ≤ exp (x - N * r - x * log (x / (N * r))) := by
   set μ := (N : ℝ) * r with hμdef
   set t := x / μ with ht
   have ht1 : 1 < t := by rw [ht, lt_div_iff₀ hμ]; linarith
@@ -203,16 +207,24 @@ private theorem fr_chernoff {N : ℕ} {r : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1)
   have hbase : 0 < exp (t - 1) / t ^ t := by positivity
   rw [rpow_def_of_pos hbase, log_div (exp_pos _).ne' (rpow_pos_of_pos htpos t).ne', log_exp,
     log_rpow htpos]
-  refine exp_le_exp.2 ?_
-  -- `t - 1 - t log t ≤ 1 - t log 2`, from `log(t/2) ≥ 1 - 2/t`
-  have hlog := one_sub_inv_le_log_of_pos (show 0 < t / 2 by positivity)
-  rw [log_div htpos.ne' two_ne_zero, inv_div] at hlog
-  have h2 : t * (1 - 2 / t) = t - 2 := by field_simp
-  have key : t - 1 - t * log t ≤ 1 - t * log 2 := by
-    have := mul_le_mul_of_nonneg_left hlog htpos.le
-    rw [h2] at this; nlinarith
-  have := mul_le_mul_of_nonneg_left key hμ.le
-  rw [← htμ]; nlinarith
+  refine exp_le_exp.2 (le_of_eq ?_)
+  rw [← htμ]; ring
+
+/-- The multiplicative Chernoff bound with `t = x/μ`, in the form
+`P(Bin(N, r) ≥ x) ≤ exp(μ - x log 2)`, `μ = N r < x`: `t - 1 - t log t ≤ 1 - t log 2`, from
+`log(t/2) ≥ 1 - 2/t`. -/
+private theorem fr_chernoff {N : ℕ} {r : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1) {x : ℝ} (hμ : 0 < N * r)
+    (hx : N * r < x) :
+    fr_E N r (fun k => if x ≤ k then 1 else 0) ≤ exp (N * r - x * log 2) := by
+  refine (fr_chernoff_exp hr hμ hx).trans (exp_le_exp.2 ?_)
+  set μ := (N : ℝ) * r
+  have hx0 : 0 < x := hμ.trans hx
+  have hlog := one_sub_inv_le_log_of_pos (show 0 < x / μ / 2 by positivity)
+  rw [log_div (by positivity) two_ne_zero, inv_div] at hlog
+  have h2 : x * (1 - 2 / (x / μ)) = x - 2 * μ := by field_simp
+  have := mul_le_mul_of_nonneg_left hlog hx0.le
+  rw [h2] at this
+  linarith
 
 open Classical in
 /-- The degree of a vertex in an Erdős–Rényi graph on `n` vertices with edge probability `r` is
@@ -531,7 +543,6 @@ theorem condProb_inf {n : ℕ} {p q r : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
     ∑ G : SimpleGraph (Fin n), ∑ H : SimpleGraph (Fin n),
         (if E (G ⊓ H) then graphProb p q σ G * graphProb r r σ H else 0) =
       condProb (p * r) (q * r) σ E := by
-
   have hinf : ∀ s ⊆ pairs n, ∀ t ⊆ pairs n,
       graphOfPairs s ⊓ graphOfPairs t = graphOfPairs (s ∩ t) := by
     intro s hs t ht
@@ -786,7 +797,6 @@ private theorem fr_sum_four {α : Type*} [DecidableEq α] {w : α → ℝ} {P P�
     intro i j
     have := fr_sum_split w h₁₂ (subset_refl B |>.trans' subset_union_left)
       subset_union_right (fun x y => Φ i j #x #y)
-
     rw [this, ← fr_sum_card h₁]
     refine sum_congr rfl fun a _ => ?_
     rw [fr_sum_card h₂]
@@ -795,7 +805,6 @@ private theorem fr_sum_four {α : Type*} [DecidableEq α] {w : α → ℝ} {P P�
     intro G
     have := fr_sum_split w h₃₄ (subset_refl A |>.trans' subset_union_left)
       subset_union_right (fun x y => G #x #y)
-
     rw [this, ← fr_sum_card h₄]
     refine sum_congr rfl fun a _ => ?_
     rw [fr_sum_card h₃]
@@ -953,26 +962,23 @@ private theorem fr_mislabelled_imp {n : ℕ} (σ σ' : Fin n → Bool) (G₂ : S
 
 open Classical in
 /-- **Eq. (23)** (`looseprobfail`): given a balanced labelling `σ`, a balanced partial recovery `σ'`
-that agrees with `σ` except on at most `δ n/2` vertices of each community, and an `H₁` whose
-complement `H₂` has minimum degree at least `n(1 - 2C/log n)` (`degree_compl_ge`), the probability
-that a vertex `e` is mislabelled after the flips is at most the probability of Lemma 9. The paper's
-Eq. (22) idealises the counts (exactly `δ n/2` misclassified vertices per community, and `e`
-counted among its own community); the bound holds with the lengths of Lemma 9. -/
-theorem eq23 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) {m : ℕ} {δ C : ℝ}
-    (σ : Fin (2 * m) → Bool) (hσ : σ ∈ balancedLabellings (2 * m)) (σ' : Fin (2 * m) → Bool)
-    (hσ' : σ' ∈ balancedLabellings (2 * m))
-    (hagree : (#{v | σ' v ≠ σ v} : ℝ) ≤ δ * (2 * m))
-    (H₁ : SimpleGraph (Fin (2 * m)))
-    (hH : ∀ v, 2 * m * (1 - 2 * C / log (2 * m)) ≤ (degreeIn H₁ᶜ v : ℝ)) (e : Fin (2 * m)) :
-    condProb (edgeProb α (2 * m)) (edgeProb β (2 * m)) σ
-        (fun G => flipLabel (G \ H₁) σ' e ≠ σ e) ≤
-      tail4 ⌈(1 - δ) * m⌉₊ ⌊δ * m⌋₊ ⌊(1 - δ) * m - 2 * C * (2 * m) / log (2 * m)⌋₊
-        ⌊δ * m - 2 * C * (2 * m) / log (2 * m)⌋₊ (edgeProb α (2 * m)) (edgeProb β (2 * m)) := by
-  sorry
+that agrees with `σ` except on at most `δ n/2` vertices of each community, where `δ ≤ 1` is the
+fraction `δ(C)` of misclassified vertices, and an `H₁` whose complement `H₂` has minimum degree at
+least `n(1 - 2C/log n)` (`degree_compl_ge`), the probability that a vertex `e` is mislabelled after
+the flips is at most the probability of Lemma 9.
 
-open Classical in
-/-- **Eq. (23)** for `δ ≤ 1`. -/
-theorem fr_eq23 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) {m : ℕ} {δ C : ℝ} (hδ : δ ≤ 1)
+As in the paper, `e` is mislabelled only if it has at least as many neighbours in `G₂` in the
+wrong cluster as in the right one (`fr_mislabelled_imp`), and the edges of `H₁` are removed from
+the right side only.
+
+Departure from the paper: Eq. (22) is an equality for idealised counts: `H₂` complete, exactly
+`δ n/2` misclassified vertices in each community, and `e` a neighbour of itself. Here the four
+counts of neighbours have their actual sizes: at most `δ n/2` misclassified vertices in each
+community, `e` left out, and on the right side only the neighbours of `e` in `H₂`, all but at most
+`2Cn/log n - 1` vertices. The comparison with the lengths of Eq. (23) is the monotonicity of the
+probability in the numbers of trials and the replacement of `Bernoulli(q)` trials by
+`Bernoulli(p)` ones, `q ≤ p` (`fr_tail4_le`), which the paper does not mention. -/
+theorem eq23 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) {m : ℕ} {δ C : ℝ} (hδ : δ ≤ 1)
     (σ : Fin (2 * m) → Bool) (hσ : σ ∈ balancedLabellings (2 * m)) (σ' : Fin (2 * m) → Bool)
     (hσ' : σ' ∈ balancedLabellings (2 * m))
     (hagree : (#{v | σ' v ≠ σ v} : ℝ) ≤ δ * (2 * m))
@@ -1274,7 +1280,8 @@ private theorem fr_D_ge_one {m : ℕ} (hm : 0 < m) {C : ℝ} (H₁ : SimpleGraph
 open Classical in
 /-- **Eq. (25)** (`fail:last`): under the conditions of Eq. (23), the union bound over the vertices:
 the probability that some vertex is mislabelled after the flips is at most `n` times the
-probability of Lemma 9. -/
+probability of Lemma 9. The bound by powers of `n` is Eq. (24), Lemma 9, used in `fr_tail4_lim`.
+For `δ > 1`, which a fraction `δ(C)` excludes, the right side is at least `1`. -/
 theorem eq25 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) {m : ℕ} {δ C : ℝ}
     (σ : Fin (2 * m) → Bool) (hσ : σ ∈ balancedLabellings (2 * m)) (σ' : Fin (2 * m) → Bool)
     (hσ' : σ' ∈ balancedLabellings (2 * m))
@@ -1301,7 +1308,7 @@ theorem eq25 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) {m : ℕ} {δ C : 
       funext G; simp
     rw [hev]
     refine (condProb_exists_le hp hq σ univ _).trans ?_
-    refine (sum_le_sum fun e _ => fr_eq23 hβ hβα hδ σ hσ σ' hσ' hagree H₁ hH e).trans ?_
+    refine (sum_le_sum fun e _ => eq23 hβ hβα hδ σ hσ σ' hσ' hagree H₁ hH e).trans ?_
     rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
     push_cast; exact le_rfl
   · -- for `δ > 1` the bound is at least `1`
@@ -1329,7 +1336,6 @@ theorem partialRecovery_exists {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) 
     ∃ PR : ℝ → (n : ℕ) → SimpleGraph (Fin n) → Fin n → Bool, PartialRecoveryGuarantee α β PR := by
   sorry
 
-
 /-! ### Theorem 4 -/
 
 /-- The local improvement commutes with complementing its input: the flipped vertices and the
@@ -1351,9 +1357,9 @@ private theorem fr_localImprovement_not {n : ℕ} (G₂ : SimpleGraph (Fin n)) (
   simp only [h1, h2]
   by_cases hc : #{v ∈ flippedVertices G₂ σ' | σ' v = true} =
       #{v ∈ flippedVertices G₂ σ' | σ' v = false}
-  · rw [if_pos hc.symm, if_pos hc]
+  · rw [ite_eq_left hc.symm, ite_eq_left hc]
     funext v; split_ifs <;> rfl
-  · rw [if_neg (Ne.symm hc), if_neg hc]
+  · rw [ite_eq_right (Ne.symm hc), ite_eq_right hc]
 
 open Classical in
 /-- The output of the partial recovery, or its complement, whichever agrees with `σ` on more
@@ -1477,7 +1483,7 @@ private theorem fr_Q_of_H {n : ℕ} {p q r : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 
   rw [sum_comm]
   refine sum_congr rfl fun H _ => ?_
   by_cases h : E H
-  · simp only [h, if_true, ← sum_mul, sum_graphProb hp hq, one_mul, hσ]
+  · simp only [h, ite_true, ← sum_mul, sum_graphProb hp hq, one_mul, hσ]
   · simp [h]
 
 open Classical in
@@ -1523,7 +1529,8 @@ private theorem fr_indep {n : ℕ} {p q : ℝ} (σ : Fin n → Bool) (H : Simple
   have hsplit := fun (F : Finset (Fin n × Fin n) → Finset (Fin n × Fin n) → ℝ) =>
     fr_sum_split w hdisj hEH sdiff_subset F
   have e1 : condProb p q σ (fun G => A (G ⊓ H) ∧ B (G \ H)) =
-      ∑ a ∈ P₁.powerset, subsetWeight w P₁ a * ∑ b ∈ P₂.powerset, subsetWeight w P₂ b * (x a * y b) := by
+      ∑ a ∈ P₁.powerset, subsetWeight w P₁ a *
+        ∑ b ∈ P₂.powerset, subsetWeight w P₂ b * (x a * y b) := by
     rw [hform, ← hsplit]
     refine sum_congr rfl fun s hs => ?_
     rw [hinf s (mem_powerset.1 hs), hsd s (mem_powerset.1 hs)]
@@ -1683,7 +1690,7 @@ private theorem fr_Q_flips {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) {m :
     rw [sum_comm]
     refine sum_congr rfl fun H _ => ?_
     by_cases hH : Hgood H
-    · simp only [hH, true_and, if_true, mul_sum]
+    · simp only [hH, true_and, ite_true, mul_sum]
       refine sum_congr rfl fun G _ => ?_
       split_ifs <;> ring
     · simp [hH]
@@ -1758,9 +1765,319 @@ private theorem fr_mul_rpow {m : ℕ} (hm : 0 < m) (a : ℝ) :
   have hn : (0 : ℝ) < 2 * m := by positivity
   rw [sub_eq_add_neg, rpow_add hn, rpow_one]
 
+/-! #### The bound of Lemma 9 at `β = 0`
+
+For `β = 0` the sums `∑ Z_i`, `∑ Z'_i` vanish and the probability of Eq. (23) is
+`P(∑_{i ≤ δ n/2} W_i ≥ ∑_{i ≤ (1 - δ) n/2 - 2Cn/log n} W'_i)`. The steps are those of the proof of
+Lemma 9: complete the second sum to `n/2` terms, split at `γ δ log n`, bound the sum of the few
+terms by the multiplicative Chernoff bound, and the complete sum by the number of its terms times
+the largest one. -/
+
+private theorem fr_E_zero_right (N : ℕ) (g : ℕ → ℝ) : fr_E N 0 g = g 0 := by
+  unfold fr_E
+  rw [sum_eq_single 0]
+  · simp [binPMF]
+  · intro k _ hk; simp [binPMF, hk]
+  · simp
+
+private theorem fr_E_const (N : ℕ) (r a : ℝ) : fr_E N r (fun _ => a) = a := by
+  unfold fr_E; rw [← sum_mul, fr_sum_binPMF, one_mul]
+
+private theorem fr_E_add_fun (N : ℕ) (r : ℝ) (g h : ℕ → ℝ) :
+    fr_E N r (fun i => g i + h i) = fr_E N r g + fr_E N r h := by
+  simpa using fr_E_lin N r 1 1 g h
+
+/-- The sum of independent `Bin(c, r)` and `Bin(e, r)` variables is `Bin(c + e, r)`. -/
+private theorem fr_E_add (c e : ℕ) (r : ℝ) (g : ℕ → ℝ) :
+    fr_E e r (fun i => fr_E c r (fun k => g (k + i))) = fr_E (c + e) r g := by
+  induction e generalizing g with
+  | zero => simp [fr_E, binPMF]
+  | succ e ih =>
+    rw [fr_E_succ, ← Nat.add_assoc, fr_E_succ (c + e), ih, ← ih fun i => g (i + 1)]
+    rfl
+
+/-- The first steps of the proof of Lemma 9 at `β = 0`: with the second sum completed to `m`
+terms, the probability is at most `P(∑_{i ≤ m} W'_i ≤ K) + P(∑ W_i ≥ K)`, the last sum over the
+`b` terms on the left and the `m - c` terms added to the second sum. -/
+private theorem fr_tail4_zero_le (a d : ℕ) {b c m : ℕ} {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
+    (hc : c ≤ m) (K : ℝ) :
+    tail4 a b c d p 0 ≤ fr_E m p (fun k => if (k : ℝ) ≤ K then 1 else 0) +
+      fr_E (b + (m - c)) p (fun k => if K ≤ (k : ℝ) then 1 else 0) := by
+  set e := m - c
+  have hm : c + e = m := by omega
+  have h1 : tail4 a b c d p 0 =
+      fr_E e p (fun _ => fr_E b p (fun j => fr_E c p (fun k => if k ≤ j then 1 else 0))) := by
+    rw [fr_E_const, fr_tail4_eq, fr_E_zero_right]
+    simp only [fr_h, fr_E_zero_right, zero_add, add_zero]
+  have h2 : fr_E m p (fun k => if (k : ℝ) ≤ K then 1 else 0) +
+      fr_E (b + e) p (fun k => if K ≤ (k : ℝ) then 1 else 0) =
+      fr_E e p (fun i => fr_E b p (fun j => fr_E c p (fun k =>
+        (if ((k + i : ℕ) : ℝ) ≤ K then 1 else 0) + if K ≤ ((j + i : ℕ) : ℝ) then 1 else 0))) := by
+    simp only [fr_E_add_fun, fr_E_const]
+    rw [fr_E_add b e p (fun k => if K ≤ (k : ℝ) then 1 else 0),
+      fr_E_add c e p (fun k => if (k : ℝ) ≤ K then 1 else 0), hm]
+  rw [h1, h2]
+  refine fr_E_mono hp fun i => fr_E_mono hp fun j => fr_E_mono hp fun k => ?_
+  by_cases hkj : k ≤ j
+  · have hkj' : ((k + i : ℕ) : ℝ) ≤ ((j + i : ℕ) : ℝ) := by
+      exact_mod_cast (by omega : k + i ≤ j + i)
+    rw [ite_eq_left hkj]
+    split_ifs with h3 h4 h4 <;> first | (exfalso; linarith) | norm_num
+  · rw [ite_eq_right hkj]
+    split_ifs <;> norm_num
+
+/-- The largest term of the lower tail (the bound of Lemma 7 at `q = 0`): for `k ≤ K ≤ μ = m r`,
+`C(m, k) r^k (1 - r)^(m - k) ≤ exp(-(μ - K log(e μ/K)) + r K)`, from `C(m, k) ≤ (m e/k)^k`,
+`1 - r ≤ e^{-r}` and the convexity of `x log(x/e)`. -/
+private theorem fr_lower_term {m k : ℕ} {r K : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1) (hK : 0 < K)
+    (hKμ : K ≤ m * r) (hk : (k : ℝ) ≤ K) :
+    binPMF m r k ≤ exp (K + K * log (m * r / K) - m * r + r * K) := by
+  have hμ : 0 < m * r := hK.trans_le hKμ
+  have hlogK : 0 ≤ log (m * r / K) := log_nonneg ((one_le_div hK).2 hKμ)
+  have hrK : r * k ≤ r * K := mul_le_mul_of_nonneg_left hk hr.1
+  rcases lt_or_ge m k with hkm | hkm
+  · rw [binPMF, Nat.choose_eq_zero_of_lt hkm]
+    simp only [Nat.cast_zero, zero_mul]
+    positivity
+  have h1 : (1 - r) ^ (m - k) ≤ exp (-r) ^ (m - k) :=
+    pow_le_pow_left₀ (by linarith [hr.2]) (by linarith [add_one_le_exp (-r)]) _
+  rw [← Real.exp_natCast_mul, Nat.cast_sub hkm] at h1
+  rcases Nat.eq_zero_or_pos k with rfl | hk0
+  · simp only [binPMF, Nat.choose_zero_right, Nat.cast_one, pow_zero, one_mul]
+    refine h1.trans (exp_le_exp.2 ?_)
+    have := mul_nonneg hK.le hlogK
+    have := mul_nonneg hr.1 hK.le
+    push_cast
+    linarith
+  have hk' : (0 : ℝ) < k := by exact_mod_cast hk0
+  have hC := Nat.choose_le_mul_exp_div_pow m k
+  have hx : 0 < m * r * exp 1 / k := by positivity
+  have hpow : (m * exp 1 / k : ℝ) ^ k * r ^ k = exp (k * log (m * r * exp 1 / k)) := by
+    rw [← mul_pow, Real.exp_natCast_mul, exp_log hx]
+    congr 1
+    ring
+  have hlogx : log (m * r * exp 1 / k) = log (m * r) + 1 - log k := by
+    rw [log_div (by positivity) hk'.ne', log_mul hμ.ne' (exp_pos 1).ne', log_exp]
+  calc binPMF m r k ≤ (m * exp 1 / k : ℝ) ^ k * r ^ k * exp ((m - k) * -r) := by
+        rw [binPMF]
+        have := hr.1
+        have : 0 ≤ 1 - r := by linarith [hr.2]
+        exact mul_le_mul (mul_le_mul_of_nonneg_right hC (by positivity)) h1 (by positivity)
+          (by positivity)
+    _ = exp (k * log (m * r * exp 1 / k) + (m - k) * -r) := by rw [hpow, exp_add]
+    _ ≤ _ := by
+      refine exp_le_exp.2 ?_
+      have hconv := mul_log_div_exp_add_le hk' hK
+      rw [log_div hk'.ne' (exp_pos 1).ne', log_div hK.ne' (exp_pos 1).ne', log_exp] at hconv
+      rw [log_div hμ.ne' hK.ne'] at hlogK ⊢
+      have := mul_le_mul_of_nonneg_right hk hlogK
+      rw [hlogx]
+      nlinarith
+
+/-- The lower tail of `Bin(m, r)` is at most the number of its terms times the largest one. -/
+private theorem fr_lower_le {m : ℕ} {r K : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1) (hK : 0 < K)
+    (hKμ : K ≤ m * r) :
+    fr_E m r (fun k => if (k : ℝ) ≤ K then 1 else 0) ≤
+      (K + 1) * exp (K + K * log (m * r / K) - m * r + r * K) := by
+  unfold fr_E
+  simp only [mul_ite, mul_one, mul_zero]
+  rw [← sum_filter]
+  refine (sum_le_card_nsmul _ _ _ fun k hk => fr_lower_term hr hK hKμ (mem_filter.1 hk).2).trans ?_
+  rw [nsmul_eq_mul]
+  refine mul_le_mul_of_nonneg_right ?_ (exp_pos _).le
+  have hsub : {k ∈ range (m + 1) | ((k : ℕ) : ℝ) ≤ K} ⊆ range (⌊K⌋₊ + 1) := fun k hk =>
+    mem_range.2 (Nat.lt_succ_of_le (Nat.le_floor (mem_filter.1 hk).2))
+  have := card_le_card hsub
+  rw [card_range] at this
+  calc ((#{k ∈ range (m + 1) | ((k : ℕ) : ℝ) ≤ K} : ℕ) : ℝ) ≤ ((⌊K⌋₊ + 1 : ℕ) : ℝ) := by
+        exact_mod_cast this
+    _ ≤ K + 1 := by push_cast; linarith [Nat.floor_le hK.le]
+
+/-- The multiplicative Chernoff bound for a sum of at most `N'` terms, `N' r ≤ ν < K`:
+`P(Bin(N, r) ≥ K) ≤ (K/(e ν))^{-K}`. -/
+private theorem fr_upper_le {N N' : ℕ} {r K ν : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1) (hN : N ≤ N')
+    (hμ : 0 < N' * r) (hν : N' * r ≤ ν) (hK : ν < K) :
+    fr_E N r (fun k => if K ≤ (k : ℝ) then 1 else 0) ≤ exp (K - K * log (K / ν)) := by
+  have hν0 : 0 < ν := hμ.trans_le hν
+  have hK0 : 0 < K := hν0.trans hK
+  refine (fr_E_le_of_le hr (fun i => ?_) hN).trans
+    ((fr_chernoff_exp hr hμ (hν.trans_lt hK)).trans (exp_le_exp.2 ?_))
+  · split_ifs with h1 h2 <;> first | exact le_rfl | norm_num
+    push_cast at h2; linarith
+  · have h1 : log (K / ν) ≤ log (K / (N' * r)) :=
+      log_le_log (by positivity) (div_le_div_of_nonneg_left hK0.le hμ hν)
+    have := mul_le_mul_of_nonneg_left h1 hK0.le
+    linarith
+
+/-- The choice of `δ` at `β = 0`, with `x = γ δ = 1/√(log(1/δ))`: for `δ` small the exponent
+`α/2 - x log(e α/(2 x))` of the complete sum (the limit of `g(α, β, -x)` as `β → 0`) and the
+exponent `x log(2 x/(3 e α δ))` of the sum of the few terms are larger than `1`. -/
+private theorem fr_exists_delta {α : ℝ} (h : 1 < α / 2) :
+    ∃ δ x : ℝ, 0 < δ ∧ x = gammaC δ * δ ∧ 0 < x ∧ x ≤ α / 2 ∧
+      1 < α / 2 - x - x * log (α / 2 / x) ∧ 1 < x * log (x / (3 * δ * α / 2)) - x := by
+  have hα : 0 < α := by linarith
+  have hx := (tendsto_gFun4 hα one_pos).2
+  -- the exponent of the complete sum tends to `α/2`
+  have hG : Tendsto (fun x : ℝ => α / 2 - x - x * log (α / 2) + x * log x) (𝓝 0) (𝓝 (α / 2)) := by
+    have hc : Continuous fun x : ℝ => α / 2 - x - x * log (α / 2) + x * log x :=
+      (by fun_prop : Continuous fun x : ℝ => α / 2 - x - x * log (α / 2)).add
+        Real.continuous_mul_log
+    simpa using hc.tendsto 0
+  -- the exponent of the sum of the few terms tends to `∞`
+  have hR : Tendsto (fun x : ℝ => x * log x - x * log (3 * α / 2) - x) (𝓝 0) (𝓝 0) := by
+    have hc : Continuous fun x : ℝ => x * log x - x * log (3 * α / 2) - x :=
+      (Real.continuous_mul_log.sub (by fun_prop)).sub continuous_id
+    simpa using hc.tendsto 0
+  have hS : Tendsto (fun δ : ℝ => √(log δ⁻¹)) (𝓝[>] 0) atTop :=
+    Real.tendsto_sqrt_atTop.comp (Real.tendsto_log_atTop.comp tendsto_inv_nhdsGT_zero)
+  have hS' := hS.atTop_add (hR.comp hx)
+  obtain ⟨δ, ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, hδ⟩ := ((((hG.comp hx).eventually (lt_mem_nhds h)).and
+    (hS'.eventually (eventually_gt_atTop 1)) |>.and (hx.eventually (gt_mem_nhds
+      (show (0 : ℝ) < α / 2 by linarith)))).and (hS.eventually (eventually_gt_atTop 0))
+    |>.and self_mem_nhdsWithin).exists
+  have hδ0 : 0 < δ := hδ
+  set x := gammaC δ * δ with hxdef
+  have hxs : x = (√(log δ⁻¹))⁻¹ := by
+    rw [hxdef]; simp only [gammaC, one_div]; field_simp
+  have hx0 : 0 < x := by rw [hxs]; positivity
+  have hxlog : x * log δ⁻¹ = √(log δ⁻¹) := by
+    have hl : 0 < log δ⁻¹ := Real.sqrt_pos.1 h4
+    rw [hxs, inv_mul_eq_div, div_eq_iff h4.ne', Real.mul_self_sqrt hl.le]
+  refine ⟨δ, x, hδ0, rfl, hx0, h3.le, ?_, ?_⟩
+  · rw [log_div (by positivity) hx0.ne']
+    simp only [Function.comp] at h1
+    linarith
+  · have e : log (x / (3 * δ * α / 2)) = log x - log (3 * α / 2) + log δ⁻¹ := by
+      rw [show x / (3 * δ * α / 2) = x / (3 * α / 2) * δ⁻¹ by field_simp,
+        log_mul (by positivity) (by positivity), log_div hx0.ne' (by positivity)]
+    simp only [Function.comp] at h2
+    rw [e, mul_add, hxlog]
+    linarith
+
+/-- `(x L + 1) e^{-a L} + e^{-b L} → 0` as `L → ∞`. -/
+private theorem fr_tendsto_exp {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (x : ℝ) :
+    Tendsto (fun L : ℝ => (x * L + 1) * exp (-(a * L)) + exp (-(b * L))) atTop (𝓝 0) := by
+  have h1 : ∀ {c : ℝ}, 0 < c → Tendsto (fun L : ℝ => c * L) atTop atTop :=
+    fun hc => tendsto_id.const_mul_atTop hc
+  have h2 : ∀ {c : ℝ}, 0 < c → Tendsto (fun L : ℝ => exp (-(c * L))) atTop (𝓝 0) :=
+    fun hc => tendsto_exp_neg_atTop_nhds_zero.comp (h1 hc)
+  have h3 := (tendsto_pow_mul_exp_neg_atTop_nhds_zero 1).comp (h1 ha)
+  have h4 := ((h3.const_mul (x / a)).add (h2 ha)).add (h2 hb)
+  simp only [mul_zero, add_zero] at h4
+  refine h4.congr fun L => ?_
+  simp only [Function.comp, pow_one]
+  field_simp
+
+/-- The union bound of Eq. (25) tends to `0` at `β = 0`, `f(α, 0) = α/2 > 1`: `n` times the
+probability of Lemma 9 is at most `(γ δ log n + 1) n^{1 - α/2 + o_δ(1)} + n^{-Ω(1)}`.
+
+Departure from the paper: Lemma 9 and the function `g` of Eq. (24) contain `log β`, and the paper
+does not treat `β = 0` separately. The proof is that of Lemma 9 with the sums `∑ Z_i`, `∑ Z'_i`
+equal to `0`: the same split at `γ δ log n` and the same Chernoff bound for the sum of the few
+terms; for the complete sum, the number of its terms times the largest one, which Lemma 7
+bounds for `β > 0` only and which is a single binomial probability here (`fr_lower_term`). The
+sum of the few terms has `δ n + 2Cn/log n + O(1)` terms; the paper bounds it by a sum of `δ n`
+terms, and here it is bounded by one of `3 δ n/2` terms. -/
+private theorem fr_tail4_lim_zero {α : ℝ} (h : 1 < α / 2) :
+    ∃ δ' : ℝ, 0 < δ' ∧ ∀ C : ℝ, 0 < C → Tendsto (fun m : ℕ => 2 * m *
+        tail4 ⌈(1 - δ') * m⌉₊ ⌊δ' * m⌋₊ ⌊(1 - δ') * m - 2 * C * (2 * m) / log (2 * m)⌋₊
+          ⌊δ' * m - 2 * C * (2 * m) / log (2 * m)⌋₊ (edgeProb α (2 * m)) 0)
+        atTop (𝓝 0) := by
+  obtain ⟨δ, x, hδ, -, hx0, hxα, hG, hS⟩ := fr_exists_delta h
+  have hα : 0 < α := by linarith
+  refine ⟨δ, hδ, fun C hC => ?_⟩
+  set G := α / 2 - x - x * log (α / 2 / x) with hGdef
+  set S := x * log (x / (3 * δ * α / 2)) - x with hSdef
+  have hν : 3 * δ * α / 2 < x := by
+    by_contra hc
+    push Not at hc
+    have : log (x / (3 * δ * α / 2)) ≤ 0 :=
+      log_nonpos (by positivity) ((div_le_one (by positivity)).2 hc)
+    nlinarith
+  have hn : Tendsto (fun m : ℕ => (2 * m : ℝ)) atTop atTop :=
+    tendsto_natCast_atTop_atTop.const_mul_atTop two_pos
+  have hn' : Tendsto (fun m : ℕ => 2 * m) atTop atTop := tendsto_id.const_mul_atTop' two_pos
+  have hL : Tendsto (fun m : ℕ => log (2 * m : ℝ)) atTop atTop := tendsto_log_atTop.comp hn
+  have hlim :=
+    (fr_tendsto_exp (a := (G - 1) / 2) (b := S - 1) (by linarith) (by linarith) x).comp hL
+  -- `log n / n` is small
+  have hε : 0 < (G - 1) / (2 * α * x) := div_pos (by linarith) (by positivity)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim ?_ ?_
+  · exact Eventually.of_forall fun m => mul_nonneg (by positivity)
+      (fr_tail4_nonneg (edgeProb_mem_Icc hα.le _) ⟨le_rfl, zero_le_one⟩ _ _ _ _)
+  filter_upwards [hn'.eventually (edgeProb_eventually_eq α), hn.eventually (l8_log_le hε),
+    hL.eventually (eventually_ge_atTop (8 * C / δ)), hn.eventually (eventually_ge_atTop (4 / δ)),
+    eventually_gt_atTop 0] with m hp hlog hLC hmδ hm
+  have hpI := edgeProb_mem_Icc hα.le (2 * m)
+  rw [hp] at hpI ⊢
+  push_cast at hpI ⊢
+  set L := log (2 * m : ℝ) with hLdef
+  obtain ⟨hL1, hLε⟩ := hlog
+  have hL0 : 0 < L := by linarith
+  have hmR : (0 : ℝ) < m := by exact_mod_cast hm
+  set p := α * L / (2 * m) with hpdef
+  have hp0 : 0 < p := by positivity
+  have hmp : m * p = α / 2 * L := by rw [hpdef]; field_simp
+  set D := 2 * C * (2 * m) / L with hDdef
+  have hD0 : 0 < D := by positivity
+  -- `D + 1 ≤ δ m`
+  have hD1 : D ≤ δ * m / 2 := by
+    rw [div_le_iff₀ hδ] at hLC
+    rw [hDdef, div_le_iff₀ hL0]
+    nlinarith
+  have hδm : 2 ≤ δ * m := by
+    rw [div_le_iff₀ hδ] at hmδ
+    linarith
+  set b := ⌊δ * m⌋₊
+  set c := ⌊(1 - δ) * m - D⌋₊
+  have hcm : c ≤ m := Nat.floor_le_of_le (by nlinarith)
+  -- the number of the few terms
+  have hN : b + (m - c) ≤ ⌊3 * δ * m⌋₊ := by
+    refine Nat.le_floor ?_
+    have h1 : (b : ℝ) ≤ δ * m := Nat.floor_le (by positivity)
+    have h2 : (1 - δ) * m - D < c + 1 := Nat.lt_floor_add_one _
+    push_cast [Nat.cast_sub hcm]
+    linarith
+  have hN0 : (1 : ℝ) ≤ (⌊3 * δ * m⌋₊ : ℝ) := by
+    exact_mod_cast Nat.le_floor (by push_cast; linarith)
+  have hKpos : 0 < x * L := by positivity
+  have hsplit := fr_tail4_zero_le ⌈(1 - δ) * m⌉₊ ⌊δ * m - D⌋₊ (b := b) hpI hcm (x * L)
+  have hlow := fr_lower_le (m := m) hpI hKpos (by rw [hmp]; gcongr)
+  have hup := fr_upper_le (K := x * L) (ν := 3 * δ * α / 2 * L) hpI hN (by positivity)
+    (by
+      have h1 : (⌊3 * δ * m⌋₊ : ℝ) ≤ 3 * δ * m := Nat.floor_le (by positivity)
+      calc (⌊3 * δ * m⌋₊ : ℝ) * p ≤ 3 * δ * m * p := by gcongr
+        _ = 3 * δ * α / 2 * L := by rw [mul_assoc, hmp]; ring)
+    (by gcongr)
+  rw [hmp, mul_div_mul_right _ _ hL0.ne'] at hlow
+  rw [mul_div_mul_right _ _ hL0.ne'] at hup
+  -- the exponents
+  have hpx : p * x ≤ (G - 1) / 2 := by
+    have : L / (2 * m) ≤ (G - 1) / (2 * α * x) := (div_le_iff₀ (by positivity)).2 hLε
+    calc p * x = L / (2 * m) * (α * x) := by rw [hpdef]; ring
+      _ ≤ (G - 1) / (2 * α * x) * (α * x) := by gcongr
+      _ = (G - 1) / 2 := by field_simp
+  have hnexp : (2 * m : ℝ) = exp L := by rw [hLdef, exp_log (by positivity)]
+  have e1 : 2 * m * ((x * L + 1) *
+      exp (x * L + x * L * log (α / 2 / x) - α / 2 * L + p * (x * L))) ≤
+      (x * L + 1) * exp (-((G - 1) / 2 * L)) := by
+    rw [hnexp, mul_left_comm, ← exp_add]
+    refine mul_le_mul_of_nonneg_left (exp_le_exp.2 ?_) (by positivity)
+    have := mul_le_mul_of_nonneg_right hpx hL0.le
+    rw [hGdef] at this ⊢
+    linarith
+  have e2 : 2 * m * exp (x * L - x * L * log (x / (3 * δ * α / 2))) = exp (-((S - 1) * L)) := by
+    rw [hnexp, ← exp_add, hSdef]
+    congr 1; ring
+  have hfin := mul_le_mul_of_nonneg_left (hsplit.trans (add_le_add hlow hup))
+    (show (0 : ℝ) ≤ 2 * m by positivity)
+  rw [mul_add, e2] at hfin
+  exact hfin.trans (add_le_add_left e1 _)
+
 /-- The union bound of Eq. (25) tends to `0`: for `δ` small, `n` times the probability of Lemma 9
 tends to `0`, for every `C > 0`. For `β > 0` this is Lemma 9 with the continuity of `g`
-(`tendsto_gFun4`): `g(α, β, -γδ) > 1` for `δ` small, since `f(α, β) > 1`. -/
+(`tendsto_gFun4`): `g(α, β, -γδ) > 1` for `δ` small, since `f(α, β) > 1`. The case `β = 0`, where
+`log β` has no meaning, is `fr_tail4_lim_zero`. -/
 private theorem fr_tail4_lim {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) (h : 1 < thresholdF α β) :
     ∃ δ' : ℝ, 0 < δ' ∧ ∀ C : ℝ, 0 < C → Tendsto (fun m : ℕ => 2 * m *
         tail4 ⌈(1 - δ') * m⌉₊ ⌊δ' * m⌋₊ ⌊(1 - δ') * m - 2 * C * (2 * m) / log (2 * m)⌋₊
@@ -1793,7 +2110,9 @@ private theorem fr_tail4_lim {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) (h
       rw [mul_add, fr_mul_rpow hm0, fr_mul_rpow hm0]
       congr 2 <;> ring
   · subst hβ0
-    sorry
+    have h0 : ∀ n : ℕ, edgeProb 0 n = 0 := fun n => by simp [edgeProb]
+    simp only [h0]
+    exact fr_tail4_lim_zero (by simpa [thresholdF] using h)
 
 /-- **Theorem 4** (`thm:full-recovery`), the statement of `theorem4` of `Abbe2016.MainResults`:
 for `α > β ≥ 0` with `f(α, β) > 1` and a partial recovery procedure with the guarantee of
@@ -1808,7 +2127,15 @@ graphs `G₁` and `G₂ = G \ H₁` are independent, so that the last probabilit
 the probability of Lemma 9 (Eq. (25)), which tends to `0` for `δ(C)` small (`fr_tail4_lim`). When
 every vertex ends in its community after the flips, the local improvement returns the communities
 from the output of the partial recovery or from its complement
-(`localImprovement_eq_of_flipLabel_eq`). -/
+(`localImprovement_eq_of_flipLabel_eq`).
+
+Departure from the paper: the paper bounds the probability of a mislabelled vertex for a fixed
+partition `A'`, `B'` and calls the two steps "(almost) independent"; here the bound is averaged
+over the output of the partial recovery with the independence of `G₁` and `G₂` given `H₁`
+(`fr_indep`, `fr_flips_fail`). The paper names the clusters so that `A'` is close to `A`; here
+the output or its complement is close to `σ` (`fr_pick`), and the local improvement commutes with
+the complement. The paper applies Lemma 9 at `δ = δ(C)`; here it is applied at a fixed `δ'` with
+`δ(C) < δ'`, since the guarantee allows `δ(C) = 0`, where `γ` is not defined. -/
 theorem fr_theorem4 (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) (h : 1 < (α + β) / 2 - √(α * β))
     (PR : ℝ → (n : ℕ) → SimpleGraph (Fin n) → Fin n → Bool)
     (hPR : PartialRecoveryGuarantee α β PR) :
@@ -1872,9 +2199,9 @@ theorem fr_theorem4 (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) (h : 1 < (�
     have hp := edgeProb_mem_Icc hα.le (2 * m)
     have hq := edgeProb_mem_Icc hβ (2 * m)
     have hpr : edgeProb α (2 * m) * min 1 (C / log (2 * m)) ∈ Set.Icc (0 : ℝ) 1 :=
-      ⟨mul_nonneg hp.1 hr.1, mul_le_one₀ hp.2 hr.1 hr.2⟩
+      ⟨mul_nonneg hp.1 hr.1, (mul_le_of_le_one_left hr.1 hp.2).trans hr.2⟩
     have hqr : edgeProb β (2 * m) * min 1 (C / log (2 * m)) ∈ Set.Icc (0 : ℝ) 1 :=
-      ⟨mul_nonneg hq.1 hr.1, mul_le_one₀ hq.2 hr.1 hr.2⟩
+      ⟨mul_nonneg hq.1 hr.1, (mul_le_of_le_one_left hr.1 hq.2).trans hr.2⟩
     exact (hcompl m _ _ hpr hqr).symm
   -- `b m → 0`: the degrees of `H₂` (`rt:degH2`)
   have hb : Tendsto b atTop (𝓝 0) := by
