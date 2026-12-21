@@ -1,0 +1,25 @@
+{
+  "challenge_module": "Abbe2016.Challenge",
+  "solution_module": "Abbe2016.Solution",
+  "theorem_names": [
+    "Abbe2016Challenge.theorem1",
+    "Abbe2016Challenge.theorem1_estimator",
+    "Abbe2016Challenge.theorem2",
+    "Abbe2016Challenge.theorem3",
+    "Abbe2016Challenge.theorem3_polyTime",
+    "Abbe2016Challenge.theorem4",
+    "Abbe2016Challenge.partialRecovery_exists",
+    "Abbe2016Challenge.theorem4_polyTime",
+    "Abbe2016Challenge.sbmProb_true",
+    "Abbe2016Challenge.edgeProb_eventually_eq",
+    "Abbe2016Challenge.mlFails_iff_cut",
+    "Abbe2016Challenge.threshold_iff"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
