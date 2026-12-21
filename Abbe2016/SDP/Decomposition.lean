@@ -148,8 +148,7 @@ noncomputable def gammaMatrix (σ : Fin n → Bool) (p q : ℝ) (G : SimpleGraph
   cMatrix σ p q - certMatrix σ G
 
 /-- `E[α⁺_{ij}] = 2p - 1` and `E[α⁻_{ij}] = 2q - 1` (proof of Theorem 3). -/
-theorem expectation_pairSign {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)
-    (σ : Fin n → Bool) (i j : Fin n) (hij : i < j) :
+theorem expectation_pairSign {p q : ℝ} (σ : Fin n → Bool) (i j : Fin n) (hij : i < j) :
     ∑ G : SimpleGraph (Fin n), graphProb p q σ G * pairSign G i j =
       if σ i = σ j then 2 * p - 1 else 2 * q - 1 := by
   classical
@@ -200,7 +199,7 @@ theorem expectation_gammaMatrix {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
       (if σ i = σ j then pairSign G i j • deltaPlus i j else pairSign G i j • deltaMinus i j) =
       if σ i = σ j then (2 * p - 1) • deltaPlus i j else (2 * q - 1) • deltaMinus i j := by
     intro i j hij
-    have hE := expectation_pairSign hp hq σ i j hij
+    have hE := expectation_pairSign (p := p) (q := q) σ i j hij
     by_cases hs : σ i = σ j
     · simp only [hs, ite_true] at hE ⊢
       rw [← hE, sum_smul]

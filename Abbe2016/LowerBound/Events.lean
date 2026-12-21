@@ -621,7 +621,7 @@ private theorem lb_degree_tail_le {α : ℝ} (hα : 0 ≤ α) {m : ℕ} {j v : F
     _ = ∑ k ∈ range (#S + 1), ∑ l ∈ range (#(∅ : Finset (Fin (2 * m))) + 1),
           if x ≤ (k : ℝ) then binPMF #S (edgeProb α (2 * m)) k *
             binPMF #(∅ : Finset (Fin (2 * m))) (edgeProb 0 (2 * m)) l else 0 :=
-        condProb_nbrs hp hq _ j S ∅ hjS hSA (by simp) (fun (k : ℕ) (_ : ℕ) => x ≤ (k : ℝ))
+        condProb_nbrs _ j S ∅ hjS hSA (by simp) (fun (k : ℕ) (_ : ℕ) => x ≤ (k : ℝ))
     _ = _ := by
         rw [hcard]
         simp only [card_empty, zero_add, range_one, sum_singleton, h0, mul_one]
@@ -1211,7 +1211,7 @@ theorem eq7 (α β : ℝ) (hα : 0 ≤ α) (hβ : 0 ≤ β) {m : ℕ} (hH : setH
     simp only [not_lt] at h
     omega
   unfold stdProb EventFHj nbrsIn
-  rw [condProb_nbrs (edgeProb_mem_Icc hα _) (edgeProb_mem_Icc hβ _) (stdLabelling m) j
+  rw [condProb_nbrs (stdLabelling m) j
     (commA m \ setH m) (commB m) hjS hAA hAB (fun k l => (k : ℝ) + deltaN (2 * m) ≤ l),
     hcardA, hcardB]
   unfold tailTgen

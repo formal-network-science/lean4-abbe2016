@@ -262,7 +262,7 @@ theorem l11_chernoff_degrees {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : 
         rfl
     _ = ∑ k ∈ range (#S + 1), ∑ l ∈ range (#T + 1),
           if x ≤ s * k + t * l then binPMF #S p k * binPMF #T q l else 0 :=
-        condProb_nbrs hp hq σ j S T (notMem_erase j _)
+        condProb_nbrs σ j S T (notMem_erase j _)
           (fun u hu => by simpa using (mem_erase.1 hu).2) (fun u hu => by simpa [hT] using hu)
           (fun k l : ℕ => x ≤ s * k + t * l)
     _ ≤ ∑ k ∈ range (#S + 1), ∑ l ∈ range (#T + 1),

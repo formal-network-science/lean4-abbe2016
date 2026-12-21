@@ -141,7 +141,7 @@ theorem theorem4_spectralPartition (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < 
   theorem4 α β hβ hβα h _ (spectralPartition_guarantee hβ hβα)
 
 /-- The model is a probability distribution. -/
-theorem sbmProb_true (m : ℕ) (p q : ℝ) (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1) :
+theorem sbmProb_true (m : ℕ) (p q : ℝ) :
     sbmProb (2 * m) p q (fun _ _ => True) = 1 := by
   classical
   have hpos : (#(balancedLabellings (2 * m)) : ℝ) ≠ 0 := by

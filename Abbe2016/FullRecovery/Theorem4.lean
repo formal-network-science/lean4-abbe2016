@@ -261,7 +261,7 @@ private theorem fr_condProb_degree {n : ℕ} {r : ℝ} (hr : r ∈ Set.Icc (0 : 
     intro H; unfold degreeIn; congr 1; ext u
     simp only [mem_filter, mem_univ, true_and, mem_erase, and_true]
     exact ⟨fun h => ⟨(H.ne_of_adj h).symm, h⟩, fun h => h.2⟩
-  have key := condProb_nbrs hr hr (fun _ => true) v (univ.erase v) ∅ (notMem_erase v univ)
+  have key := condProb_nbrs (p := r) (q := r) (fun _ => true) v (univ.erase v) ∅ (notMem_erase v univ)
     (fun _ _ => rfl) (fun _ h => absurd h (notMem_empty _)) (fun k _ => x ≤ (k : ℝ))
   have h1 : condProb r r σ (fun H => x ≤ (degreeIn H v : ℝ)) =
       condProb r r (fun _ => true)
@@ -1465,8 +1465,7 @@ private theorem fr_sbmERProb_eq {n : ℕ} (p q r : ℝ)
     sbmERProb n p q r E = (∑ σ ∈ balancedLabellings n, fr_Q p q r σ (E σ)) /
       #(balancedLabellings n) := rfl
 
-private theorem fr_Q_add_not {n : ℕ} {p q r : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
-    (hq : q ∈ Set.Icc (0 : ℝ) 1) (hr : r ∈ Set.Icc (0 : ℝ) 1) (σ : Fin n → Bool)
+private theorem fr_Q_add_not {n : ℕ} {p q r : ℝ} (σ : Fin n → Bool)
     (E : SimpleGraph (Fin n) → SimpleGraph (Fin n) → Prop) :
     fr_Q p q r σ E + fr_Q p q r σ (fun G H => ¬ E G H) = 1 := by
   classical
@@ -1506,8 +1505,7 @@ private theorem fr_Q_or_le {n : ℕ} {p q r : ℝ} (hp : p ∈ Set.Icc (0 : ℝ)
 
 /-- An event of `H₁` alone has its probability under the Erdős–Rényi graph, whatever the
 labelling. -/
-private theorem fr_Q_of_H {n : ℕ} {p q r : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
-    (hq : q ∈ Set.Icc (0 : ℝ) 1) (σ τ : Fin n → Bool) (E : SimpleGraph (Fin n) → Prop) :
+private theorem fr_Q_of_H {n : ℕ} {p q r : ℝ} (σ τ : Fin n → Bool) (E : SimpleGraph (Fin n) → Prop) :
     fr_Q p q r σ (fun _ H => E H) = condProb r r τ E := by
   classical
   have hσ : ∀ H, graphProb r r σ H = graphProb r r τ H := by
@@ -1768,7 +1766,7 @@ private theorem fr_fail_le {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) {m :
     fun H => ∀ v, 2 * m * (1 - 2 * C / log (2 * m)) ≤ (degreeIn Hᶜ v : ℝ)
   set Fl : SimpleGraph (Fin (2 * m)) → SimpleGraph (Fin (2 * m)) → Prop :=
     fun G H => ∃ e, flipLabel (G \ H) (fr_pick σ (PRm (G ⊓ H))) e ≠ σ e
-  have hsum := fr_Q_add_not hp hq hr σ (fun G H₁ => SamePartition σ (twoStageAlgorithm PRm G H₁))
+  have hsum := fr_Q_add_not (p := p) (q := q) (r := r) σ (fun G H₁ => SamePartition σ (twoStageAlgorithm PRm G H₁))
   have hincl : ∀ G H, ¬ SamePartition σ (twoStageAlgorithm PRm G H) →
       ¬ good (G ⊓ H) ∨ (¬ Hgood H ∨ (Hgood H ∧ good (G ⊓ H) ∧ Fl G H)) := by
     intro G H hS
@@ -1790,7 +1788,7 @@ private theorem fr_fail_le {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) {m :
     condProb_inf σ (fun K => ¬ good K)
   have e2 : fr_Q p q r σ (fun _ H => ¬ Hgood H) =
       condProb r r (stdLabelling m) (fun H => ¬ Hgood H) :=
-    fr_Q_of_H hp hq σ (stdLabelling m) (fun H => ¬ Hgood H)
+    fr_Q_of_H σ (stdLabelling m) (fun H => ¬ Hgood H)
   have h4 := fr_Q_flips hβ hβα (C := C) hr hδ σ hσ PRm
   linarith
 
@@ -2283,7 +2281,8 @@ theorem fr_theorem4 (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) (h : 1 < (�
           (fun G H₁ => SamePartition σ (twoStageAlgorithm (PR C (2 * m)) G H₁))
         ≤ ∑ σ ∈ balancedLabellings (2 * m), (1 : ℝ) := by
           refine sum_le_sum fun σ _ => ?_
-          have h1 := fr_Q_add_not hp hq hr σ
+          have h1 := fr_Q_add_not (p := edgeProb α (2 * m)) (q := edgeProb β (2 * m))
+            (r := min 1 (C / log (2 * m))) σ
             (fun G H₁ => SamePartition σ (twoStageAlgorithm (PR C (2 * m)) G H₁))
           have h2 := fr_Q_nonneg hp hq hr σ
             (fun G H₁ => ¬ SamePartition σ (twoStageAlgorithm (PR C (2 * m)) G H₁))

@@ -643,7 +643,7 @@ theorem dis_condProb_isolated {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq :
       · exact h1 hu
       · exact h2 hu
   rw [hev]
-  refine (condProb_nbrs hp hq σ i S T hiS hS hT (fun k l => k = 0 ∧ l = 0)).trans ?_
+  refine (condProb_nbrs σ i S T hiS hS hT (fun k l => k = 0 ∧ l = 0)).trans ?_
   rw [sum_eq_single 0, sum_eq_single 0]
   · simp [binPMF]
   · intro l _ hl; simp [hl]

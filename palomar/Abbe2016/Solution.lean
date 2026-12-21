@@ -115,7 +115,7 @@ theorem theorem4_polyTime (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α)
 `0 ≤ p, q ≤ 1`. -/
 theorem sbmProb_true (m : ℕ) (p q : ℝ) (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1) :
     sbmProb (2 * m) p q (fun _ _ => True) = 1 :=
-  Abbe2016.sbmProb_true m p q hp hq
+  Abbe2016.sbmProb_true m p q
 
 /-- The clamping of `edgeProb` changes nothing for `n` large. -/
 theorem edgeProb_eventually_eq (c : ℝ) :

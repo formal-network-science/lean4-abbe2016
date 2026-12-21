@@ -457,7 +457,7 @@ theorem ub_disjoint_commA_commB (m : ℕ) : Disjoint (commA m) (commB m) := by
 
 /-- **Eq. (11)** (`eq:def:Pnk_1`) and the identity after Eq. (12): for `A_w ⊆ A` and `B_w ⊆ B` of
 size `k`, `P_n^{(k)} = T(2k(n/2 - k), p, q, 0)`. -/
-theorem eq11 (α β : ℝ) (hα : 0 ≤ α) (hβ : 0 ≤ β) {m k : ℕ} (Aw Bw : Finset (Fin (2 * m)))
+theorem eq11 (α β : ℝ) {m k : ℕ} (Aw Bw : Finset (Fin (2 * m)))
     (hA : Aw ⊆ commA m) (hB : Bw ⊆ commB m) (hAk : #Aw = k) (hBk : #Bw = k) :
     stdProb α β m (EventSwap Aw Bw) =
       tailT (2 * k * (m - k)) (edgeProb α (2 * m)) (edgeProb β (2 * m)) 0 := by
@@ -576,7 +576,7 @@ theorem eq12 {α β : ℝ} (m : ℕ) (hq : 0 < edgeProb β (2 * m))
               tailT (2 * k * (m - k)) (edgeProb α (2 * m)) (edgeProb β (2 * m)) 0 := by
           intro x hx
           obtain ⟨h1, h2⟩ := mem_product.1 hx
-          exact eq11 α β hα hβ x.1 x.2 (mem_powersetCard.1 h1).1 (mem_powersetCard.1 h2).1
+          exact eq11 α β x.1 x.2 (mem_powersetCard.1 h1).1 (mem_powersetCard.1 h2).1
             (mem_powersetCard.1 h1).2 (mem_powersetCard.1 h2).2
         rw [sum_congr rfl hterm, sum_const, card_product, card_powersetCard, card_powersetCard,
           ub_card_commA, ub_card_commB, nsmul_eq_mul]

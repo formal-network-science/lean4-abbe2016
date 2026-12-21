@@ -57,7 +57,7 @@ noncomputable def cutSize (G : SimpleGraph (Fin n)) (τ : Fin n → Bool) : ℕ 
 
 /-- The model is a probability distribution: for `0 ≤ p, q ≤ 1`, the probabilities of the graphs
 sum to `1`. -/
-theorem sum_graphProb {p q : ℝ}     (σ : Fin n → Bool) : ∑ G : SimpleGraph (Fin n), graphProb p q σ G = 1 := by
+theorem sum_graphProb {p q : ℝ} (σ : Fin n → Bool) : ∑ G : SimpleGraph (Fin n), graphProb p q σ G = 1 := by
   rw [sum_graphs, Finset.sum_congr rfl fun s hs =>
     graphProb_graphOfPairs p q σ (mem_powerset.1 hs), ← prod_add]
   simp
@@ -227,7 +227,7 @@ open Classical in
 /-- The numbers of edges in two disjoint sets of pairs `S` and `T`, the first inside the
 communities of `σ` and the second across them, are independent binomial variables `Bin(|S|, p)`
 and `Bin(|T|, q)`. The sets hold pairs `(u, v)` with `u < v`. -/
-theorem condProb_counts {p q : ℝ}     (σ : Fin n → Bool) (S T : Finset (Fin n × Fin n)) (hST : Disjoint S T)
+theorem condProb_counts {p q : ℝ} (σ : Fin n → Bool) (S T : Finset (Fin n × Fin n)) (hST : Disjoint S T)
     (hS : ∀ x ∈ S, x.1 < x.2 ∧ σ x.1 = σ x.2) (hT : ∀ x ∈ T, x.1 < x.2 ∧ σ x.1 ≠ σ x.2)
     (f : ℕ → ℕ → Prop) :
     condProb p q σ (fun G => f #{x ∈ S | G.Adj x.1 x.2} #{x ∈ T | G.Adj x.1 x.2}) =
@@ -342,8 +342,7 @@ open Classical in
 /-- The numbers of neighbours of a vertex `j` in two disjoint sets of vertices, `S` in the community
 of `j` and `T` in the other one, are independent binomial variables `Bin(|S|, p)` and
 `Bin(|T|, q)`. -/
-theorem condProb_nbrs {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)
-    (σ : Fin n → Bool) (j : Fin n) (S T : Finset (Fin n)) (hjS : j ∉ S)
+theorem condProb_nbrs {p q : ℝ} (σ : Fin n → Bool) (j : Fin n) (S T : Finset (Fin n)) (hjS : j ∉ S)
     (hS : ∀ u ∈ S, σ u = σ j) (hT : ∀ u ∈ T, σ u ≠ σ j) (f : ℕ → ℕ → Prop) :
     condProb p q σ (fun G => f #{u ∈ S | G.Adj j u} #{u ∈ T | G.Adj j u}) =
       ∑ k ∈ range (#S + 1), ∑ l ∈ range (#T + 1),
@@ -403,8 +402,7 @@ theorem condProb_mono {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ S
   split_ifs with h1 h2 <;> first | exact le_rfl | exact this | exact absurd (h G h1) h2
 
 /-- The sure event has probability `1`. -/
-theorem condProb_true {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)
-    (σ : Fin n → Bool) : condProb p q σ (fun _ => True) = 1 := by
+theorem condProb_true {p q : ℝ} (σ : Fin n → Bool) : condProb p q σ (fun _ => True) = 1 := by
   simp only [condProb, ite_true]
   exact sum_graphProb σ
 
@@ -421,7 +419,7 @@ theorem condProb_nonneg {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈
 /-- Probabilities are at most `1`. -/
 theorem condProb_le_one {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)
     (σ : Fin n → Bool) (E : SimpleGraph (Fin n) → Prop) : condProb p q σ E ≤ 1 := by
-  rw [← condProb_true hp hq σ]
+  rw [← condProb_true (p := p) (q := q) σ]
   exact condProb_mono hp hq σ fun _ _ => trivial
 
 /-- The probability of an event and of its complement add up to `1`. -/
@@ -429,7 +427,7 @@ theorem condProb_add_condProb_not {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) (σ : Fin n → Bool) (E : SimpleGraph (Fin n) → Prop) :
     condProb p q σ E + condProb p q σ (fun G => ¬ E G) = 1 := by
   classical
-  rw [← condProb_true hp hq σ]
+  rw [← condProb_true (p := p) (q := q) σ]
   unfold condProb
   rw [← sum_add_distrib]
   refine sum_congr rfl fun G _ => ?_
