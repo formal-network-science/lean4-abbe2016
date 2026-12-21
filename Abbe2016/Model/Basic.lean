@@ -57,7 +57,8 @@ noncomputable def cutSize (G : SimpleGraph (Fin n)) (τ : Fin n → Bool) : ℕ 
 
 /-- The model is a probability distribution: for `0 ≤ p, q ≤ 1`, the probabilities of the graphs
 sum to `1`. -/
-theorem sum_graphProb {p q : ℝ} (σ : Fin n → Bool) : ∑ G : SimpleGraph (Fin n), graphProb p q σ G = 1 := by
+theorem sum_graphProb {p q : ℝ} (σ : Fin n → Bool) :
+    ∑ G : SimpleGraph (Fin n), graphProb p q σ G = 1 := by
   rw [sum_graphs, Finset.sum_congr rfl fun s hs =>
     graphProb_graphOfPairs p q σ (mem_powerset.1 hs), ← prod_add]
   simp
@@ -227,9 +228,9 @@ open Classical in
 /-- The numbers of edges in two disjoint sets of pairs `S` and `T`, the first inside the
 communities of `σ` and the second across them, are independent binomial variables `Bin(|S|, p)`
 and `Bin(|T|, q)`. The sets hold pairs `(u, v)` with `u < v`. -/
-theorem condProb_counts {p q : ℝ} (σ : Fin n → Bool) (S T : Finset (Fin n × Fin n)) (hST : Disjoint S T)
-    (hS : ∀ x ∈ S, x.1 < x.2 ∧ σ x.1 = σ x.2) (hT : ∀ x ∈ T, x.1 < x.2 ∧ σ x.1 ≠ σ x.2)
-    (f : ℕ → ℕ → Prop) :
+theorem condProb_counts {p q : ℝ} (σ : Fin n → Bool) (S T : Finset (Fin n × Fin n))
+    (hST : Disjoint S T) (hS : ∀ x ∈ S, x.1 < x.2 ∧ σ x.1 = σ x.2)
+    (hT : ∀ x ∈ T, x.1 < x.2 ∧ σ x.1 ≠ σ x.2) (f : ℕ → ℕ → Prop) :
     condProb p q σ (fun G => f #{x ∈ S | G.Adj x.1 x.2} #{x ∈ T | G.Adj x.1 x.2}) =
       ∑ k ∈ range (#S + 1), ∑ l ∈ range (#T + 1),
         if f k l then binPMF #S p k * binPMF #T q l else 0 := by
@@ -361,7 +362,8 @@ theorem condProb_nbrs {p q : ℝ} (σ : Fin n → Bool) (j : Fin n) (S T : Finse
     congr 1
     ext u
     simp only [mem_filter, adj_sortPair]
-  have key := condProb_counts (p := p) (q := q) σ (S.image (sortPair j)) (T.image (sortPair j)) ?_ ?_ ?_ f
+  have key := condProb_counts (p := p) (q := q) σ (S.image (sortPair j))
+    (T.image (sortPair j)) ?_ ?_ ?_ f
   · rw [card_image_of_injOn hinjS, card_image_of_injOn hinjT] at key
     rw [← key]
     unfold condProb
@@ -500,5 +502,48 @@ theorem edgeProb_mem_Icc {c : ℝ} (hc : 0 ≤ c) (n : ℕ) : edgeProb c n ∈ S
     apply div_nonneg _ (Nat.cast_nonneg n)
     exact mul_nonneg hc (Real.log_natCast_nonneg n)
   exact ⟨le_min zero_le_one h, min_le_left _ _⟩
+
+theorem mem_commA {m : ℕ} {v : Fin (2 * m)} : v ∈ commA m ↔ stdLabelling m v = true := by
+  simp [commA]
+
+theorem mem_commB {m : ℕ} {v : Fin (2 * m)} : v ∈ commB m ↔ stdLabelling m v = false := by
+  simp [commB]
+
+theorem card_commA (m : ℕ) : #(commA m) = m := by
+  simp only [commA, stdLabelling, decide_eq_true_eq]
+  rw [Fin.card_filter_val_lt]
+  omega
+
+theorem card_commB (m : ℕ) : #(commB m) = m := by
+  simp only [commB, stdLabelling, decide_eq_false_iff_not, not_lt]
+  have h := card_filter_add_card_filter_not (s := (univ : Finset (Fin (2 * m))))
+    (fun v : Fin (2 * m) => v.val < m)
+  rw [Fin.card_filter_val_lt, card_univ, Fintype.card_fin] at h
+  simp only [not_lt] at h
+  omega
+
+theorem commA_union_commB (m : ℕ) : commA m ∪ commB m = univ := by
+  ext v
+  simp only [mem_union, mem_commA, mem_commB, mem_univ, iff_true]
+  cases stdLabelling m v <;> simp
+
+theorem disjoint_commA_commB (m : ℕ) : Disjoint (commA m) (commB m) := by
+  rw [disjoint_left]
+  intro v hA hB
+  rw [mem_commA] at hA
+  rw [mem_commB] at hB
+  rw [hA] at hB
+  exact Bool.noConfusion hB
+
+/-- The probabilities of the model are at most `1`. -/
+theorem sbmProb_le_one {m : ℕ} {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
+    (hq : q ∈ Set.Icc (0 : ℝ) 1) (E : (Fin (2 * m) → Bool) → SimpleGraph (Fin (2 * m)) → Prop) :
+    sbmProb (2 * m) p q E ≤ 1 := by
+  have hpos : (0 : ℝ) < #(balancedLabellings (2 * m)) := by
+    exact_mod_cast card_pos.2 ⟨_, stdLabelling_mem m⟩
+  rw [sbmProb_eq_sum_condProb, div_le_iff₀ hpos, one_mul]
+  calc _ ≤ ∑ _σ ∈ balancedLabellings (2 * m), (1 : ℝ) :=
+        sum_le_sum fun σ _ => condProb_le_one hp hq σ _
+    _ = _ := by simp
 
 end Abbe2016

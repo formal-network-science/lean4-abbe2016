@@ -9,12 +9,12 @@ public import CslibFrontier.Computability.Machines.Turing.MultiTape.Encodings.Pa
 
 The paper calls its algorithms efficient, and says of the semidefinite program that it is solved in
 polynomial time. Here a polynomial-time algorithm is a function on strings that a multitape Turing
-machine computes in a number of steps bounded by a polynomial in the length of its input (`PolyTime`,
-over the machines of CSLib). A graph on `Fin n` is given by the rows of its adjacency matrix
-(`graphRows`), so that the length of the input is polynomial in `n`, and a labelling is returned as
-the list of its values. The definitions are in `Abbe2016.Defs`. This module relates `PolyTime` to
-`ComputableInPolyTime` of cslib-frontier, whose closure rules prove that the algorithms run in
-polynomial time. -/
+machine computes in a number of steps bounded by a polynomial in the length of its input
+(`PolyTime`, over the machines of CSLib). A graph on `Fin n` is given by the rows of its adjacency
+matrix (`graphRows`), so that the length of the input is polynomial in `n`, and a labelling is
+returned as the list of its values. The definitions are in `Abbe2016.Defs`. This module relates
+`PolyTime` to `ComputableInPolyTime` of cslib-frontier, whose closure rules prove that the
+algorithms run in polynomial time. -/
 
 @[expose] public section
 

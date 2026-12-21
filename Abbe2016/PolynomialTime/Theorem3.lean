@@ -6,11 +6,11 @@ public import Abbe2016.SDP.Theorem3
 
 /-! # Theorem 3: full recovery in polynomial time
 
-The last sentence of Theorem 3: "Hence, if `(α - β)² > 8(α + β) + (8/3)(α - β)`, full recovery of the
-communities is possible in polynomial time". The estimator `sdpEstimator` solves the semidefinite
-program (17) by an interior point method and reads the communities off the solution. It is computed
-in polynomial time (`sdpEstimator_polyTime`) and recovers the communities whenever the condition of
-Lemma 6 holds (`samePartition_sdpEstimator`), which has a probability that tends to `1`
+The last sentence of Theorem 3: "Hence, if `(α - β)² > 8(α + β) + (8/3)(α - β)`, full recovery of
+the communities is possible in polynomial time". The estimator `sdpEstimator` solves the
+semidefinite program (17) by an interior point method and reads the communities off the solution. It
+is computed in polynomial time (`sdpEstimator_polyTime`) and recovers the communities whenever the
+condition of Lemma 6 holds (`samePartition_sdpEstimator`), which has a probability that tends to `1`
 (`condition21_tendsto`). The estimator does not depend on `α` and `β`.
 
 By the sharp certificate the same estimator succeeds down to the threshold `f(α, β) = 1` of
@@ -99,7 +99,7 @@ theorem sdpEstimator_recovery_of_condition21 {α β : ℝ} (hβ : 0 ≤ β) (hβ
   have hp := fun m : ℕ => edgeProb_mem_Icc (hβ.trans hβα.le) (2 * m)
   have hq := fun m : ℕ => edgeProb_mem_Icc hβ (2 * m)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' h tendsto_const_nhds ?_
-    (Eventually.of_forall fun m => pr_sbmProb_le_one (hp m) (hq m) _)
+    (Eventually.of_forall fun m => sbmProb_le_one (hp m) (hq m) _)
   filter_upwards [eventually_ge_atTop 1] with m hm
   have h1 := sbmProb_eq_condProb_std m (edgeProb α (2 * m)) (edgeProb β (2 * m))
     (fun σ G => Condition21 σ (edgeProb α (2 * m)) (edgeProb β (2 * m)) G)
@@ -116,9 +116,9 @@ theorem sdpEstimator_recovery_of_condition21 {α β : ℝ} (hβ : 0 ≤ β) (hβ
     · exact graphProb_nonneg (hp m) (hq m) σ G
     · exact le_rfl
 
-/-- **Theorem 3** (`theorem:main_SDP_provenintheappendix`), the recovery in polynomial time: there is
-one estimator, computed in polynomial time from the adjacency matrix of the graph, that recovers the
-communities with high probability whenever `(α - β)² > 8(α + β) + (8/3)(α - β)`. -/
+/-- **Theorem 3** (`theorem:main_SDP_provenintheappendix`), the recovery in polynomial time: there
+is one estimator, computed in polynomial time from the adjacency matrix of the graph, that recovers
+the communities with high probability whenever `(α - β)² > 8(α + β) + (8/3)(α - β)`. -/
 theorem theorem3_polyTime :
     ∃ est : (n : ℕ) → SimpleGraph (Fin n) → Fin n → Bool, PolyTimeEstimator est ∧
       ∀ α β : ℝ, 0 ≤ β → β < α → 8 * (α + β) + 8 / 3 * (α - β) < (α - β) ^ 2 →

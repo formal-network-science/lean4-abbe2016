@@ -59,8 +59,8 @@ def sdpLabels (A : List (List Bool)) : List Bool :=
   (List.range A.length).map fun i =>
     decide (0 < ElliptopeSDP.ent (sdpSolution A).1 0 i)
 
-/-- The estimator of Section VII-A: solve the semidefinite program (17) by the interior point method,
-and read the communities off the first row of the solution. -/
+/-- The estimator of Section VII-A: solve the semidefinite program (17) by the interior point
+method, and read the communities off the first row of the solution. -/
 noncomputable def sdpEstimator (n : ℕ) (G : SimpleGraph (Fin n)) : Fin n → Bool :=
   fun i => (sdpLabels (graphRows G)).getD i false
 
@@ -92,8 +92,8 @@ theorem computableInPolyTime_sdpLabels : ComputableInPolyTime sdpLabels encRows 
 theorem length_graphRows {n : ℕ} (G : SimpleGraph (Fin n)) : (graphRows G).length = n := by
   simp [graphRows]
 
-/-- **The estimator is computed in polynomial time** (`rt:sdp-polytime`, Section VII-A: "any SDP can be
-solved in polynomial time using methods such as the Interior Point Method"): the program (17) is
+/-- **The estimator is computed in polynomial time** (`rt:sdp-polytime`, Section VII-A: "any SDP can
+be solved in polynomial time using methods such as the Interior Point Method"): the program (17) is
 solved to within `1 / sdpPrecision n` by the interior point method. -/
 theorem sdpEstimator_polyTime : PolyTimeEstimator sdpEstimator := by
   refine ⟨sdpLabels, polyTime_iff.2 computableInPolyTime_sdpLabels, fun n G => ?_⟩

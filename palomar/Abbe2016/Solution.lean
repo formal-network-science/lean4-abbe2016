@@ -96,8 +96,8 @@ theorem partialRecovery_exists (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) 
 
 /-- **Theorem 4, in polynomial time** (Section VII-B gives "an efficient algorithm ..., using an
 efficient partial recovery algorithm, followed by a procedure of local improvements"). Let
-`α > β ≥ 0`. If `(α + β)/2 - √(αβ) > 1`, then for a partial recovery procedure computed in polynomial
-time, with the guarantee of Section VII-B, there exists `C` such that the algorithm of
+`α > β ≥ 0`. If `(α + β)/2 - √(αβ) > 1`, then for a partial recovery procedure computed in
+polynomial time, with the guarantee of Section VII-B, there exists `C` such that the algorithm of
 Section VII-B is computed in polynomial time from the observed graph and the graph `H₁` that it
 draws, and recovers the communities with high probability. -/
 theorem theorem4_polyTime (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α)

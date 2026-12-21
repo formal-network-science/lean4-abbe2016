@@ -21,8 +21,8 @@ the standard labelling, and `P` is the probability given that labelling (`condPr
 
 Lemma 1's proof swaps a vertex of `A` with more neighbours in `B` than in `A` and a vertex of `B`
 with more neighbours in `A` than in `B`. When the two are joined by an edge, the swap may leave the
-cut unchanged: the likelihood of the swapped partition is at least that of the true one, which is a failure of maximum likelihood as `MLFails` defines it
-(`eventFA_and_eventFB_imp`). -/
+cut unchanged: the likelihood of the swapped partition is at least that of the true one, which is a
+failure of maximum likelihood as `MLFails` defines it (`eventFA_and_eventFB_imp`). -/
 
 @[expose] public section
 
@@ -751,7 +751,8 @@ theorem lemma10_rate {α : ℝ} (hα : 0 ≤ α) (β : ℝ) {η : ℝ} (hη : 0 
     simp only [setH, mem_filter, mem_univ, true_and, v, not_lt]
     exact min_le_right _ _
   -- the union bound
-  have hadd := condProb_add_condProb_not (edgeProb α (2 * m)) (edgeProb 0 (2 * m)) (stdLabelling m) (EventDelta m)
+  have hadd := condProb_add_condProb_not (edgeProb α (2 * m)) (edgeProb 0 (2 * m))
+    (stdLabelling m) (EventDelta m)
   have hnot : (fun G => ¬ EventDelta m G) =
       fun G => ∃ j ∈ setH m, deltaN (2 * m) ≤ (nbrsIn G j (setH m) : ℝ) := by
     funext G

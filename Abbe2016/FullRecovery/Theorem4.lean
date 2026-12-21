@@ -261,8 +261,9 @@ private theorem fr_condProb_degree {n : ℕ} {r : ℝ} (σ : Fin n → Bool)
     intro H; unfold degreeIn; congr 1; ext u
     simp only [mem_filter, mem_univ, true_and, mem_erase, and_true]
     exact ⟨fun h => ⟨(H.ne_of_adj h).symm, h⟩, fun h => h.2⟩
-  have key := condProb_nbrs (p := r) (q := r) (fun _ => true) v (univ.erase v) ∅ (notMem_erase v univ)
-    (fun _ _ => rfl) (fun _ h => absurd h (notMem_empty _)) (fun k _ => x ≤ (k : ℝ))
+  have key := condProb_nbrs (p := r) (q := r) (fun _ => true) v (univ.erase v) ∅
+    (notMem_erase v univ) (fun _ _ => rfl) (fun _ h => absurd h (notMem_empty _))
+    (fun k _ => x ≤ (k : ℝ))
   have h1 : condProb r r σ (fun H => x ≤ (degreeIn H v : ℝ)) =
       condProb r r (fun _ => true)
         (fun H => x ≤ (#{u ∈ univ.erase v | H.Adj v u} : ℝ)) := by
@@ -399,7 +400,8 @@ theorem lemma14 {C : ℝ} (hC : 0 < C) :
     have hr := fr_r_mem hC m
     set P := condProb (min 1 (C / log (2 * m))) (min 1 (C / log (2 * m))) (stdLabelling m)
       fun H => ∀ v, (degreeIn H v : ℝ) ≤ 2 * C * (2 * m) / log (2 * m)
-    have hsum := condProb_add_condProb_not (min 1 (C / log (2 * m))) (min 1 (C / log (2 * m))) (stdLabelling m)
+    have hsum := condProb_add_condProb_not (min 1 (C / log (2 * m)))
+      (min 1 (C / log (2 * m))) (stdLabelling m)
       fun H => ∀ v, (degreeIn H v : ℝ) ≤ 2 * C * (2 * m) / log (2 * m)
     have hbad : condProb (min 1 (C / log (2 * m))) (min 1 (C / log (2 * m))) (stdLabelling m)
         (fun H => ¬ ∀ v, (degreeIn H v : ℝ) ≤ 2 * C * (2 * m) / log (2 * m)) ≤
@@ -458,7 +460,8 @@ theorem degree_compl_ge {C : ℝ} (hC : 0 < C) :
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlim tendsto_const_nhds ?_ ?_
   · filter_upwards [fr_eventually_r hC] with m ⟨hm, hL, hmin, hμ1⟩
     have hr := fr_r_mem hC m
-    have hsum := condProb_add_condProb_not (min 1 (C / log (2 * m))) (min 1 (C / log (2 * m))) (stdLabelling m)
+    have hsum := condProb_add_condProb_not (min 1 (C / log (2 * m)))
+      (min 1 (C / log (2 * m))) (stdLabelling m)
       fun H => ∀ v, 2 * m * (1 - 2 * C / log (2 * m)) ≤ (degreeIn Hᶜ v : ℝ)
     have hbad : condProb (min 1 (C / log (2 * m))) (min 1 (C / log (2 * m))) (stdLabelling m)
         (fun H => ¬ ∀ v, 2 * m * (1 - 2 * C / log (2 * m)) ≤ (degreeIn Hᶜ v : ℝ)) ≤
@@ -1347,9 +1350,9 @@ theorem eq25 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) {m : ℕ} {δ C : 
     have h4 : (1 : ℝ) ≤ m := by exact_mod_cast hm
     nlinarith
 
-/-- **Eq. (25)** (`fail:last`), with the bound (24) of Lemma 9: for `δ` small enough, `C > 0` and `n`
-large, under the conditions of Eq. (23), the probability that some vertex is mislabelled after the
-flips is at most `n^{1 - g(α, β, -γδ) + o(1)} + n^{-Ω(1)}`. -/
+/-- **Eq. (25)** (`fail:last`), with the bound (24) of Lemma 9: for `δ` small enough, `C > 0` and
+`n` large, under the conditions of Eq. (23), the probability that some vertex is mislabelled after
+the flips is at most `n^{1 - g(α, β, -γδ) + o(1)} + n^{-Ω(1)}`. -/
 theorem eq25_rate {α β : ℝ} (hβ : 0 < β) (hβα : β < α) :
     ∃ δ₀ : ℝ, 0 < δ₀ ∧ ∀ δ ∈ Set.Ioo 0 δ₀, ∀ C : ℝ, 0 < C → ∃ κ : ℝ, 0 < κ ∧ ∀ η : ℝ, 0 < η →
       ∀ᶠ m : ℕ in atTop, ∀ σ ∈ balancedLabellings (2 * m), ∀ σ' ∈ balancedLabellings (2 * m),
@@ -1505,7 +1508,8 @@ private theorem fr_Q_or_le {n : ℕ} {p q r : ℝ} (hp : p ∈ Set.Icc (0 : ℝ)
 
 /-- An event of `H₁` alone has its probability under the Erdős–Rényi graph, whatever the
 labelling. -/
-private theorem fr_Q_of_H {n : ℕ} {p q r : ℝ} (σ τ : Fin n → Bool) (E : SimpleGraph (Fin n) → Prop) :
+private theorem fr_Q_of_H {n : ℕ} {p q r : ℝ} (σ τ : Fin n → Bool)
+    (E : SimpleGraph (Fin n) → Prop) :
     fr_Q p q r σ (fun _ H => E H) = condProb r r τ E := by
   classical
   have hσ : ∀ H, graphProb r r σ H = graphProb r r τ H := by
@@ -1766,7 +1770,8 @@ private theorem fr_fail_le {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) {m :
     fun H => ∀ v, 2 * m * (1 - 2 * C / log (2 * m)) ≤ (degreeIn Hᶜ v : ℝ)
   set Fl : SimpleGraph (Fin (2 * m)) → SimpleGraph (Fin (2 * m)) → Prop :=
     fun G H => ∃ e, flipLabel (G \ H) (fr_pick σ (PRm (G ⊓ H))) e ≠ σ e
-  have hsum := fr_Q_add_not (p := p) (q := q) (r := r) σ (fun G H₁ => SamePartition σ (twoStageAlgorithm PRm G H₁))
+  have hsum := fr_Q_add_not (p := p) (q := q) (r := r) σ
+    (fun G H₁ => SamePartition σ (twoStageAlgorithm PRm G H₁))
   have hincl : ∀ G H, ¬ SamePartition σ (twoStageAlgorithm PRm G H) →
       ¬ good (G ⊓ H) ∨ (¬ Hgood H ∨ (Hgood H ∧ good (G ⊓ H) ∧ Fl G H)) := by
     intro G H hS
@@ -2242,7 +2247,8 @@ theorem fr_theorem4 (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) (h : 1 < (�
     rw [sub_self] at this
     refine this.congr' (Eventually.of_forall fun m => ?_)
     have hr := fr_r_mem hC m
-    have := condProb_add_condProb_not (min 1 (C / log (2 * m))) (min 1 (C / log (2 * m))) (stdLabelling m)
+    have := condProb_add_condProb_not (min 1 (C / log (2 * m)))
+      (min 1 (C / log (2 * m))) (stdLabelling m)
       (fun H => ∀ v, 2 * m * (1 - 2 * C / log (2 * m)) ≤ (degreeIn Hᶜ v : ℝ))
     simp only [b]
     linarith

@@ -38,8 +38,8 @@ failures. "With high probability" means with a probability that tends to `1` as 
   probability the semidefinite program (17), `max Tr(B X)` over positive semidefinite `X` with unit
   diagonal, has the unique solution `g gᵀ`, where `B` is `1` on edges, `-1` on non-edges and `0`
   on the diagonal, and `g` is `±1` by community.
-- `theorem3_polyTime` (Theorem 3, its last sentence): one estimator, computed in polynomial time by a
-  multitape Turing machine from the adjacency matrix, recovers the partition with high probability
+- `theorem3_polyTime` (Theorem 3, its last sentence): one estimator, computed in polynomial time by
+  a multitape Turing machine from the adjacency matrix, recovers the partition with high probability
   for all `α`, `β` under the same condition.
 - `theorem4` (Theorem 4): if `α > β ≥ 0` and `(α + β)/2 - √(αβ) > 1`, then for every partial
   recovery procedure with the guarantee of Section VII-B (`PartialRecoveryGuarantee`: run with a
@@ -306,8 +306,8 @@ theorem partialRecovery_exists (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) 
 
 /-- **Theorem 4, in polynomial time** (Section VII-B gives "an efficient algorithm ..., using an
 efficient partial recovery algorithm, followed by a procedure of local improvements"). Let
-`α > β ≥ 0`. If `(α + β)/2 - √(αβ) > 1`, then for a partial recovery procedure computed in polynomial
-time, with the guarantee of Section VII-B, there exists `C` such that the algorithm of
+`α > β ≥ 0`. If `(α + β)/2 - √(αβ) > 1`, then for a partial recovery procedure computed in
+polynomial time, with the guarantee of Section VII-B, there exists `C` such that the algorithm of
 Section VII-B is computed in polynomial time from the observed graph and the graph `H₁` that it
 draws, and recovers the communities with high probability. -/
 theorem theorem4_polyTime (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α)

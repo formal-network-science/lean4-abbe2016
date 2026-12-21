@@ -5,6 +5,7 @@ public import Abbe2016.Tail.Lemma8
 public import Abbe2016.Basic.Binomial
 public import Abbe2016.External.ErdosRenyi1959.Isolated
 public import Abbe2016.Model.Likelihood
+public import Abbe2016.Model.Asymptotics
 
 /-! # Section VI: the information-theoretic upper bound
 
@@ -596,20 +597,13 @@ theorem ub_tailT_nonneg {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈
     positivity
   · exact le_rfl
 
-/-- `log n / n → 0`. -/
-theorem ub_tendsto_log_div : Tendsto (fun n : ℕ => log n / n) atTop (𝓝 0) := by
-  have h := (Real.tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero).comp
-    tendsto_natCast_atTop_atTop
-  simp only [pow_one, one_mul, add_zero] at h
-  exact h
-
 /-- "For sufficiently large `n`, `1 ≤ k ≤ n/4`: `log 2k - (2k/n) log n ≥ (1/3) log(2k)`" (proof of
 Theorem 2). -/
 theorem log_two_mul_sub_ge :
     ∀ᶠ n : ℕ in atTop, ∀ k : ℕ, 1 ≤ k → 4 * k ≤ n →
       1 / 3 * log (2 * k) ≤ log (2 * k) - 2 * k / n * log n := by
   have hl2 : 0 < log 2 / 3 := by have := Real.log_pos one_lt_two; positivity
-  filter_upwards [eventually_ge_atTop 16, ub_tendsto_log_div.eventually (gt_mem_nhds hl2)]
+  filter_upwards [eventually_ge_atTop 16, tendsto_log_div_natCast.eventually (gt_mem_nhds hl2)]
     with n hn16 hsmall k hk1 hk4
   have hnR : (16 : ℝ) ≤ n := by exact_mod_cast hn16
   have hn0 : (0 : ℝ) < n := by linarith
@@ -671,24 +665,6 @@ theorem sum_exp_bounded :
     exact ub_exp_term_le hk
   exact ⟨_, fun K => hsum.sum_le_tsum _ fun k _ => (exp_pos _).le⟩
 
-/-- For `0 < β < α` and `n` large, `0 < q < p < 1`. -/
-theorem ub_edgeProb_eventually {α β : ℝ} (hβ : 0 < β) (hβα : β < α) :
-    ∀ᶠ n : ℕ in atTop, 0 < edgeProb β n ∧ edgeProb β n < edgeProb α n ∧ edgeProb α n < 1 := by
-  have h0 : Tendsto (fun n : ℕ => α * (log n / n)) atTop (𝓝 0) := by
-    simpa using ub_tendsto_log_div.const_mul α
-  filter_upwards [edgeProb_eventually_eq α, edgeProb_eventually_eq β, eventually_ge_atTop 2,
-    h0.eventually (gt_mem_nhds zero_lt_one)] with n hα' hβ' hn hs
-  rw [hα', hβ']
-  have hnR : (2 : ℝ) ≤ n := by exact_mod_cast hn
-  have hlog : 0 < log n := Real.log_pos (by linarith)
-  have hn0 : (0 : ℝ) < n := by linarith
-  refine ⟨by positivity, div_lt_div_of_pos_right (mul_lt_mul_of_pos_right hβα hlog) hn0, ?_⟩
-  rwa [mul_div_assoc]
-
-/-- `m ↦ 2m` tends to infinity. -/
-theorem ub_tendsto_two_mul : Tendsto (fun m : ℕ => 2 * m) atTop atTop :=
-  tendsto_atTop_mono (fun m => show id m ≤ 2 * m by simp only [id]; omega) tendsto_id
-
 /-- `(ne/(2k))^{2k} = exp(2k(log n - log 2k + 1))` for `n = 2m`, the bound of `C(n/2, k)²` in
 Eq. (14). -/
 theorem ub_mul_exp_div_pow_sq {m k : ℕ} (hm : (0 : ℝ) < m) (hk : (0 : ℝ) < k) :
@@ -711,13 +687,13 @@ theorem eq14 {α β : ℝ} (hβ : 0 < β) (hβα : β < α) :
   have hα : 0 < α := hβ.trans hβα
   have hsmall : ∀ᶠ m : ℕ in atTop, α * log (2 * m) / (2 * m) ≤ 1 := by
     have h0 : Tendsto (fun n : ℕ => α * (log n / n)) atTop (𝓝 0) := by
-      simpa using ub_tendsto_log_div.const_mul α
-    filter_upwards [ub_tendsto_two_mul.eventually (h0.eventually (gt_mem_nhds zero_lt_one))]
+      simpa using tendsto_log_div_natCast.const_mul α
+    filter_upwards [tendsto_two_mul_atTop.eventually (h0.eventually (gt_mem_nhds zero_lt_one))]
       with m hm
     push_cast at hm
     rw [mul_div_assoc]
     exact hm.le
-  filter_upwards [hsmall, ub_tendsto_two_mul.eventually (ub_edgeProb_eventually hβ hβα),
+  filter_upwards [hsmall, tendsto_two_mul_atTop.eventually (edgeProb_eventually_lt hβ hβα),
     eventually_ge_atTop 1] with m h8 hpq hm
   obtain ⟨hq, hqp, hp⟩ := hpq
   refine (eq12 m hq hqp hp).trans (sum_le_sum fun k hk => ?_)
@@ -750,7 +726,7 @@ theorem eq14_of_lemma8 {α β : ℝ} (hβ : 0 < β) (hβα : β < α) {η : ℝ}
         (1 - 2 * k / (2 * m)) * (thresholdF α β - η) * log (2 * m))) := by
   have hα : 0 < α := hβ.trans hβα
   filter_upwards [lemma8 hβ hβα hη,
-    ub_tendsto_two_mul.eventually (ub_edgeProb_eventually hβ hβα), eventually_ge_atTop 1]
+    tendsto_two_mul_atTop.eventually (edgeProb_eventually_lt hβ hβα), eventually_ge_atTop 1]
     with m h8 hpq hm
   obtain ⟨hq, hqp, hp⟩ := hpq
   refine (eq12 m hq hqp hp).trans (sum_le_sum fun k hk => ?_)
@@ -781,7 +757,7 @@ theorem upperBound_rate {α β : ℝ} (hβ : 0 < β) (hβα : β < α) {ε : ℝ
   obtain ⟨B, hB⟩ := sum_exp_bounded
   have hB0 : 0 ≤ B := by simpa using hB 0
   refine ⟨B + 1, by linarith, ?_⟩
-  filter_upwards [ub_tendsto_two_mul.eventually log_two_mul_sub_ge,
+  filter_upwards [tendsto_two_mul_atTop.eventually log_two_mul_sub_ge,
     eq14_of_lemma8 hβ hβα (half_pos hε), eventually_ge_atTop 1] with m hlog h14 hm
   have hmR : (1 : ℝ) ≤ m := by exact_mod_cast hm
   set L := log (2 * m : ℝ) with hL
@@ -1049,7 +1025,7 @@ theorem ub_theorem2_std_zero {α : ℝ} (h : 1 < thresholdF α 0) :
   have hER : Tendsto (fun N => erProb N (pr N) fun H => H.Connected) atTop (𝓝 1) := by
     refine tendsto_erProb_connected (c := α / 2) (by linarith) (fun N => min_le_left _ _) ?_
     have h0 : Tendsto (fun N : ℕ => α / 2 * (log N / N)) atTop (𝓝 0) := by
-      simpa using ub_tendsto_log_div.const_mul (α / 2)
+      simpa using tendsto_log_div_natCast.const_mul (α / 2)
     filter_upwards [h0.eventually (gt_mem_nhds zero_lt_one), eventually_ge_atTop 1] with N hN hN1
     have hNR : (1 : ℝ) ≤ N := by exact_mod_cast hN1
     simp only [hpr, edgeProb]

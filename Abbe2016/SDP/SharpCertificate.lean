@@ -1,7 +1,7 @@
 module
 
 public import Abbe2016.SDP.Decomposition
-public import Abbe2016.Discussion
+public import Abbe2016.Model.Asymptotics
 public import Abbe2016.External.FeigeOfek2005.SpectralNorm
 
 /-! # The dual certificate of the semidefinite relaxation at the threshold
@@ -304,8 +304,8 @@ theorem l11_degree_tail {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β) :
       stdProb α β m (fun G => x ≤ s * degPlus (stdLabelling m) G j j +
         t * degMinus (stdLabelling m) G j j) ≤
       exp (1 - x + (α / 2 * (exp s - 1) + β / 2 * (exp t - 1)) * log (2 * m)) := by
-  filter_upwards [dis_edgeProb_two_mul_eq α, dis_edgeProb_two_mul_eq β, eventually_gt_atTop 0]
-    with m hpα hpβ hm j s t x
+  filter_upwards [edgeProb_two_mul_eventually_eq α, edgeProb_two_mul_eventually_eq β,
+    eventually_gt_atTop 0] with m hpα hpβ hm j s t x
   refine (l11_chernoff_degrees (edgeProb_mem_Icc hα (2 * m)) (edgeProb_mem_Icc hβ (2 * m)) hm j
     s t x).trans (le_of_eq ?_)
   have hm0 : (m : ℝ) ≠ 0 := by exact_mod_cast hm.ne'
@@ -555,7 +555,7 @@ theorem sharp_certificate {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) (h : 
   obtain ⟨η, κ, hη, hκ, hmin⟩ := l11_min_degree hβ hβα h
   have hK : 0 < (α + β + 2) / α := by positivity
   obtain ⟨C, hC, hnorm⟩ := l11_opNorm_sub_le (r := 1) one_pos hK
-  have hL := dis_tendsto_log_two_mul
+  have hL := tendsto_log_two_mul_atTop
   -- the probabilities of the three exceptional events tend to `0`
   have hexp : ∀ c : ℝ, 0 < c → Tendsto (fun m : ℕ => exp (1 - c * log (2 * m))) atTop (𝓝 0) := by
     intro c hc
@@ -578,9 +578,9 @@ theorem sharp_certificate {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) (h : 
     rw [mul_pow, mul_pow, Real.sq_sqrt (by positivity)]
     nlinarith
   filter_upwards [hmin, l11_max_degree hα0.le hβ, hsqrt, hL.eventually_ge_atTop (1 / α),
-    dis_edgeProb_two_mul_eq α, dis_edgeProb_two_mul_eq β, eventually_ge_atTop 1,
-    (dis_tendsto_edgeProb α).eventually (eventually_le_nhds (show (0 : ℝ) < 1 / 2 by norm_num)),
-    (dis_tendsto_edgeProb β).eventually (eventually_le_nhds (show (0 : ℝ) < 1 / 2 by norm_num))]
+    edgeProb_two_mul_eventually_eq α, edgeProb_two_mul_eventually_eq β, eventually_ge_atTop 1,
+    (tendsto_edgeProb_two_mul α).eventually (eventually_le_nhds (show (0 : ℝ) < 1 / 2 by norm_num)),
+    (tendsto_edgeProb_two_mul β).eventually (eventually_le_nhds (show (0 : ℝ) < 1 / 2 by norm_num))]
     with m hmin hmax hsq hL1 hpα hpβ hm hp2 hq2
   have hp := edgeProb_mem_Icc hα0.le (2 * m)
   have hq := edgeProb_mem_Icc hβ (2 * m)

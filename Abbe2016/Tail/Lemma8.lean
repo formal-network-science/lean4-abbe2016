@@ -1,6 +1,7 @@
 module
 
 public import Abbe2016.Tail.Lemma4
+public import Abbe2016.Model.Asymptotics
 public import Abbe2016.External.BoucheronLugosiMassart2013.Bernstein
 
 /-! # Eq. (27), Lemma 8 and Eq. (13): upper bounds on `T(m, p, q, 0)`
@@ -684,10 +685,6 @@ theorem l8_log_le {δ : ℝ} (hδ : 0 < δ) : ∀ᶠ x : ℝ in atTop, 1 ≤ log
   filter_upwards [l8_log_sq_le hδ, tendsto_log_atTop.eventually_ge_atTop 1] with x h1 h2
   exact ⟨h2, by nlinarith⟩
 
-/-- `log n → ∞`. -/
-theorem l8_tendsto_log_nat : Tendsto (fun n : ℕ => log (n : ℝ)) atTop atTop :=
-  tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-
 /-- `x ≥ 2` when `x ≥ 0` and `log x ≥ 1`. -/
 theorem l8_two_le_of_one_le_log {x : ℝ} (hx : 0 ≤ x) (h : 1 ≤ log x) : 2 ≤ x := by
   have hx0 : 0 < x := by
@@ -709,8 +706,8 @@ theorem eq51 {α β : ℝ} (hβ : 0 < β) (hβα : β < α) :
       tailT m (edgeProb α n) (edgeProb β n) (log n ^ 2) ≤ exp (-κ * log n ^ 2 / log (log n)) := by
   have hα : 0 < α := hβ.trans hβα
   refine ⟨3 / 8, by norm_num, ?_⟩
-  filter_upwards [l8_tendsto_log_nat.eventually (l8_log_le (δ := 1 / (α + β + 1)) (by positivity)),
-    eventually_ge_atTop 1] with n hlog hn1
+  filter_upwards [tendsto_log_natCast_atTop.eventually
+    (l8_log_le (δ := 1 / (α + β + 1)) (by positivity)), eventually_ge_atTop 1] with n hlog hn1
   intro M hM
   obtain ⟨hy1, hyx⟩ := hlog
   set x := log (n : ℝ) with hx
@@ -777,8 +774,8 @@ theorem l8_bst {γ : ℝ} (hγ : 0 ≤ γ) :
       ∑ l ∈ Icc ⌊log n ^ 2⌋₊ M, binPMF M (edgeProb γ n) l ≤
         exp (-κ * log n ^ 2 / log (log n)) := by
   refine ⟨3 / 16, by norm_num, ?_⟩
-  filter_upwards [l8_tendsto_log_nat.eventually (l8_log_le (δ := 1 / (4 * γ + 1)) (by positivity)),
-    eventually_ge_atTop 1] with n hlog hn1
+  filter_upwards [tendsto_log_natCast_atTop.eventually
+    (l8_log_le (δ := 1 / (4 * γ + 1)) (by positivity)), eventually_ge_atTop 1] with n hlog hn1
   intro M hM
   obtain ⟨hy1, hyx⟩ := hlog
   set x := log (n : ℝ) with hx
@@ -901,7 +898,7 @@ theorem lemma8 {α β : ℝ} (hβ : 0 < β) (hβα : β < α) {η : ℝ} (hη : 
     tendsto_id.const_mul_atTop' (by norm_num : 0 < 2)
   filter_upwards [h2m.eventually h51, h2m.eventually hZ, h2m.eventually hW,
     h2m.eventually (lemma7_lower hα hβ 0 hη),
-    h2m.eventually (l8_tendsto_log_nat.eventually (l8_asymp hf hη hκ₀)),
+    h2m.eventually (tendsto_log_natCast_atTop.eventually (l8_asymp hf hη hκ₀)),
     eventually_ge_atTop 2] with m h51 hZ hW h7 hA hm2
   intro k hk1 hk2
   obtain ⟨hy1, hyη, hA1, hA2⟩ := hA

@@ -307,7 +307,7 @@ theorem thr_choose_sq_mul_exp_le :
     ∀ᶠ m : ℕ in atTop, ∀ k : ℕ, 1 ≤ k → 4 * k ≤ 2 * m →
       (m.choose k : ℝ) ^ 2 * exp (-(log (2 * m) / (2 * m)) * (4 * k * (m - k : ℕ))) ≤
         exp (-(2 / 3) * k * (log (2 * k) - 3)) := by
-  filter_upwards [ub_tendsto_two_mul.eventually log_two_mul_sub_ge] with m hlog k hk1 hk4
+  filter_upwards [tendsto_two_mul_atTop.eventually log_two_mul_sub_ge] with m hlog k hk1 hk4
   have hkm : k ≤ m := by omega
   have hmR : (0 : ℝ) < m := by exact_mod_cast (show 0 < m by omega)
   have hkR : (0 : ℝ) < k := by exact_mod_cast hk1
@@ -350,12 +350,12 @@ private theorem thr_tilted_atom_le {α β : ℝ} (hβ : 0 < β) (hβα : β < α
   have hα : 0 < α := hβ.trans hβα
   have hs : 0 < √α * √β := mul_pos (Real.sqrt_pos.2 hα) (Real.sqrt_pos.2 hβ)
   have h0 : Tendsto (fun n : ℕ => α * (log n / n)) atTop (𝓝 0) := by
-    simpa using ub_tendsto_log_div.const_mul α
+    simpa using tendsto_log_div_natCast.const_mul α
   have hL : Tendsto (fun m : ℕ => log ((2 * m : ℕ) : ℝ)) atTop atTop :=
-    l8_tendsto_log_nat.comp ub_tendsto_two_mul
-  filter_upwards [ub_tendsto_two_mul.eventually (h0.eventually (gt_mem_nhds one_half_pos)),
-    ub_tendsto_two_mul.eventually (edgeProb_eventually_eq α),
-    ub_tendsto_two_mul.eventually (edgeProb_eventually_eq β),
+    tendsto_log_natCast_atTop.comp tendsto_two_mul_atTop
+  filter_upwards [tendsto_two_mul_atTop.eventually (h0.eventually (gt_mem_nhds one_half_pos)),
+    tendsto_two_mul_atTop.eventually (edgeProb_eventually_eq α),
+    tendsto_two_mul_atTop.eventually (edgeProb_eventually_eq β),
     hL.eventually_ge_atTop (8 * (J * (J + 1)) / (√α * √β)), hL.eventually_gt_atTop 0,
     eventually_ge_atTop (2 * k)] with m hhalf hpα hpβ hbig hLpos hmk
   have hm0 : 0 < m := by omega
@@ -423,9 +423,9 @@ theorem thr_term_tendsto {α β : ℝ} (hβ : 0 < β) (hβα : β < α) (h : thr
       (edgeProb_mem_Icc hβ.le _) _ _)
   · obtain ⟨J, hJ⟩ := (hlim.eventually (gt_mem_nhds ha)).exists
     filter_upwards [thr_tilted_atom_le hβ hβα hk J, thr_choose_sq_mul_exp_le,
-      ub_tendsto_two_mul.eventually (ub_edgeProb_eventually hβ hβα),
-      ub_tendsto_two_mul.eventually (edgeProb_eventually_eq α),
-      ub_tendsto_two_mul.eventually (edgeProb_eventually_eq β), eventually_ge_atTop (2 * k)]
+      tendsto_two_mul_atTop.eventually (edgeProb_eventually_lt hβ hβα),
+      tendsto_two_mul_atTop.eventually (edgeProb_eventually_eq α),
+      tendsto_two_mul_atTop.eventually (edgeProb_eventually_eq β), eventually_ge_atTop (2 * k)]
       with m hatom hC hpq hpα hpβ hmk
     refine lt_of_le_of_lt ?_ hJ
     obtain ⟨hq, hqp, hp⟩ := hpq
@@ -500,8 +500,8 @@ theorem thr_recovery_std {α β : ℝ} (hβ : 0 < β) (hβα : β < α) (h : thr
         · exact ha0 m k
   have hbound : ∀ᶠ m in atTop, ∀ k, ‖t m k‖ ≤ exp (-(2 / 3) * k * (log (2 * k) - 3)) := by
     filter_upwards [thr_choose_sq_mul_exp_le,
-      ub_tendsto_two_mul.eventually (ub_edgeProb_eventually hβ hβα),
-      ub_tendsto_two_mul.eventually (edgeProb_eventually_eq α)] with m hC hpq hpα k
+      tendsto_two_mul_atTop.eventually (edgeProb_eventually_lt hβ hβα),
+      tendsto_two_mul_atTop.eventually (edgeProb_eventually_eq α)] with m hC hpq hpα k
     simp only [ht]
     split_ifs with hk
     · obtain ⟨hk1, hk4⟩ := mem_Icc.1 hk
@@ -519,50 +519,11 @@ theorem thr_recovery_std {α β : ℝ} (hβ : 0 < β) (hβα : β < α) (h : thr
   rw [tsum_zero] at hlim
   refine squeeze_zero' (Eventually.of_forall fun m => condProb_nonneg
     (edgeProb_mem_Icc hα.le (2 * m)) (edgeProb_mem_Icc hβ.le (2 * m)) _ _) ?_ hlim
-  filter_upwards [ub_tendsto_two_mul.eventually (ub_edgeProb_eventually hβ hβα)] with m hpq
+  filter_upwards [tendsto_two_mul_atTop.eventually (edgeProb_eventually_lt hβ hβα)] with m hpq
   obtain ⟨hq, hqp, hp⟩ := hpq
   refine (eq12 m hq hqp hp).trans (le_of_eq ?_)
   rw [tsum_eq_sum (s := Icc 1 (2 * m / 4)) fun k hk => by simp only [ht]; rw [ite_eq_right hk]]
   exact sum_congr rfl fun k hk => by simp only [ht]; rw [ite_eq_left hk]
-
-section Relabel
-
-variable {n : ℕ}
-
-/-- Relabelling preserves balance. -/
-private theorem thr_comp_symm_mem_balanced (ς : Equiv.Perm (Fin n)) {τ : Fin n → Bool} :
-    τ ∘ ς.symm ∈ balancedLabellings n ↔ τ ∈ balancedLabellings n := by
-  classical
-  simp only [balancedLabellings, mem_filter, mem_univ, true_and, Function.comp_apply]
-  have : #{v | τ (ς.symm v) = true} = #{v | τ v = true} := by
-    refine Finset.card_bij' (fun v _ => ς.symm v) (fun v _ => ς v) ?_ ?_ ?_ ?_ <;> simp
-  rw [this]
-
-/-- Maximum likelihood fails on a relabelled graph exactly when it fails on the graph. -/
-private theorem thr_mlFails_perm (p q : ℝ) (ς : Equiv.Perm (Fin n)) (σ : Fin n → Bool)
-    (G : SimpleGraph (Fin n)) :
-    MLFails p q (σ ∘ ς.symm) (G.map ς.toEmbedding) ↔ MLFails p q σ G := by
-  constructor
-  · rintro ⟨τ, hτ, hne, hle⟩
-    refine ⟨τ ∘ ς, ?_, ?_, ?_⟩
-    · rw [← thr_comp_symm_mem_balanced ς]
-      simpa [Function.comp_assoc] using hτ
-    · rintro (h | h)
-      · apply hne; left; rw [← h]; funext v; simp
-      · apply hne; right; funext v; have := congrFun h (ς.symm v); simpa using this
-    · have h1 := graphProb_perm p q σ ς G
-      have h2 := graphProb_perm p q (τ ∘ ς) ς G
-      have e : (τ ∘ ς) ∘ ς.symm = τ := by funext v; simp
-      rw [e] at h2
-      rw [← h1, ← h2]; exact hle
-  · rintro ⟨τ, hτ, hne, hle⟩
-    refine ⟨τ ∘ ς.symm, (thr_comp_symm_mem_balanced ς).2 hτ, ?_, ?_⟩
-    · rintro (h | h)
-      · apply hne; left; funext v; have := congrFun h (ς v); simpa using this
-      · apply hne; right; funext v; have := congrFun h (ς v); simpa using this
-    · rw [graphProb_perm, graphProb_perm]; exact hle
-
-end Relabel
 
 /-- "For `α, β > 0`, recovery is still possible at the threshold" (Section III): for `α > β > 0`
 with `f(α, β) = 1`, maximum likelihood recovers the communities with high probability. The paper
@@ -572,6 +533,6 @@ theorem thr_recovery {α β : ℝ} (hβ : 0 < β) (hβα : β < α) (h : thresho
     Tendsto (fun m : ℕ => sbmProb (2 * m) (edgeProb α (2 * m)) (edgeProb β (2 * m))
         (MLFails (edgeProb α (2 * m)) (edgeProb β (2 * m)))) atTop (𝓝 0) := by
   refine (thr_recovery_std hβ hβα h).congr fun m => ?_
-  exact (sbmProb_eq_condProb_std m _ _ _ fun ς σ G => thr_mlFails_perm _ _ ς σ G).symm
+  exact (sbmProb_eq_condProb_std m _ _ _ fun ς σ G => mlFails_perm _ _ ς σ G).symm
 
 end Abbe2016

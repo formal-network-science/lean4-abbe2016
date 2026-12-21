@@ -2,6 +2,7 @@ module
 
 public import Abbe2016.UpperBound.Theorem2
 public import Abbe2016.UpperBound.Threshold
+public import Abbe2016.Model.Isolated
 
 /-! # The claims of Sections I and III about the model
 
@@ -24,131 +25,6 @@ bipartite Erdős–Rényi graph with `q = β log n / n` has isolated vertices wi
 namespace Abbe2016
 
 open Finset Filter Topology Real
-
-/-! ### Events that depend on a set of pairs -/
-
-section Pairs
-
-variable {n : ℕ}
-
-/-- In the graph of a set `s` of pairs, the pair `x` is an edge exactly when `x ∈ s`. -/
-theorem dis_graphOfPairs_adj {s : Finset (Fin n × Fin n)} (hs : s ⊆ pairs n)
-    {x : Fin n × Fin n} (hx : x ∈ pairs n) : (graphOfPairs s).Adj x.1 x.2 ↔ x ∈ s := by
-  have := congrArg (x ∈ ·) (edgePairs_graphOfPairs hs)
-  simp only [mem_edgePairs, eq_iff_iff] at this
-  rw [← this]
-  exact ⟨fun h => ⟨mem_pairs.1 hx, h⟩, fun h => h.2⟩
-
-open Classical in
-/-- The probability of an event that depends only on the pairs of `P` is a sum over the subsets
-of `P`: the pairs outside `P` sum out. -/
-theorem dis_condProb_eq_sum_powerset (p q : ℝ) (σ : Fin n → Bool) {P : Finset (Fin n × Fin n)}
-    (hP : P ⊆ pairs n) (E : SimpleGraph (Fin n) → Prop)
-    (hE : ∀ G G' : SimpleGraph (Fin n), (∀ x ∈ P, (G.Adj x.1 x.2 ↔ G'.Adj x.1 x.2)) →
-      (E G ↔ E G')) :
-    condProb p q σ E = ∑ a ∈ P.powerset,
-      if E (graphOfPairs a) then subsetWeight (pairWeight p q σ) P a else 0 := by
-  classical
-  set w := pairWeight p q σ with hw
-  set R := pairs n \ P with hR
-  have hPeq : pairs n = P ∪ R := (union_sdiff_of_subset hP).symm
-  have hdisj : Disjoint P R := disjoint_sdiff
-  unfold condProb
-  rw [sum_graphs]
-  calc ∑ s ∈ (pairs n).powerset,
-        (if E (graphOfPairs s) then graphProb p q σ (graphOfPairs s) else 0)
-      = ∑ s ∈ (pairs n).powerset,
-          if E (graphOfPairs s) then subsetWeight w (pairs n) s else 0 := by
-        refine sum_congr rfl fun s hs => ?_
-        rw [graphProb_graphOfPairs p q σ (mem_powerset.1 hs)]
-        rfl
-    _ = ∑ a ∈ P.powerset, ∑ c ∈ R.powerset,
-          if E (graphOfPairs (a ∪ c)) then subsetWeight w (P ∪ R) (a ∪ c) else 0 := by
-        conv_lhs => rw [hPeq]
-        exact sum_powerset_union hdisj
-          (fun s => if E (graphOfPairs s) then subsetWeight w (P ∪ R) s else 0)
-    _ = ∑ a ∈ P.powerset, ∑ c ∈ R.powerset,
-          (if E (graphOfPairs a) then subsetWeight w P a else 0) * subsetWeight w R c := by
-        refine sum_congr rfl fun a ha => sum_congr rfl fun c hc => ?_
-        rw [mem_powerset] at ha hc
-        have hcP : c ⊆ pairs n := hc.trans sdiff_subset
-        have haP : a ⊆ pairs n := ha.trans hP
-        have hE' : E (graphOfPairs (a ∪ c)) ↔ E (graphOfPairs a) := by
-          apply hE
-          intro x hx
-          rw [dis_graphOfPairs_adj (union_subset haP hcP) (hP hx), dis_graphOfPairs_adj haP (hP hx),
-            mem_union]
-          constructor
-          · rintro (h | h)
-            · exact h
-            · exact absurd hx (disjoint_right.1 hdisj (hc h))
-          · exact Or.inl
-        rw [hE', subsetWeight_union w hdisj ha hc]
-        split_ifs <;> simp
-    _ = ∑ a ∈ P.powerset, if E (graphOfPairs a) then subsetWeight w P a else 0 := by
-        refine sum_congr rfl fun a _ => ?_
-        rw [← mul_sum, sum_subsetWeight, mul_one]
-
-/-- The probability that no pair of `P` is an edge is `∏_{x ∈ P} (1 - w(x))`. -/
-theorem dis_condProb_noEdges (p q : ℝ) (σ : Fin n → Bool) {P : Finset (Fin n × Fin n)}
-    (hP : P ⊆ pairs n) :
-    condProb p q σ (fun G => ∀ x ∈ P, ¬ G.Adj x.1 x.2) = ∏ x ∈ P, (1 - pairWeight p q σ x) := by
-  classical
-  rw [dis_condProb_eq_sum_powerset p q σ hP _ (fun G G' h => by
-    constructor
-    · intro hG x hx; rw [← h x hx]; exact hG x hx
-    · intro hG x hx; rw [h x hx]; exact hG x hx)]
-  rw [sum_eq_single (∅ : Finset (Fin n × Fin n))]
-  · have h0 : ∀ x ∈ P, ¬ (graphOfPairs (∅ : Finset (Fin n × Fin n))).Adj x.1 x.2 := by
-      intro x hx
-      rw [dis_graphOfPairs_adj (empty_subset _) (hP hx)]
-      exact notMem_empty x
-    rw [ite_eq_left h0]
-    simp [subsetWeight]
-  · intro a ha hne
-    rw [mem_powerset] at ha
-    obtain ⟨x, hx⟩ := ne_empty_iff_nonempty.1 hne
-    have h1 : ¬ ∀ x ∈ P, ¬ (graphOfPairs a).Adj x.1 x.2 := fun h =>
-      h x (ha hx) ((dis_graphOfPairs_adj (ha.trans hP) (hP (ha hx))).2 hx)
-    simp only [h1, ↓reduceIte]
-  · intro h; exact absurd (empty_mem_powerset P) h
-
-open Classical in
-/-- Events that depend on disjoint sets of pairs are independent. -/
-theorem dis_condProb_and_of_disjoint (p q : ℝ) (σ : Fin n → Bool)
-    {P P' : Finset (Fin n × Fin n)} (hP : P ⊆ pairs n) (hP' : P' ⊆ pairs n) (hd : Disjoint P P')
-    (E E' : SimpleGraph (Fin n) → Prop)
-    (hE : ∀ G G' : SimpleGraph (Fin n), (∀ x ∈ P, (G.Adj x.1 x.2 ↔ G'.Adj x.1 x.2)) →
-      (E G ↔ E G'))
-    (hE' : ∀ G G' : SimpleGraph (Fin n), (∀ x ∈ P', (G.Adj x.1 x.2 ↔ G'.Adj x.1 x.2)) →
-      (E' G ↔ E' G')) :
-    condProb p q σ (fun G => E G ∧ E' G) = condProb p q σ E * condProb p q σ E' := by
-  classical
-  have hPP : P ∪ P' ⊆ pairs n := union_subset hP hP'
-  rw [dis_condProb_eq_sum_powerset p q σ hPP _ (fun G G' h => and_congr
-      (hE G G' fun x hx => h x (mem_union_left _ hx))
-      (hE' G G' fun x hx => h x (mem_union_right _ hx))),
-    dis_condProb_eq_sum_powerset p q σ hP E hE, dis_condProb_eq_sum_powerset p q σ hP' E' hE',
-    sum_powerset_union hd, sum_mul_sum]
-  refine sum_congr rfl fun a ha => sum_congr rfl fun b hb => ?_
-  rw [mem_powerset] at ha hb
-  have haP := ha.trans hP
-  have hbP := hb.trans hP'
-  have hab : a ∪ b ⊆ pairs n := union_subset haP hbP
-  have h1 : E (graphOfPairs (a ∪ b)) ↔ E (graphOfPairs a) := by
-    apply hE
-    intro x hx
-    rw [dis_graphOfPairs_adj hab (hP hx), dis_graphOfPairs_adj haP (hP hx), mem_union]
-    exact ⟨fun h => h.elim id fun h' => absurd (hb h') (disjoint_left.1 hd hx), Or.inl⟩
-  have h2 : E' (graphOfPairs (a ∪ b)) ↔ E' (graphOfPairs b) := by
-    apply hE'
-    intro x hx
-    rw [dis_graphOfPairs_adj hab (hP' hx), dis_graphOfPairs_adj hbP (hP' hx), mem_union]
-    exact ⟨fun h => h.elim (fun h' => absurd (ha h') (disjoint_right.1 hd hx)) id, Or.inr⟩
-  rw [h1, h2, subsetWeight_union _ hd ha hb]
-  by_cases g1 : E (graphOfPairs a) <;> by_cases g2 : E' (graphOfPairs b) <;> simp [g1, g2]
-
-end Pairs
 
 /-! ### Almost sure implications -/
 
@@ -199,45 +75,12 @@ section Relabel
 
 variable {n : ℕ}
 
-/-- Relabelling preserves balance. -/
-theorem dis_comp_symm_mem_balanced (ς : Equiv.Perm (Fin n)) {τ : Fin n → Bool} :
-    τ ∘ ς.symm ∈ balancedLabellings n ↔ τ ∈ balancedLabellings n := by
-  classical
-  simp only [balancedLabellings, mem_filter, mem_univ, true_and, Function.comp_apply]
-  have : #{v | τ (ς.symm v) = true} = #{v | τ v = true} := by
-    refine Finset.card_bij' (fun v _ => ς.symm v) (fun v _ => ς v) ?_ ?_ ?_ ?_ <;> simp
-  rw [this]
-
-/-- Maximum likelihood fails on a relabelled graph exactly when it fails on the graph. -/
-theorem dis_mlFails_perm (p q : ℝ) (ς : Equiv.Perm (Fin n)) (σ : Fin n → Bool)
-    (G : SimpleGraph (Fin n)) :
-    MLFails p q (σ ∘ ς.symm) (G.map ς.toEmbedding) ↔ MLFails p q σ G := by
-  constructor
-  · rintro ⟨τ, hτ, hne, hle⟩
-    refine ⟨τ ∘ ς, ?_, ?_, ?_⟩
-    · rw [← dis_comp_symm_mem_balanced ς]
-      simpa [Function.comp_assoc] using hτ
-    · rintro (h | h)
-      · apply hne; left; rw [← h]; funext v; simp
-      · apply hne; right; funext v; have := congrFun h (ς.symm v); simpa using this
-    · have h1 := graphProb_perm p q σ ς G
-      have h2 := graphProb_perm p q (τ ∘ ς) ς G
-      have e : (τ ∘ ς) ∘ ς.symm = τ := by funext v; simp
-      rw [e] at h2
-      rw [← h1, ← h2]; exact hle
-  · rintro ⟨τ, hτ, hne, hle⟩
-    refine ⟨τ ∘ ς.symm, (dis_comp_symm_mem_balanced ς).2 hτ, ?_, ?_⟩
-    · rintro (h | h)
-      · apply hne; left; funext v; have := congrFun h (ς v); simpa using this
-      · apply hne; right; funext v; have := congrFun h (ς v); simpa using this
-    · rw [graphProb_perm, graphProb_perm]; exact hle
-
 /-- The probability that maximum likelihood fails is its probability given the standard
 labelling, for every `p` and `q`. -/
 theorem dis_sbmProb_mlFails (m : ℕ) (p q : ℝ) :
     sbmProb (2 * m) p q (MLFails p q) =
       condProb p q (stdLabelling m) (MLFails p q (stdLabelling m)) :=
-  sbmProb_eq_condProb_std m _ _ _ fun ς σ G => dis_mlFails_perm _ _ ς σ G
+  sbmProb_eq_condProb_std m _ _ _ fun ς σ G => mlFails_perm _ _ ς σ G
 
 /-- The complement of a balanced labelling is balanced. -/
 theorem dis_compl_mem_balanced {τ : Fin n → Bool} (hτ : τ ∈ balancedLabellings n) :
@@ -287,7 +130,7 @@ theorem dis_mlFails_of_isolated {m : ℕ} (hm : 2 ≤ m) (p q : ℝ) (G : Simple
   set ς := Equiv.swap i j
   have hσi : σ i = true := by simpa [commA] using hi
   have hσj : σ j = false := by simpa [commB] using hj
-  refine ⟨σ ∘ ς.symm, (dis_comp_symm_mem_balanced ς).2 (stdLabelling_mem m), ?_, ?_⟩
+  refine ⟨σ ∘ ς.symm, (comp_symm_mem_balanced ς).2 (stdLabelling_mem m), ?_, ?_⟩
   · -- a third vertex `k` of `A` stays in place
     obtain ⟨k, hkA, hki⟩ : ∃ k : Fin (2 * m), σ k = true ∧ k ≠ i := by
       by_cases h0 : i.val = 0
@@ -442,8 +285,8 @@ theorem dis_map_graph {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ S
     linarith
 
 open Classical in
-/-- The other half of `rt:map-optimal` for one graph `G`: a labelling `κ` of largest likelihood among
-the balanced ones is the estimate of largest posterior weight. An estimate `τ` recovers the
+/-- The other half of `rt:map-optimal` for one graph `G`: a labelling `κ` of largest likelihood
+among the balanced ones is the estimate of largest posterior weight. An estimate `τ` recovers the
 partition for the labellings `τ` and `τ̄` only, of total weight at most `2 w(κ)`, and `κ` recovers
 it on exactly that weight. -/
 theorem dis_map_optimal_graph {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)
@@ -492,314 +335,6 @@ theorem dis_map_optimal_graph {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq :
 
 end MAP
 
-/-! ### Pairs between two sets of vertices, and the communities -/
-
-section Between
-
-variable {n : ℕ}
-
-open Classical in
-/-- The pairs `u < v` with one vertex in `U` and the other in `V`. -/
-noncomputable def dis_pairsBetween (U V : Finset (Fin n)) : Finset (Fin n × Fin n) :=
-  (pairs n).filter fun x => (x.1 ∈ U ∧ x.2 ∈ V) ∨ (x.1 ∈ V ∧ x.2 ∈ U)
-
-theorem dis_pairsBetween_subset (U V : Finset (Fin n)) : dis_pairsBetween U V ⊆ pairs n := by
-  classical
-  exact filter_subset _ _
-
-/-- Two graphs that agree on the pairs between `U` and `V` have the same edges between `U` and
-`V`. -/
-theorem dis_adj_iff_of_agree {U V : Finset (Fin n)} {G G' : SimpleGraph (Fin n)}
-    (h : ∀ x ∈ dis_pairsBetween U V, (G.Adj x.1 x.2 ↔ G'.Adj x.1 x.2)) {u v : Fin n}
-    (hu : u ∈ U) (hv : v ∈ V) : G.Adj u v ↔ G'.Adj u v := by
-  classical
-  rcases lt_trichotomy u v with huv | rfl | huv
-  · exact h (u, v) (mem_filter.2 ⟨mem_pairs.2 huv, Or.inl ⟨hu, hv⟩⟩)
-  · simp
-  · rw [G.adj_comm, G'.adj_comm]
-    exact h (v, u) (mem_filter.2 ⟨mem_pairs.2 huv, Or.inr ⟨hv, hu⟩⟩)
-
-theorem dis_mem_pairsBetween {U V : Finset (Fin n)} {x : Fin n × Fin n} :
-    x ∈ dis_pairsBetween U V ↔ x.1 < x.2 ∧ ((x.1 ∈ U ∧ x.2 ∈ V) ∨ (x.1 ∈ V ∧ x.2 ∈ U)) := by
-  classical
-  simp [dis_pairsBetween]
-
-theorem dis_card_commA (m : ℕ) : #(commA m) = m := by
-  simp only [commA, stdLabelling, decide_eq_true_eq]
-  rw [Fin.card_filter_val_lt]
-  omega
-
-theorem dis_card_commB (m : ℕ) : #(commB m) = m := by
-  simp only [commB, stdLabelling, decide_eq_false_iff_not, not_lt]
-  have h := card_filter_add_card_filter_not (s := (univ : Finset (Fin (2 * m))))
-    (fun v : Fin (2 * m) => v.val < m)
-  rw [Fin.card_filter_val_lt, card_univ, Fintype.card_fin] at h
-  simp only [not_lt] at h
-  omega
-
-theorem dis_mem_commA {m : ℕ} {v : Fin (2 * m)} : v ∈ commA m ↔ stdLabelling m v = true := by
-  simp [commA]
-
-theorem dis_mem_commB {m : ℕ} {v : Fin (2 * m)} : v ∈ commB m ↔ stdLabelling m v = false := by
-  simp [commB]
-
-theorem dis_commA_union_commB (m : ℕ) : commA m ∪ commB m = univ := by
-  ext v
-  simp only [mem_union, dis_mem_commA, dis_mem_commB, mem_univ, iff_true]
-  cases stdLabelling m v <;> simp
-
-theorem dis_disjoint_commA_commB (m : ℕ) : Disjoint (commA m) (commB m) := by
-  rw [disjoint_left]
-  intro v hA hB
-  rw [dis_mem_commA] at hA
-  rw [dis_mem_commB] at hB
-  rw [hA] at hB
-  exact Bool.noConfusion hB
-
-end Between
-
-/-! ### Isolated vertices: the second moment method -/
-
-section Isolated
-
-variable {n : ℕ}
-
-open Classical in
-/-- The second moment method (Cauchy-Schwarz): for events `E_i`, `i ∈ s`, and `X` the number of
-those that occur, `E[X]² ≤ E[X²] P(X > 0)`. -/
-theorem dis_second_moment {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)
-    (σ : Fin n → Bool) {ι : Type*} (s : Finset ι) (E : ι → SimpleGraph (Fin n) → Prop) :
-    (∑ i ∈ s, condProb p q σ (E i)) ^ 2 ≤
-      (∑ i ∈ s, ∑ j ∈ s, condProb p q σ (fun G => E i G ∧ E j G)) *
-        condProb p q σ (fun G => ∃ i ∈ s, E i G) := by
-  classical
-  set g : SimpleGraph (Fin n) → ℝ := fun G => graphProb p q σ G with hg
-  set X : SimpleGraph (Fin n) → ℝ := fun G => ∑ i ∈ s, if E i G then (1 : ℝ) else 0 with hX
-  have hg0 : ∀ G, 0 ≤ g G := fun G => graphProb_nonneg hp hq σ G
-  have hX0 : ∀ G, 0 ≤ X G := fun G => sum_nonneg fun i _ => by split_ifs <;> norm_num
-  have h1 : ∑ i ∈ s, condProb p q σ (E i) = ∑ G, g G * X G := by
-    unfold condProb
-    rw [sum_comm]
-    refine sum_congr rfl fun G _ => ?_
-    rw [hX, mul_sum]
-    refine sum_congr rfl fun i _ => ?_
-    split_ifs <;> simp [hg]
-  have h2 : ∑ i ∈ s, ∑ j ∈ s, condProb p q σ (fun G => E i G ∧ E j G) =
-      ∑ G, g G * X G ^ 2 := by
-    have hpt : ∀ i j, condProb p q σ (fun G => E i G ∧ E j G) =
-        ∑ G, g G * ((if E i G then (1 : ℝ) else 0) * (if E j G then (1 : ℝ) else 0)) := by
-      intro i j
-      unfold condProb
-      refine sum_congr rfl fun G _ => ?_
-      by_cases h1 : E i G <;> by_cases h2 : E j G <;> simp [h1, h2, hg]
-    simp_rw [hpt]
-    calc ∑ i ∈ s, ∑ j ∈ s, ∑ G,
-          g G * ((if E i G then (1 : ℝ) else 0) * (if E j G then (1 : ℝ) else 0))
-        = ∑ i ∈ s, ∑ G, ∑ j ∈ s,
-          g G * ((if E i G then (1 : ℝ) else 0) * (if E j G then (1 : ℝ) else 0)) :=
-          sum_congr rfl fun i _ => sum_comm
-      _ = ∑ G, ∑ i ∈ s, ∑ j ∈ s,
-          g G * ((if E i G then (1 : ℝ) else 0) * (if E j G then (1 : ℝ) else 0)) := sum_comm
-      _ = ∑ G, g G * X G ^ 2 := by
-          refine sum_congr rfl fun G _ => ?_
-          rw [hX, sq, sum_mul_sum, mul_sum]
-          refine sum_congr rfl fun i _ => ?_
-          rw [mul_sum]
-  rw [h1, h2]
-  unfold condProb
-  refine sum_sq_le_sum_mul_sum_of_sq_le_mul univ (fun G _ => mul_nonneg (hg0 G) (sq_nonneg _))
-    (fun G _ => by split_ifs; exacts [graphProb_nonneg hp hq σ G, le_rfl]) fun G _ => ?_
-  by_cases hE : ∃ i ∈ s, E i G
-  · simp only [hE, ↓reduceIte, hg]
-    ring_nf
-    exact le_rfl
-  · have : X G = 0 := by
-      rw [hX]
-      refine sum_eq_zero fun i hi => ?_
-      simp only [show ¬ E i G from fun h => hE ⟨i, hi, h⟩, ↓reduceIte]
-    simp [this]
-
-/-- Two sorted pairs are equal only for the same two vertices. -/
-theorem dis_sortPair_eq {a b c d : Fin n} (h : sortPair a b = sortPair c d) :
-    (a = c ∧ b = d) ∨ (a = d ∧ b = c) := by
-  unfold sortPair at h
-  split_ifs at h <;> simp only [Prod.mk.injEq] at h <;> tauto
-
-open Classical in
-/-- The probability that the vertex `i` has no neighbour in `S ∪ T`, where `S` is in its
-community and `T` in the other one: `(1 - p)^{|S|} (1 - q)^{|T|}`. -/
-theorem dis_condProb_isolated {p q : ℝ} (σ : Fin n → Bool) (i : Fin n) (S T : Finset (Fin n)) (hiS : i ∉ S)
-    (hS : ∀ u ∈ S, σ u = σ i) (hT : ∀ u ∈ T, σ u ≠ σ i) :
-    condProb p q σ (fun G => ∀ u ∈ S ∪ T, ¬ G.Adj i u) = (1 - p) ^ #S * (1 - q) ^ #T := by
-  classical
-  have hev : (fun G : SimpleGraph (Fin n) => ∀ u ∈ S ∪ T, ¬ G.Adj i u) =
-      fun G => (fun k l : ℕ => k = 0 ∧ l = 0) #{u ∈ S | G.Adj i u} #{u ∈ T | G.Adj i u} := by
-    funext G
-    simp only [card_eq_zero, filter_eq_empty_iff, mem_union, eq_iff_iff]
-    constructor
-    · intro h; exact ⟨fun u hu => h u (Or.inl hu), fun u hu => h u (Or.inr hu)⟩
-    · rintro ⟨h1, h2⟩ u (hu | hu)
-      · exact h1 hu
-      · exact h2 hu
-  rw [hev]
-  refine (condProb_nbrs σ i S T hiS hS hT (fun k l => k = 0 ∧ l = 0)).trans ?_
-  rw [sum_eq_single 0, sum_eq_single 0]
-  · simp [binPMF]
-  · intro l _ hl; simp [hl]
-  · intro h; simp at h
-  · intro k _ hk
-    refine sum_eq_zero fun l _ => ?_
-    simp [hk]
-  · intro h; simp at h
-
-open Classical in
-/-- **Isolated vertices, second moment** (the standard argument; the paper gives none): for a
-set `C` of vertices of one community and a set `D` of the other one, let `X` be the number of
-vertices of `C` with no neighbour in `C ∪ D`, and `μ = E[X] = |C| (1 - p)^{|C| - 1} (1 - q)^{|D|}`.
-Two distinct vertices `i, j ∈ C` are isolated with probability `P(i) P(j | i)`, where the second
-factor omits the pair `ij`: the events depend on disjoint sets of pairs. So
-`E[X²] ≤ μ + μ²/(1 - p)`, and the second moment method gives `μ (1 - p) ≤ (1 - p + μ) P(X > 0)`. -/
-theorem dis_iso_bound {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)
-    (hp1 : p < 1) (σ : Fin n → Bool) {C D : Finset (Fin n)} {b : Bool}
-    (hC : ∀ u ∈ C, σ u = b) (hD : ∀ u ∈ D, σ u ≠ b) :
-    (#C * ((1 - p) ^ (#C - 1) * (1 - q) ^ #D)) * (1 - p) ≤
-      ((1 - p) + #C * ((1 - p) ^ (#C - 1) * (1 - q) ^ #D)) *
-        condProb p q σ (fun G => ∃ i ∈ C, ∀ u ∈ C ∪ D, ¬ G.Adj i u) := by
-  classical
-  set k := #C with hk
-  set P₁ := (1 - p) ^ (k - 1) * (1 - q) ^ #D with hP₁
-  set P₂ := (1 - p) ^ (k - 2) * (1 - q) ^ #D with hP₂
-  set E : Fin n → SimpleGraph (Fin n) → Prop := fun i G => ∀ u ∈ C ∪ D, ¬ G.Adj i u with hE
-  have h1p : 0 < 1 - p := by linarith
-  have hP₁0 : 0 ≤ P₁ := mul_nonneg (pow_nonneg h1p.le _) (pow_nonneg (by linarith [hq.2]) _)
-  have hP₂0 : 0 ≤ P₂ := mul_nonneg (pow_nonneg h1p.le _) (pow_nonneg (by linarith [hq.2]) _)
-  have hDb : ∀ i ∈ C, ∀ u ∈ D, σ u ≠ σ i := fun i hi u hu => by rw [hC i hi]; exact hD u hu
-  have hiD : ∀ i ∈ C, i ∉ D := fun i hi h => hD i h (hC i hi)
-  -- one vertex
-  have hE1 : ∀ i ∈ C, condProb p q σ (E i) = P₁ := by
-    intro i hi
-    have hev : E i = fun G => ∀ u ∈ C.erase i ∪ D, ¬ G.Adj i u := by
-      funext G
-      simp only [hE, mem_union, mem_erase, eq_iff_iff]
-      constructor
-      · rintro h u (⟨-, hu⟩ | hu)
-        · exact h u (Or.inl hu)
-        · exact h u (Or.inr hu)
-      · rintro h u (hu | hu)
-        · by_cases hui : u = i
-          · subst hui; exact G.irrefl
-          · exact h u (Or.inl ⟨hui, hu⟩)
-        · exact h u (Or.inr hu)
-    rw [hev, dis_condProb_isolated σ i _ D (notMem_erase i C)
-      (fun u hu => by rw [hC u (mem_of_mem_erase hu), hC i hi]) (hDb i hi), card_erase_of_mem hi]
-  -- two vertices: independent events on disjoint sets of pairs
-  have hE2 : ∀ i ∈ C, ∀ j ∈ C, i ≠ j → condProb p q σ (fun G => E i G ∧ E j G) = P₁ * P₂ := by
-    intro i hi j hj hij
-    set S' := (C.erase j).erase i with hS'
-    have hiS' : i ∉ S' := notMem_erase i _
-    have hjS' : j ∉ S' := fun h => notMem_erase j C (mem_of_mem_erase h)
-    have hev : (fun G => E i G ∧ E j G) = fun G => E i G ∧ ∀ u ∈ S' ∪ D, ¬ G.Adj j u := by
-      funext G
-      simp only [hE, eq_iff_iff]
-      constructor
-      · rintro ⟨h1, h2⟩
-        refine ⟨h1, fun u hu => h2 u ?_⟩
-        rcases mem_union.1 hu with hu | hu
-        · exact mem_union_left _ (mem_of_mem_erase (mem_of_mem_erase hu))
-        · exact mem_union_right _ hu
-      · rintro ⟨h1, h2⟩
-        refine ⟨h1, fun u hu => ?_⟩
-        by_cases huj : u = j
-        · subst huj; exact G.irrefl
-        by_cases hui : u = i
-        · subst hui; exact fun h => h1 j (mem_union_left _ hj) h.symm
-        rcases mem_union.1 hu with hu | hu
-        · exact h2 u (mem_union_left _ (mem_erase.2 ⟨hui, mem_erase.2 ⟨huj, hu⟩⟩))
-        · exact h2 u (mem_union_right _ hu)
-    have hdisj : Disjoint (dis_pairsBetween {i} (C ∪ D)) (dis_pairsBetween {j} (S' ∪ D)) := by
-      rw [disjoint_left]
-      intro x hx hx'
-      simp only [dis_mem_pairsBetween, mem_singleton] at hx hx'
-      have hiN : i ∉ S' ∪ D := fun h => (mem_union.1 h).elim hiS' (hiD i hi)
-      rcases hx.2 with ⟨h1, -⟩ | ⟨-, h1⟩ <;> rcases hx'.2 with ⟨h2, h3⟩ | ⟨h2, h3⟩
-      · exact hij (h1.symm.trans h2)
-      · exact hiN (h1 ▸ h2)
-      · exact hiN (h1 ▸ h3)
-      · exact hij (h1.symm.trans h3)
-    rw [hev, dis_condProb_and_of_disjoint p q σ (dis_pairsBetween_subset _ _)
-      (dis_pairsBetween_subset _ _) hdisj (E i) (fun G => ∀ u ∈ S' ∪ D, ¬ G.Adj j u)
-      (fun G G' h => by
-        simp only [hE]
-        exact forall₂_congr fun u hu =>
-          not_congr (dis_adj_iff_of_agree h (mem_singleton_self i) hu))
-      (fun G G' h => forall₂_congr fun u hu =>
-          not_congr (dis_adj_iff_of_agree h (mem_singleton_self j) hu)),
-      hE1 i hi, dis_condProb_isolated σ j S' D hjS'
-        (fun u hu => by
-          rw [hC u (mem_of_mem_erase (mem_of_mem_erase hu)), hC j hj]) (hDb j hj)]
-    have hcard : #S' = k - 2 := by
-      rw [hS', card_erase_of_mem (mem_erase.2 ⟨hij, hi⟩), card_erase_of_mem hj]
-      omega
-    rw [hcard]
-  have hsum1 : ∑ i ∈ C, condProb p q σ (E i) = k * P₁ := by
-    rw [sum_congr rfl hE1, sum_const, nsmul_eq_mul]
-  have hsum2 : ∑ i ∈ C, ∑ j ∈ C, condProb p q σ (fun G => E i G ∧ E j G) =
-      k * (P₁ + ((k - 1 : ℕ) : ℝ) * (P₁ * P₂)) := by
-    have : ∀ i ∈ C, ∑ j ∈ C, condProb p q σ (fun G => E i G ∧ E j G) =
-        P₁ + ((k - 1 : ℕ) : ℝ) * (P₁ * P₂) := by
-      intro i hi
-      rw [← add_sum_erase C _ hi]
-      simp only [and_self]
-      rw [hE1 i hi, sum_congr rfl fun j hj => hE2 i hi j (mem_of_mem_erase hj)
-        (ne_of_mem_erase hj).symm, sum_const, nsmul_eq_mul, card_erase_of_mem hi]
-    rw [sum_congr rfl this, sum_const, nsmul_eq_mul]
-  -- `(1 - p) k (k - 1) P₁ P₂ ≤ (k P₁)²`
-  have hkey : (1 - p) * (k * (((k - 1 : ℕ) : ℝ) * (P₁ * P₂))) ≤ (k * P₁) ^ 2 := by
-    rcases Nat.lt_or_ge k 2 with hk2 | hk2
-    · have : (k : ℝ) * ((k - 1 : ℕ) : ℝ) = 0 := by
-        interval_cases k <;> simp
-      calc (1 - p) * (k * (((k - 1 : ℕ) : ℝ) * (P₁ * P₂)))
-          = (1 - p) * ((k : ℝ) * ((k - 1 : ℕ) : ℝ)) * (P₁ * P₂) := by ring
-        _ = 0 := by rw [this]; ring
-        _ ≤ _ := sq_nonneg _
-    · have hP : P₁ = (1 - p) * P₂ := by
-        rw [hP₁, hP₂, show k - 1 = (k - 2) + 1 by omega, pow_succ]
-        ring
-      have hk1 : ((k - 1 : ℕ) : ℝ) ≤ k := by
-        exact_mod_cast Nat.sub_le k 1
-      have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-      calc (1 - p) * (k * (((k - 1 : ℕ) : ℝ) * (P₁ * P₂)))
-          = k * ((k - 1 : ℕ) : ℝ) * (P₁ * ((1 - p) * P₂)) := by ring
-        _ = k * ((k - 1 : ℕ) : ℝ) * P₁ ^ 2 := by rw [← hP]; ring
-        _ ≤ k * k * P₁ ^ 2 :=
-          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hk1 hk0) (sq_nonneg _)
-        _ = (k * P₁) ^ 2 := by ring
-  have hsm := dis_second_moment hp hq σ C E
-  rw [hsum1, hsum2] at hsm
-  set P := condProb p q σ (fun G => ∃ i ∈ C, E i G) with hPdef
-  have hP0 : 0 ≤ P := condProb_nonneg hp hq σ _
-  set μ := k * P₁ with hμ
-  have hμ0 : 0 ≤ μ := mul_nonneg (Nat.cast_nonneg _) hP₁0
-  -- `μ² (1 - p) ≤ ((1 - p) μ + μ²) P`
-  have h3 : μ ^ 2 * (1 - p) ≤ ((1 - p) * μ + μ ^ 2) * P := by
-    have h4 : μ ^ 2 * (1 - p) ≤ (1 - p) * (k * (P₁ + ((k - 1 : ℕ) : ℝ) * (P₁ * P₂))) * P := by
-      calc μ ^ 2 * (1 - p) ≤ (k * (P₁ + ((k - 1 : ℕ) : ℝ) * (P₁ * P₂)) * P) * (1 - p) :=
-            mul_le_mul_of_nonneg_right hsm h1p.le
-        _ = _ := by ring
-    have h5 : (1 - p) * (k * (P₁ + ((k - 1 : ℕ) : ℝ) * (P₁ * P₂))) ≤ (1 - p) * μ + μ ^ 2 := by
-      have : (1 - p) * (k * (P₁ + ((k - 1 : ℕ) : ℝ) * (P₁ * P₂))) =
-          (1 - p) * μ + (1 - p) * (k * (((k - 1 : ℕ) : ℝ) * (P₁ * P₂))) := by
-        rw [hμ]; ring
-      rw [this]
-      linarith [hkey]
-    exact h4.trans (mul_le_mul_of_nonneg_right h5 hP0)
-  rcases hμ0.eq_or_lt with h0 | h0
-  · rw [← h0]; simp only [zero_mul, add_zero]; exact mul_nonneg h1p.le hP0
-  · have : μ * (μ * (1 - p)) ≤ μ * (((1 - p) + μ) * P) := by nlinarith
-    exact le_of_mul_le_mul_left this h0
-
-end Isolated
-
 /-! ### Isolated vertices in both communities -/
 
 section Failure
@@ -823,15 +358,17 @@ theorem dis_isolated_both_ge {m : ℕ} {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ)
       condProb p q (stdLabelling m) (fun G => (∃ i ∈ commA m, ∀ u, ¬ G.Adj i u) ∧
         (∃ j ∈ commB m, ∀ u, ¬ G.Adj j u)) := by
   classical
-  have hA := dis_iso_bound hp hq hp1 (stdLabelling m) (C := commA m) (D := commB m) (b := true)
-    (fun u hu => dis_mem_commA.1 hu) (fun u hu => by rw [dis_mem_commB.1 hu]; simp)
-  have hB := dis_iso_bound hp hq hp1 (stdLabelling m) (C := commB m) (D := commA m) (b := false)
-    (fun u hu => dis_mem_commB.1 hu) (fun u hu => by rw [dis_mem_commA.1 hu]; simp)
-  rw [dis_card_commA, dis_card_commB] at hA hB
+  have hA := condProb_exists_isolated_ge hp hq hp1 (stdLabelling m) (C := commA m)
+    (D := commB m) (b := true) (fun u hu => mem_commA.1 hu)
+    (fun u hu => by rw [mem_commB.1 hu]; simp)
+  have hB := condProb_exists_isolated_ge hp hq hp1 (stdLabelling m) (C := commB m)
+    (D := commA m) (b := false) (fun u hu => mem_commB.1 hu)
+    (fun u hu => by rw [mem_commA.1 hu]; simp)
+  rw [card_commA, card_commB] at hA hB
   have huniv : ∀ u : Fin (2 * m), u ∈ commA m ∪ commB m := fun u => by
-    rw [dis_commA_union_commB]; exact mem_univ u
+    rw [commA_union_commB]; exact mem_univ u
   have huniv' : ∀ u : Fin (2 * m), u ∈ commB m ∪ commA m := fun u => by
-    rw [union_comm, dis_commA_union_commB]; exact mem_univ u
+    rw [union_comm, commA_union_commB]; exact mem_univ u
   have hA' := dis_one_sub_le_of_bound hμ hp.1 (condProb_nonneg hp hq (stdLabelling m) _)
     (condProb_le_one hp hq (stdLabelling m) _) hA
   have hB' := dis_one_sub_le_of_bound hμ hp.1 (condProb_nonneg hp hq (stdLabelling m) _)
@@ -886,26 +423,6 @@ end Failure
 
 section Asymptotics
 
-/-- `exp(-k x - 2 k x²) ≤ (1 - x)^k` for `x ≤ 1/2`, from `log(1 - x) ≥ -x/(1 - x)`. -/
-theorem dis_exp_le_one_sub_pow {x : ℝ} (hx : x ≤ 1 / 2) (k : ℕ) :
-    exp (-(k * x) - 2 * k * x ^ 2) ≤ (1 - x) ^ k := by
-  have h1x : 0 < 1 - x := by linarith
-  have hne : (1 : ℝ) - x ≠ 0 := h1x.ne'
-  have hlog : -x - 2 * x ^ 2 ≤ log (1 - x) := by
-    have h1 := Real.one_sub_inv_le_log_of_pos h1x
-    have h2 : 1 - (1 - x)⁻¹ - (-x - 2 * x ^ 2) = x ^ 2 * (1 - 2 * x) / (1 - x) := by
-      field_simp
-      ring
-    have h3 : 0 ≤ x ^ 2 * (1 - 2 * x) / (1 - x) :=
-      div_nonneg (mul_nonneg (sq_nonneg _) (by linarith)) h1x.le
-    linarith
-  have h : exp (-x - 2 * x ^ 2) ≤ 1 - x :=
-    calc exp (-x - 2 * x ^ 2) ≤ exp (log (1 - x)) := exp_le_exp.2 hlog
-      _ = 1 - x := exp_log h1x
-  calc exp (-(k * x) - 2 * k * x ^ 2) = exp (-x - 2 * x ^ 2) ^ k := by
-        rw [← Real.exp_natCast_mul]; ring_nf
-    _ ≤ (1 - x) ^ k := pow_le_pow_left₀ (exp_pos _).le h k
-
 /-- The lower bound `μ ≥ m exp(-m p - 2 m p²) exp(-m q - 2 m q²)` for `p, q ≤ 1/2`. -/
 theorem dis_mu_ge (m : ℕ) {p q : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 2) (hq : q ≤ 1 / 2) :
     (m : ℝ) * (exp (-(m * p) - 2 * m * p ^ 2) * exp (-(m * q) - 2 * m * q ^ 2)) ≤
@@ -913,45 +430,9 @@ theorem dis_mu_ge (m : ℕ) {p q : ℝ} (hp0 : 0 ≤ p) (hp : p ≤ 1 / 2) (hq :
   refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg m)
   have h1 : (1 - p) ^ m ≤ (1 - p) ^ (m - 1) :=
     pow_le_pow_of_le_one (by linarith) (by linarith) (Nat.sub_le m 1)
-  have h2 := dis_exp_le_one_sub_pow hp m
-  have h3 := dis_exp_le_one_sub_pow hq m
+  have h2 := exp_le_one_sub_pow hp m
+  have h3 := exp_le_one_sub_pow hq m
   exact mul_le_mul (h2.trans h1) h3 (exp_pos _).le (pow_nonneg (by linarith) _)
-
-/-- `m ↦ 2 m` tends to infinity. -/
-theorem dis_tendsto_two_mul : Tendsto (fun m : ℕ => 2 * m) atTop atTop :=
-  tendsto_atTop_mono (fun m => Nat.le_mul_of_pos_left m two_pos) tendsto_id
-
-/-- For `n = 2m` large, `edgeProb c n = c log(2m) / (2m)`. -/
-theorem dis_edgeProb_two_mul_eq (c : ℝ) :
-    ∀ᶠ m : ℕ in atTop, edgeProb c (2 * m) = c * log (2 * m) / (2 * m) := by
-  filter_upwards [dis_tendsto_two_mul.eventually (edgeProb_eventually_eq c)] with m hm
-  rw [hm]
-  push_cast
-  ring
-
-/-- `edgeProb c (2m) → 0`. -/
-theorem dis_tendsto_edgeProb (c : ℝ) : Tendsto (fun m : ℕ => edgeProb c (2 * m)) atTop (𝓝 0) := by
-  have h0 : Tendsto (fun n : ℕ => c * (Real.log n / n)) atTop (𝓝 0) := by
-    have h := (Real.tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero).comp
-      tendsto_natCast_atTop_atTop
-    simpa using h.const_mul c
-  refine (h0.comp dis_tendsto_two_mul).congr' ?_
-  filter_upwards [dis_tendsto_two_mul.eventually (edgeProb_eventually_eq c)] with m hm
-  simp only [Function.comp_apply]
-  rw [hm, mul_div_assoc]
-
-/-- `log(2m) → ∞`. -/
-theorem dis_tendsto_log_two_mul : Tendsto (fun m : ℕ => log (2 * m : ℝ)) atTop atTop :=
-  tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop.const_mul_atTop two_pos)
-
-/-- `log(2m)/m → 0`. -/
-theorem dis_tendsto_log_two_mul_div : Tendsto (fun m : ℕ => log (2 * m : ℝ) / m) atTop (𝓝 0) := by
-  have h := (Real.tendsto_pow_log_div_mul_add_atTop (1 / 2) 0 1 (by norm_num)).comp
-    (tendsto_natCast_atTop_atTop.const_mul_atTop (two_pos : (0 : ℝ) < 2))
-  refine h.congr fun m => ?_
-  simp only [Function.comp_apply, pow_one, add_zero]
-  congr 1
-  ring
 
 /-- In the regime `p = α log n / n`, `q = β log n / n` with `α + β < 2`, the expected number of
 isolated vertices of a community, `μ = m (1 - p)^{m - 1} (1 - q)^m`, is at least
@@ -965,13 +446,13 @@ theorem dis_tendsto_mu_log {α β : ℝ} (hα : 0 ≤ α) (h : α + β < 2) :
   have hf : Tendsto (fun m : ℕ => 1 / 2 * exp (log (2 * m : ℝ) *
       (c₀ - K * (log (2 * m : ℝ) / m)))) atTop atTop := by
     have h1 : Tendsto (fun m : ℕ => c₀ - K * (log (2 * m : ℝ) / m)) atTop (𝓝 c₀) := by
-      simpa using tendsto_const_nhds.sub (dis_tendsto_log_two_mul_div.const_mul K)
-    exact (tendsto_exp_atTop.comp (dis_tendsto_log_two_mul.atTop_mul_pos hc₀ h1)).const_mul_atTop
+      simpa using tendsto_const_nhds.sub (tendsto_log_two_mul_div.const_mul K)
+    exact (tendsto_exp_atTop.comp (tendsto_log_two_mul_atTop.atTop_mul_pos hc₀ h1)).const_mul_atTop
       (by norm_num)
   refine tendsto_atTop_mono' _ ?_ hf
-  filter_upwards [dis_edgeProb_two_mul_eq α, dis_edgeProb_two_mul_eq β,
-    (dis_tendsto_edgeProb α).eventually (eventually_le_nhds (show (0 : ℝ) < 1 / 2 by norm_num)),
-    (dis_tendsto_edgeProb β).eventually (eventually_le_nhds (show (0 : ℝ) < 1 / 2 by norm_num)),
+  filter_upwards [edgeProb_two_mul_eventually_eq α, edgeProb_two_mul_eventually_eq β,
+    (tendsto_edgeProb_two_mul α).eventually (eventually_le_nhds (show (0 : ℝ) < 1 / 2 by norm_num)),
+    (tendsto_edgeProb_two_mul β).eventually (eventually_le_nhds (show (0 : ℝ) < 1 / 2 by norm_num)),
     eventually_ge_atTop 1] with m hpα hpβ hpα2 hpβ2 hm
   have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
   refine le_trans ?_ (dis_mu_ge m (edgeProb_mem_Icc hα _).1 hpα2 hpβ2)
@@ -1019,58 +500,6 @@ theorem dis_tendsto_mu_sparse {a b : ℝ} (ha : 0 ≤ a) :
   exact mul_le_mul_of_nonneg_left (mul_le_mul (exp_le_exp.2 (key a)) (exp_le_exp.2 (key b))
     (exp_pos _).le (exp_pos _).le) (Nat.cast_nonneg _)
 
-/-- `min 1 (c/(2m)) → 0`. -/
-theorem dis_tendsto_min_div (c : ℝ) : Tendsto (fun m : ℕ => min 1 (c / (2 * m))) atTop (𝓝 0) := by
-  have h : Tendsto (fun m : ℕ => c / (2 * m)) atTop (𝓝 0) := by
-    have := tendsto_const_div_atTop_nhds_zero_nat (c / 2)
-    refine this.congr fun m => ?_
-    ring
-  simpa using (tendsto_const_nhds (x := (1 : ℝ))).min h
-
-/-- At `α = 2`, `β = 0`: `p = log(2m)/m ≤ 1/2` and the expected number of isolated vertices of a
-community, `μ = m (1 - p)^{m - 1} ≥ (1/2) e^{-2 log²(2m)/m}`, is at least `1/6`, for `m` large. -/
-theorem dis_mu_at_two : ∀ᶠ m : ℕ in atTop,
-    edgeProb 2 (2 * m) ≤ 1 / 2 ∧ 1 / 6 ≤ (m : ℝ) * (1 - edgeProb 2 (2 * m)) ^ (m - 1) := by
-  have hL2 : Tendsto (fun m : ℕ => log (2 * m : ℝ) ^ 2 / m) atTop (𝓝 0) := by
-    have h := (Real.tendsto_pow_log_div_mul_add_atTop (1 / 2) 0 2 (by norm_num)).comp
-      (tendsto_natCast_atTop_atTop.const_mul_atTop (two_pos : (0 : ℝ) < 2))
-    refine h.congr fun m => ?_
-    simp only [Function.comp_apply, add_zero]
-    congr 1
-    ring
-  filter_upwards [dis_edgeProb_two_mul_eq 2,
-    (dis_tendsto_edgeProb 2).eventually (eventually_le_nhds (show (0 : ℝ) < 1 / 2 by norm_num)),
-    hL2.eventually (eventually_le_nhds (show (0 : ℝ) < 1 / 2 by norm_num)),
-    eventually_ge_atTop 1] with m hp hp2 hL hm
-  refine ⟨hp2, ?_⟩
-  have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
-  have h1 : (1 - edgeProb 2 (2 * m)) ^ m ≤ (1 - edgeProb 2 (2 * m)) ^ (m - 1) :=
-    pow_le_pow_of_le_one (by linarith) (by linarith [(edgeProb_mem_Icc (c := 2) (by norm_num)
-      (2 * m)).1]) (Nat.sub_le m 1)
-  have h2 := dis_exp_le_one_sub_pow hp2 m
-  rw [hp] at h1 h2
-  set L := log (2 * m : ℝ) with hLdef
-  have hexpL : exp L = 2 * m := exp_log (by positivity)
-  have he : -(m * (2 * L / (2 * m))) - 2 * m * (2 * L / (2 * m)) ^ 2 =
-      -L + -(2 * (L ^ 2 / m)) := by
-    field_simp
-    ring
-  rw [he, exp_add] at h2
-  have he1 : exp (-1 : ℝ) ≥ 1 / 3 := by
-    rw [exp_neg, ge_iff_le, one_div, inv_le_inv₀ (by norm_num) (exp_pos 1)]
-    have := Real.exp_one_lt_d9
-    linarith
-  have he2 : exp (-1 : ℝ) ≤ exp (-(2 * (L ^ 2 / m))) := exp_le_exp.2 (by linarith)
-  have hexpL' : exp (-L) = 1 / (2 * m) := by rw [exp_neg, hexpL, one_div]
-  rw [hexpL'] at h2
-  rw [hp]
-  calc (1 : ℝ) / 6 ≤ m * (1 / (2 * m) * exp (-(2 * (L ^ 2 / m)))) := by
-        rw [show (m : ℝ) * (1 / (2 * m) * exp (-(2 * (L ^ 2 / m)))) =
-          exp (-(2 * (L ^ 2 / m))) / 2 by field_simp]
-        linarith
-    _ ≤ m * (1 - 2 * L / (2 * m)) ^ (m - 1) :=
-        mul_le_mul_of_nonneg_left (h2.trans h1) hm0.le
-
 end Asymptotics
 
 /-! ### Induced subgraphs and the Erdős–Rényi graph -/
@@ -1106,7 +535,7 @@ theorem dis_condProb_comap_eq_erProb {k : ℕ} {p q r : ℝ} (σ : Fin n → Boo
     · simp
     · rw [G.adj_comm, G'.adj_comm]
       exact h (f v, f u) (mem_image.2 ⟨(v, u), mem_pairs.2 huv, rfl⟩)
-  rw [dis_condProb_eq_sum_powerset p q σ hP _ (fun G G' h => by rw [hcomap G G' h])]
+  rw [condProb_eq_sum_powerset p q σ hP _ (fun G G' h => by rw [hcomap G G' h])]
   unfold External.ErdosRenyi1959.erProb
   rw [sum_graphs, powerset_image, sum_image (fun a _ b _ h => image_injective hFinj h)]
   refine sum_congr rfl fun b hb => ?_
@@ -1163,14 +592,14 @@ theorem dis_embB_strictMono (m : ℕ) : StrictMono (dis_embB m) :=
   fun a b h => by simp only [dis_embB, Fin.mk_lt_mk]; exact Nat.add_lt_add_left h m
 
 theorem dis_mem_commA_iff (m : ℕ) (v : Fin (2 * m)) : v ∈ commA m ↔ ∃ u, dis_embA m u = v := by
-  rw [dis_mem_commA]
+  rw [mem_commA]
   simp only [stdLabelling, decide_eq_true_eq, dis_embA]
   constructor
   · intro h; exact ⟨⟨v.val, h⟩, rfl⟩
   · rintro ⟨u, rfl⟩; exact u.2
 
 theorem dis_mem_commB_iff (m : ℕ) (v : Fin (2 * m)) : v ∈ commB m ↔ ∃ u, dis_embB m u = v := by
-  rw [dis_mem_commB]
+  rw [mem_commB]
   simp only [stdLabelling, decide_eq_false_iff_not, not_lt, dis_embB]
   constructor
   · intro h; exact ⟨⟨v.val - m, by omega⟩, Fin.ext (by simp; omega)⟩
@@ -1252,7 +681,7 @@ theorem dis_condProb_noCut (p q : ℝ) (σ : Fin n → Bool) (T : Finset (Fin n)
   have hinj : Set.InjOn g (T ×ˢ Tᶜ : Finset (Fin n × Fin n)) := by
     intro y hy y' hy' h
     rw [mem_coe, mem_product, mem_compl] at hy hy'
-    rcases dis_sortPair_eq h with ⟨h1, h2⟩ | ⟨h1, -⟩
+    rcases sortPair_eq_sortPair h with ⟨h1, h2⟩ | ⟨h1, -⟩
     · exact Prod.ext h1 h2
     · exact absurd (h1 ▸ hy.1) hy'.2
   have hne : ∀ y ∈ T ×ˢ Tᶜ, y.1 ≠ y.2 := fun y hy h => by
@@ -1275,7 +704,7 @@ theorem dis_condProb_noCut (p q : ℝ) (σ : Fin n → Bool) (T : Finset (Fin n)
     · intro h u hu v hv
       have := h (sortPair u v) (mem_image.2 ⟨(u, v), mem_product.2 ⟨hu, hv⟩, rfl⟩)
       rwa [adj_sortPair] at this
-  rw [hev, dis_condProb_noEdges p q σ hsub, prod_image hinj]
+  rw [hev, condProb_noEdges p q σ hsub, prod_image hinj]
   refine prod_congr rfl fun y _ => ?_
   have hs := sortPair_symm (g := fun a b => pairWeight p q σ (a, b))
     (fun a b => by simp only [pairWeight, eq_comm]) y.1 y.2
@@ -1307,8 +736,8 @@ open Classical in
 theorem dis_card_label (m : ℕ) (c : Bool) :
     #(univ.filter fun v : Fin (2 * m) => stdLabelling m v = c) = m := by
   cases c
-  · exact dis_card_commB m
-  · exact dis_card_commA m
+  · exact card_commB m
+  · exact card_commA m
 
 open Classical in
 /-- The expected number of edges between `T` and its complement, `∑_{u ∈ T, v ∉ T} w(u, v)`,
@@ -1532,7 +961,7 @@ theorem dis_tendsto_connected {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 < β) (h :
   have hBlim : Tendsto B atTop (𝓝 0) := by
     have hr : Tendsto (fun m : ℕ => exp (-(κ * log (2 * m : ℝ)))) atTop (𝓝 0) :=
       tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp
-        (dis_tendsto_log_two_mul.const_mul_atTop hκ0))
+        (tendsto_log_two_mul_atTop.const_mul_atTop hκ0))
     have h1 : Tendsto (fun m : ℕ => exp (-(κ * log (2 * m : ℝ))) /
         (1 - exp (-(κ * log (2 * m : ℝ))))) atTop (𝓝 0) := by
       have h := hr.div (tendsto_const_nhds.sub hr) (by norm_num : (1 : ℝ) - 0 ≠ 0)
@@ -1544,7 +973,7 @@ theorem dis_tendsto_connected {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 < β) (h :
         tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop)
       refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hexp
         (Eventually.of_forall fun m => by positivity) ?_
-      have hL := dis_tendsto_log_two_mul.eventually_ge_atTop ((log 4 + 1) * 4 / (β * δ))
+      have hL := tendsto_log_two_mul_atTop.eventually_ge_atTop ((log 4 + 1) * 4 / (β * δ))
       filter_upwards [hL] with m hm
       have hβδ : 0 < β * δ := mul_pos hβ hδ0
       have h4 : (4 : ℝ) ^ m = exp (m * log 4) := by
@@ -1560,8 +989,8 @@ theorem dis_tendsto_connected {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 < β) (h :
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hBlim
     (Eventually.of_forall fun m => condProb_nonneg (edgeProb_mem_Icc hα _)
       (edgeProb_mem_Icc hβ.le _) _ _) ?_
-  filter_upwards [dis_edgeProb_two_mul_eq α, dis_edgeProb_two_mul_eq β, eventually_ge_atTop 1]
-    with m hpα hpβ hm
+  filter_upwards [edgeProb_two_mul_eventually_eq α, edgeProb_two_mul_eventually_eq β,
+    eventually_ge_atTop 1] with m hpα hpβ hm
   have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
   have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast hm
   set L := log (2 * m : ℝ) with hLdef
@@ -1677,7 +1106,7 @@ theorem beta_zero_connected {α : ℝ} (hα : 2 < α) :
       fun H => H.Connected) atTop (𝓝 1) := by
     refine External.ErdosRenyi1959.tendsto_erProb_connected (c := α / 2) (by linarith)
       (fun N => (hp N).2) ?_
-    filter_upwards [dis_edgeProb_two_mul_eq α, eventually_ge_atTop 1] with N hN hN1
+    filter_upwards [edgeProb_two_mul_eventually_eq α, eventually_ge_atTop 1] with N hN hN1
     rw [hN]
     have hN0 : (0 : ℝ) < N := by exact_mod_cast hN1
     have hlog : log N ≤ log (2 * N) := log_le_log hN0 (by linarith)
@@ -1704,7 +1133,7 @@ theorem beta_zero_failure {α : ℝ} (hα : 0 ≤ α) (hα2 : α < 2) :
         (MLFails (edgeProb α (2 * m)) (edgeProb 0 (2 * m)))) atTop (𝓝 1) :=
   dis_tendsto_mlFails (p := fun m => edgeProb α (2 * m)) (q := fun m => edgeProb 0 (2 * m))
     (fun _ => edgeProb_mem_Icc hα _) (fun _ => edgeProb_mem_Icc le_rfl _)
-    (dis_tendsto_edgeProb α) (dis_tendsto_mu_log hα (by linarith))
+    (tendsto_edgeProb_two_mul α) (dis_tendsto_mu_log hα (by linarith))
 
 /-- For `α = 0` and `0 ≤ β < 2`, maximum likelihood fails with high probability
 (`rt:zero-prohibits`, Section III). -/
@@ -1713,7 +1142,7 @@ theorem alpha_zero_failure {β : ℝ} (hβ : 0 ≤ β) (hβ2 : β < 2) :
         (MLFails (edgeProb 0 (2 * m)) (edgeProb β (2 * m)))) atTop (𝓝 1) :=
   dis_tendsto_mlFails (p := fun m => edgeProb 0 (2 * m)) (q := fun m => edgeProb β (2 * m))
     (fun _ => edgeProb_mem_Icc le_rfl _) (fun _ => edgeProb_mem_Icc hβ _)
-    (dis_tendsto_edgeProb 0) (dis_tendsto_mu_log le_rfl (by linarith))
+    (tendsto_edgeProb_two_mul 0) (dis_tendsto_mu_log le_rfl (by linarith))
 
 /-- For `α = 0` and `β > 2`, the bipartite graph is connected and maximum likelihood recovers the
 communities with high probability (`rt:alpha0-bipartite`, Section III, with `β > 2` for the
@@ -1728,7 +1157,7 @@ theorem alpha_zero_recovery {β : ℝ} (hβ : 2 < β) :
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
     (dis_tendsto_connected (α := 0) le_rfl (by linarith) (by linarith))
     (Eventually.of_forall fun m => condProb_nonneg (hp m) (hq m) _ _) ?_
-  filter_upwards [dis_edgeProb_two_mul_eq β, eventually_ge_atTop 1] with m hqm hm
+  filter_upwards [edgeProb_two_mul_eventually_eq β, eventually_ge_atTop 1] with m hqm hm
   have hp0 : edgeProb 0 (2 * m) = 0 := by simp [edgeProb]
   have hq0 : 0 < edgeProb β (2 * m) := by
     rw [hqm]
@@ -1768,7 +1197,7 @@ theorem beta_zero_at_two :
         (MLFails (edgeProb 2 (2 * m)) (edgeProb 0 (2 * m))) := by
   classical
   refine ⟨1 / 18 * (1 / 18), by norm_num, ?_⟩
-  filter_upwards [dis_mu_at_two, eventually_ge_atTop 2] with m ⟨hp2, hμ⟩ hm
+  filter_upwards [isolated_mean_at_two, eventually_ge_atTop 2] with m ⟨hp2, hμ⟩ hm
   rw [dis_sbmProb_mlFails]
   set p := edgeProb 2 (2 * m) with hpdef
   have hq0 : edgeProb 0 (2 * m) = 0 := by simp [edgeProb]
@@ -1795,34 +1224,34 @@ theorem beta_zero_at_two :
     push Not at hlt
     nlinarith [mul_pos (show 0 < 1 + μ by linarith) (show 0 < 1 / 18 - P by linarith)]
   have hA : 1 / 18 ≤ condProb p 0 σ EA := by
-    have h := dis_iso_bound hp hq (by linarith) σ (C := commA m) (D := ∅) (b := true)
-      (fun u hu => dis_mem_commA.1 hu) (fun u hu => absurd hu (notMem_empty u))
-    rw [dis_card_commA, card_empty] at h
+    have h := condProb_exists_isolated_ge hp hq (by linarith) σ (C := commA m) (D := ∅) (b := true)
+      (fun u hu => mem_commA.1 hu) (fun u hu => absurd hu (notMem_empty u))
+    rw [card_commA, card_empty] at h
     exact hbound _ (condProb_nonneg hp hq σ _) (condProb_le_one hp hq σ _) h
   have hB : 1 / 18 ≤ condProb p 0 σ EB := by
-    have h := dis_iso_bound hp hq (by linarith) σ (C := commB m) (D := ∅) (b := false)
-      (fun u hu => dis_mem_commB.1 hu) (fun u hu => absurd hu (notMem_empty u))
-    rw [dis_card_commB, card_empty] at h
+    have h := condProb_exists_isolated_ge hp hq (by linarith) σ (C := commB m) (D := ∅) (b := false)
+      (fun u hu => mem_commB.1 hu) (fun u hu => absurd hu (notMem_empty u))
+    rw [card_commB, card_empty] at h
     exact hbound _ (condProb_nonneg hp hq σ _) (condProb_le_one hp hq σ _) h
-  have hdisj : Disjoint (dis_pairsBetween (commA m) (commA m ∪ ∅))
-      (dis_pairsBetween (commB m) (commB m ∪ ∅)) := by
+  have hdisj : Disjoint (pairsBetween (commA m) (commA m ∪ ∅))
+      (pairsBetween (commB m) (commB m ∪ ∅)) := by
     rw [disjoint_left]
     intro x hx hx'
-    simp only [dis_mem_pairsBetween, union_empty] at hx hx'
-    have hAB := disjoint_left.1 (dis_disjoint_commA_commB m)
+    simp only [mem_pairsBetween, union_empty] at hx hx'
+    have hAB := disjoint_left.1 (disjoint_commA_commB m)
     rcases hx.2 with ⟨h1, -⟩ | ⟨h1, -⟩ <;> rcases hx'.2 with ⟨h2, -⟩ | ⟨h2, -⟩ <;>
       exact hAB h1 h2
   have hind : condProb p 0 σ (fun G => EA G ∧ EB G) = condProb p 0 σ EA * condProb p 0 σ EB :=
-    dis_condProb_and_of_disjoint p 0 σ (dis_pairsBetween_subset _ _)
-      (dis_pairsBetween_subset _ _) hdisj EA EB
+    condProb_and_of_disjoint p 0 σ (pairsBetween_subset _ _)
+      (pairsBetween_subset _ _) hdisj EA EB
       (fun G G' h => by
         simp only [hEA]
         exact exists_congr fun i => and_congr_right fun hi => forall₂_congr fun u hu =>
-          not_congr (dis_adj_iff_of_agree h hi hu))
+          not_congr (adj_iff_of_agree h hi hu))
       (fun G G' h => by
         simp only [hEB]
         exact exists_congr fun i => and_congr_right fun hi => forall₂_congr fun u hu =>
-          not_congr (dis_adj_iff_of_agree h hi hu))
+          not_congr (adj_iff_of_agree h hi hu))
   -- with `q = 0` there is no edge across, so these vertices are isolated, and maximum
   -- likelihood fails
   have hmono : condProb p 0 σ (fun G => EA G ∧ EB G) ≤ condProb p 0 σ (MLFails p 0 σ) := by
@@ -1837,10 +1266,10 @@ theorem beta_zero_at_two :
       · exact hw rfl
     refine dis_mlFails_of_isolated hm p 0 G hi hj (hiso i _ (fun v hv => ?_) hiG)
       (hiso j _ (fun v hv => ?_) hjG)
-    · have h1 : σ i = true := dis_mem_commA.1 hi
-      rw [h1] at hv; exact dis_mem_commA.2 hv
-    · have h1 : σ j = false := dis_mem_commB.1 hj
-      rw [h1] at hv; exact dis_mem_commB.2 hv
+    · have h1 : σ i = true := mem_commA.1 hi
+      rw [h1] at hv; exact mem_commA.2 hv
+    · have h1 : σ j = false := mem_commB.1 hj
+      rw [h1] at hv; exact mem_commB.2 hv
   rw [hind] at hmono
   have := mul_le_mul hA hB (by norm_num) (le_trans (by norm_num) hA)
   linarith
@@ -1887,7 +1316,7 @@ theorem dis_connectivity_threshold_of_pos {α β : ℝ} (hα : 0 ≤ α) (hβ : 
   · simp_rw [dis_sbmProb_isolated]
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le
       (dis_tendsto_isolated_both (p := fun m => edgeProb α (2 * m))
-        (q := fun m => edgeProb β (2 * m)) hp hq (dis_tendsto_edgeProb α)
+        (q := fun m => edgeProb β (2 * m)) hp hq (tendsto_edgeProb_two_mul α)
         (dis_tendsto_mu_log hα (by linarith)))
       tendsto_const_nhds
       (fun m => condProb_mono (hp m) (hq m) _ fun G ⟨⟨i, _, hi⟩, _⟩ => ⟨i, hi⟩)
@@ -2005,8 +1434,8 @@ theorem p_eq_q_impossible (m : ℕ) {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
     _ = 2 := by rw [← mul_sum, sum_graphProb, mul_one]
 
 /-- "In this regime, exact recovery is not possible, since the graph is, with high probability, not
-connected" (`rt:sparse-impossible`, Section I): for `p = a/n` and `q = b/n`, maximum likelihood fails
-with high probability, so that every estimator fails with probability at least `1/2 - o(1)`
+connected" (`rt:sparse-impossible`, Section I): for `p = a/n` and `q = b/n`, maximum likelihood
+fails with high probability, so that every estimator fails with probability at least `1/2 - o(1)`
 (`sbmProb_not_samePartition_ge`). -/
 theorem sparse_impossible {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
     Tendsto (fun m : ℕ => sbmProb (2 * m) (min 1 (a / (2 * m))) (min 1 (b / (2 * m)))
@@ -2014,7 +1443,7 @@ theorem sparse_impossible {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
   have hI : ∀ c : ℝ, 0 ≤ c → ∀ m : ℕ, min 1 (c / (2 * m)) ∈ Set.Icc (0 : ℝ) 1 :=
     fun c hc m => ⟨le_min zero_le_one (by positivity), min_le_left _ _⟩
   exact dis_tendsto_mlFails (p := fun m : ℕ => min 1 (a / (2 * m)))
-    (q := fun m : ℕ => min 1 (b / (2 * m))) (hI a ha) (hI b hb) (dis_tendsto_min_div a)
+    (q := fun m : ℕ => min 1 (b / (2 * m))) (hI a ha) (hI b hb) (tendsto_min_one_div_two_mul a)
     (dis_tendsto_mu_sparse ha)
 
 end Abbe2016

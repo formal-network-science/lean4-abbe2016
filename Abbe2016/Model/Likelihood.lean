@@ -204,4 +204,37 @@ theorem graphProb_le_of_cut_le {p q : ℝ} (hq : 0 ≤ q) (hqp : q ≤ p) (hp : 
     _ = p ^ aσ * p ^ d * (1 - p) ^ e₁ * (q ^ cτ * ((1 - q) ^ e₂ * (1 - q) ^ d)) := by
         rw [mul_pow]; ring
 
+/-- Relabelling preserves balance. -/
+theorem comp_symm_mem_balanced {n : ℕ} (ς : Equiv.Perm (Fin n)) {τ : Fin n → Bool} :
+    τ ∘ ς.symm ∈ balancedLabellings n ↔ τ ∈ balancedLabellings n := by
+  classical
+  simp only [balancedLabellings, mem_filter, mem_univ, true_and, Function.comp_apply]
+  have : #{v | τ (ς.symm v) = true} = #{v | τ v = true} := by
+    refine Finset.card_bij' (fun v _ => ς.symm v) (fun v _ => ς v) ?_ ?_ ?_ ?_ <;> simp
+  rw [this]
+
+/-- Maximum likelihood fails on a relabelled graph exactly when it fails on the graph. -/
+theorem mlFails_perm {n : ℕ} (p q : ℝ) (ς : Equiv.Perm (Fin n)) (σ : Fin n → Bool)
+    (G : SimpleGraph (Fin n)) :
+    MLFails p q (σ ∘ ς.symm) (G.map ς.toEmbedding) ↔ MLFails p q σ G := by
+  constructor
+  · rintro ⟨τ, hτ, hne, hle⟩
+    refine ⟨τ ∘ ς, ?_, ?_, ?_⟩
+    · rw [← comp_symm_mem_balanced ς]
+      simpa [Function.comp_assoc] using hτ
+    · rintro (h | h)
+      · apply hne; left; rw [← h]; funext v; simp
+      · apply hne; right; funext v; have := congrFun h (ς.symm v); simpa using this
+    · have h1 := graphProb_perm p q σ ς G
+      have h2 := graphProb_perm p q (τ ∘ ς) ς G
+      have e : (τ ∘ ς) ∘ ς.symm = τ := by funext v; simp
+      rw [e] at h2
+      rw [← h1, ← h2]; exact hle
+  · rintro ⟨τ, hτ, hne, hle⟩
+    refine ⟨τ ∘ ς.symm, (comp_symm_mem_balanced ς).2 hτ, ?_, ?_⟩
+    · rintro (h | h)
+      · apply hne; left; funext v; have := congrFun h (ς v); simpa using this
+      · apply hne; right; funext v; have := congrFun h (ς v); simpa using this
+    · rw [graphProb_perm, graphProb_perm]; exact hle
+
 end Abbe2016

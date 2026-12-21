@@ -333,17 +333,6 @@ theorem pr_le_sbmProb {m : ℕ} {p q x : ℝ} {E : (Fin (2 * m) → Bool) → Si
         rw [sum_const, nsmul_eq_mul, mul_comm]
     _ ≤ _ := sum_le_sum h
 
-/-- The probabilities of the model are at most `1`. -/
-theorem pr_sbmProb_le_one {m : ℕ} {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
-    (hq : q ∈ Set.Icc (0 : ℝ) 1) (E : (Fin (2 * m) → Bool) → SimpleGraph (Fin (2 * m)) → Prop) :
-    sbmProb (2 * m) p q E ≤ 1 := by
-  have hpos : (0 : ℝ) < #(balancedLabellings (2 * m)) := by
-    exact_mod_cast card_pos.2 ⟨_, stdLabelling_mem m⟩
-  rw [sbmProb_eq_sum_condProb, div_le_iff₀ hpos, one_mul]
-  calc _ ≤ ∑ _σ ∈ balancedLabellings (2 * m), (1 : ℝ) :=
-        sum_le_sum fun σ _ => condProb_le_one hp hq σ _
-    _ = _ := by simp
-
 open Classical in
 /-- The accuracy of the spectral partition in the parameters of the guarantee. For
 `p = C α / n` and `q = C β / n`, on a graph where fewer than `n / (C α)` vertices have degree larger
@@ -449,17 +438,17 @@ theorem pr_tendsto_delta {α β c₁ : ℝ} (hβα : β < α) :
     rw [Real.sqrt_mul hC.le]; field_simp; ring
   rw [hs, h4, div_mul_div_comm, mul_one, mul_comm α]
 
-/-- **The trimmed spectral partition has the guarantee of partial recovery** (`rt:partial-recovery`):
-for `α > β ≥ 0`, the procedure `spectralPartition` with `a = ⌊C (α + β) / 2⌋` and `D = ⌈20 C α⌉`, on
-the sparse model with parameters `(C α, C β)`, returns with high probability a balanced partition
-correct on all but a fraction `δ(C) → 0` of the vertices.
+/-- **The trimmed spectral partition has the guarantee of partial recovery**
+(`rt:partial-recovery`): for `α > β ≥ 0`, the procedure `spectralPartition` with
+`a = ⌊C (α + β) / 2⌋` and `D = ⌈20 C α⌉`, on the sparse model with parameters `(C α, C β)`, returns
+with high probability a balanced partition correct on all but a fraction `δ(C) → 0` of the vertices.
 
 The algorithm is that of Chin, Rao and Vu (2015), Figure 1, with integer computations. The proof is
 theirs in outline: trimming the vertices of high degree makes the noise `(A - E A)_S` of norm
-`O(√C)` (their Lemma 3.3; here the theorem of Feige and Ofek), while the signal `((p - q) / 2) g gᵀ` has norm of order
-`C`, so that the leading eigenvector is close to the communities. The eigenvector perturbation bound
-(Davis and Kahan's theorem in the source) is proved directly in `pr_column_close`, for the pivot
-column of the power that stands for the eigenvector. -/
+`O(√C)` (their Lemma 3.3; here the theorem of Feige and Ofek), while the signal `((p - q) / 2) g gᵀ`
+has norm of order `C`, so that the leading eigenvector is close to the communities. The eigenvector
+perturbation bound (Davis and Kahan's theorem in the source) is proved directly in
+`pr_column_close`, for the pivot column of the power that stands for the eigenvector. -/
 theorem spectralPartition_guarantee {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) :
     PartialRecoveryGuarantee α β fun C n G =>
       spectralPartition ⌊C * (α + β) / 2⌋₊ ⌈20 * C * α⌉₊ n G := by
@@ -529,8 +518,9 @@ theorem spectralPartition_guarantee {α β : ℝ} (hβ : 0 ≤ β) (hβα : β <
       hqI (by linarith) le_rfl (by gcongr) σ
     have h2 := pr_condProb_highDegree_le (n := 2 * m) (by omega) hpI hqI
       (show 1 ≤ C * α by linarith) le_rfl (by gcongr) σ
-    have h3 := condProb_add_condProb_not (C * α / ((2 * m : ℕ) : ℝ)) (C * β / ((2 * m : ℕ) : ℝ)) σ (fun G : SimpleGraph (Fin (2 * m)) =>
-      ((2 * m : ℕ) : ℝ) / (C * α) ≤ #{v | 20 * (C * α) < #{u | G.Adj v u}})
+    have h3 := condProb_add_condProb_not (C * α / ((2 * m : ℕ) : ℝ))
+      (C * β / ((2 * m : ℕ) : ℝ)) σ (fun G : SimpleGraph (Fin (2 * m)) =>
+        ((2 * m : ℕ) : ℝ) / (C * α) ≤ #{v | 20 * (C * α) < #{u | G.Adj v u}})
     refine le_trans ?_ (condProb_mono hpI hqI σ (E := fun G => (∀ S : Finset (Fin (2 * m)),
       (∀ i ∈ S, (#{u | G.Adj i u} : ℝ) ≤ 21 * (C * α)) →
         ‖Matrix.of fun i j => if i ∈ S ∧ j ∈ S then (if G.Adj i j then (1 : ℝ) else 0) -
@@ -545,7 +535,7 @@ theorem spectralPartition_guarantee {α β : ℝ} (hβ : 0 ≤ β) (hβα : β <
         (spectralMatrix ⌊C * (α + β) / 2⌋₊ ⌈20 * C * α⌉₊ G ^ (2 * (2 * m)))
       rw [spectralPartition_eq_topHalf hc]
       exact pr_topHalf_mem (even_two_mul m)
-  · refine Eventually.of_forall fun m => pr_sbmProb_le_one ?_ ?_ _
+  · refine Eventually.of_forall fun m => sbmProb_le_one ?_ ?_ _
     · exact ⟨le_min zero_le_one (by positivity), min_le_left _ _⟩
     · exact ⟨le_min zero_le_one (by positivity), min_le_left _ _⟩
 

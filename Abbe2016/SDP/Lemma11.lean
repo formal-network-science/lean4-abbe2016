@@ -1,6 +1,7 @@
 module
 
 public import Abbe2016.SDP.SharpCertificate
+public import Abbe2016.Model.Isolated
 
 /-! # Lemma 11: from the projections of `Γ` to condition (21)
 
@@ -311,7 +312,7 @@ theorem l11_degrees_commA {m : ℕ} (G : SimpleGraph (Fin (2 * m))) {j : Fin (2 
     (hj : j ∈ commA m) : degPlus (stdLabelling m) G j j = nbrsIn G j (commA m) ∧
       degMinus (stdLabelling m) G j j = nbrsIn G j (commB m) := by
   classical
-  have hjA : stdLabelling m j = true := dis_mem_commA.1 hj
+  have hjA : stdLabelling m j = true := mem_commA.1 hj
   simp only [degPlus, degMinus, diagonal_apply_eq, nbrsIn, commA, commB, hjA]
   constructor
   · norm_cast
@@ -384,7 +385,7 @@ theorem l11_vertex_prob_of_pos {α β : ℝ} (hβ : 0 < β) (hβα : β < α) (h
   have hε'0 : 0 < ε' := lt_min hε one_pos
   set η := ε' / 4 with hη
   have hη0 : 0 < η := by positivity
-  have hL := dis_tendsto_log_two_mul
+  have hL := tendsto_log_two_mul_atTop
   -- `log³ n ≤ n^η` and `10 ≤ n^{ε'/2}`
   have hpow : ∀ᶠ m : ℕ in atTop, log (2 * m : ℝ) ^ 3 ≤ exp (η * log (2 * m)) := by
     have hb := (isLittleO_pow_exp_pos_mul_atTop 3 hη0).bound one_pos
@@ -395,7 +396,7 @@ theorem l11_vertex_prob_of_pos {α β : ℝ} (hβ : 0 < β) (hβα : β < α) (h
     (tendsto_exp_atTop.comp (hL.const_mul_atTop (by positivity))).eventually_ge_atTop 10
   -- the degrees are at most `n / 4`
   have hdeg : ∀ᶠ m : ℕ in atTop, 4 * ((α + β + 2) * log (2 * m : ℝ)) ≤ 2 * m := by
-    have h0 := dis_tendsto_log_two_mul_div.const_mul (2 * (α + β + 2))
+    have h0 := tendsto_log_two_mul_div.const_mul (2 * (α + β + 2))
     rw [mul_zero] at h0
     filter_upwards [h0.eventually (eventually_le_nhds one_pos), eventually_gt_atTop 0] with m h1 hm
     have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
@@ -462,7 +463,8 @@ theorem l11_vertex_prob_of_pos {α β : ℝ} (hβ : 0 < β) (hβα : β < α) (h
   have hu1 := condProb_or_le hp hq (stdLabelling m) (fun G => Q G ∨ D G)
     (fun G => ¬ EventDelta m G)
   have hu2 := condProb_or_le hp hq (stdLabelling m) Q D
-  have hadd := condProb_add_condProb_not (edgeProb α (2 * m)) (edgeProb β (2 * m)) (stdLabelling m) (EventDelta m)
+  have hadd := condProb_add_condProb_not (edgeProb α (2 * m)) (edgeProb β (2 * m))
+    (stdLabelling m) (EventDelta m)
   -- the arithmetic of the rates
   have hrpow : (2 * m : ℝ) ^ (-ε) ≤ exp (-(4 * η * L)) := by
     rw [rpow_def_of_pos (by positivity)]
@@ -490,22 +492,24 @@ theorem l11_vertex_prob_of_pos {α β : ℝ} (hβ : 0 < β) (hβα : β < α) (h
 /-- For `β = 0` and `0 < α ≤ 2`, some vertex is isolated with probability at least `1/18`, for `n`
 large, and an isolated vertex `i` satisfies `δ_i + 4 (D⁻)_{ii} / n = 0`. The expected number of
 isolated vertices of a community, `μ = m (1 - p)^{m - 1}`, is at least its value at `α = 2`, itself
-at least `1/6`, and the second moment method gives `μ (1 - p) ≤ (1 - p + μ) P` (`dis_iso_bound`). -/
+at least `1/6`, and the second moment method gives `μ (1 - p) ≤ (1 - p + μ) P`
+(`condProb_exists_isolated_ge`). -/
 theorem l11_vertex_prob_zero {α : ℝ} (hα : 0 < α) (hα2 : α ≤ 2) :
     ∀ᶠ m : ℕ in atTop, 1 / 18 ≤ stdProb α 0 m (fun G => ∃ i,
       degPlus (stdLabelling m) G i i - degMinus (stdLabelling m) G i i +
         4 * degMinus (stdLabelling m) G i i / (2 * m : ℕ) ≤ 0) := by
   classical
-  filter_upwards [dis_mu_at_two] with m hm2
+  filter_upwards [isolated_mean_at_two] with m hm2
   obtain ⟨hp2, hμ2⟩ := hm2
   have hp := edgeProb_mem_Icc hα.le (2 * m)
   have hq := edgeProb_mem_Icc (le_refl (0 : ℝ)) (2 * m)
   have hq0 : edgeProb 0 (2 * m) = 0 := by simp [edgeProb]
   have hple := edgeProb_mono_of_le hα2 (2 * m)
   set p := edgeProb α (2 * m) with hpdef
-  have hbound := dis_iso_bound hp hq (by linarith) (stdLabelling m) (C := commA m) (D := commB m)
-    (b := true) (fun u hu => dis_mem_commA.1 hu) (fun u hu => by rw [dis_mem_commB.1 hu]; simp)
-  rw [dis_card_commA, dis_card_commB, hq0, sub_zero, one_pow, mul_one] at hbound
+  have hbound := condProb_exists_isolated_ge hp hq (by linarith) (stdLabelling m) (C := commA m)
+    (D := commB m) (b := true) (fun u hu => mem_commA.1 hu)
+    (fun u hu => by rw [mem_commB.1 hu]; simp)
+  rw [card_commA, card_commB, hq0, sub_zero, one_pow, mul_one] at hbound
   have hμ : 1 / 6 ≤ (m : ℝ) * (1 - p) ^ (m - 1) :=
     hμ2.trans (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by linarith) (by linarith) _)
       (Nat.cast_nonneg m))
@@ -525,7 +529,7 @@ theorem l11_vertex_prob_zero {α : ℝ} (hα : 0 < α) (hα2 : α ≤ 2) :
   rw [hq0]
   refine condProb_mono hp ⟨le_rfl, zero_le_one⟩ _ fun G ⟨i, hi, hiso⟩ => ⟨i, le_of_eq ?_⟩
   have hnb : ∀ u, ¬ G.Adj i u := fun u =>
-    hiso u (by rw [dis_commA_union_commB]; exact mem_univ u)
+    hiso u (by rw [commA_union_commB]; exact mem_univ u)
   simp [degPlus, degMinus, hnb]
 
 /-- For `α > β ≥ 0` with `f(α, β) ≤ 1` and every `ε > 0`,
@@ -550,7 +554,7 @@ theorem l11_perp_prob_ge {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) (hf : 
       filter_upwards [l11_vertex_prob_zero hα hα2, ((tendsto_rpow_neg_atTop hε).comp h2m).eventually
         (eventually_le_nhds (show (0 : ℝ) < 1 / 18 by norm_num))] with m h1 h2
       exact le_trans h2 h1
-  filter_upwards [hvertex, dis_edgeProb_two_mul_eq α, dis_edgeProb_two_mul_eq β,
+  filter_upwards [hvertex, edgeProb_two_mul_eventually_eq α, edgeProb_two_mul_eventually_eq β,
     eventually_ge_atTop 2] with m hv hpα hpβ hm
   refine hv.trans (condProb_mono (edgeProb_mem_Icc hα.le _) (edgeProb_mem_Icc hβ _) _
     fun G ⟨i, hi⟩ => ?_)
@@ -593,7 +597,7 @@ theorem lemma11_margin {α β η : ℝ} (hβ : 0 ≤ β) (hβα : β < α) (hη 
   obtain ⟨ε, hε, hev⟩ := h
   have hα0 : 0 < α := lt_of_le_of_lt hβ hβα
   have hαβ : 0 < α - β := sub_pos.2 hβα
-  have hL := dis_tendsto_log_two_mul
+  have hL := tendsto_log_two_mul_atTop
   have h2m : Tendsto (fun m : ℕ => 2 * (m : ℝ)) atTop atTop :=
     tendsto_natCast_atTop_atTop.const_mul_atTop two_pos
   -- the probabilities of the three exceptional events tend to `0`
@@ -610,9 +614,9 @@ theorem lemma11_margin {α β η : ℝ} (hβ : 0 ≤ β) (hβα : β < α) (hη 
   -- the margins absorb the cross terms once `16 (α + β + 2)² log n < η² (α - β) m`
   have hδ : 0 < η ^ 2 * (α - β) / (16 * (α + β + 2) ^ 2) := by positivity
   filter_upwards [hev, l11_max_degree hα0.le hβ,
-    dis_tendsto_log_two_mul_div.eventually (gt_mem_nhds hδ), hL.eventually_gt_atTop 0,
-    dis_edgeProb_two_mul_eq α, dis_edgeProb_two_mul_eq β, eventually_ge_atTop 1,
-    (dis_tendsto_edgeProb β).eventually (eventually_le_nhds (show (0 : ℝ) < 1 / 4 by norm_num))]
+    tendsto_log_two_mul_div.eventually (gt_mem_nhds hδ), hL.eventually_gt_atTop 0,
+    edgeProb_two_mul_eventually_eq α, edgeProb_two_mul_eventually_eq β, eventually_ge_atTop 1,
+    (tendsto_edgeProb_two_mul β).eventually (eventually_le_nhds (show (0 : ℝ) < 1 / 4 by norm_num))]
     with m hbounds hmax hbig hL0 hpα hpβ hm hq4
   have hp := edgeProb_mem_Icc hα0.le (2 * m)
   have hq := edgeProb_mem_Icc hβ (2 * m)

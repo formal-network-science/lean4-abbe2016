@@ -25,7 +25,9 @@ import all Abbe2016.FullRecovery.SpectralPartition
 import all Abbe2016.FullRecovery.Theorem4
 import all Abbe2016.LowerBound.Events
 import all Abbe2016.MainResults
+import all Abbe2016.Model.Asymptotics
 import all Abbe2016.Model.Basic
+import all Abbe2016.Model.Isolated
 import all Abbe2016.Model.Likelihood
 import all Abbe2016.Model.Measure
 import all Abbe2016.Model.Pairs

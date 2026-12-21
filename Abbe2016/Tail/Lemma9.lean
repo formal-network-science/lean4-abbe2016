@@ -567,8 +567,8 @@ private theorem l9_dominantT_le {α β θ : ℝ} (hα : 0 < α) (hβ : 0 < β) (
     have h' := ((l9_continuous_gFun4 hα hβ).tendsto (-θ)).comp h
     exact h'.eventually (lt_mem_nhds (by rw [← hg]; linarith))
   filter_upwards [h2m.eventually (lemma7_lower hα hβ (2 * θ) hη),
-    h2m.eventually (l8_tendsto_log_nat.eventually hcont),
-    h2m.eventually (l8_tendsto_log_nat.eventually (eventually_gt_atTop 0)),
+    h2m.eventually (tendsto_log_natCast_atTop.eventually hcont),
+    h2m.eventually (tendsto_log_natCast_atTop.eventually (eventually_gt_atTop 0)),
     eventually_ge_atTop 1] with m h7 hcont hx0 hm1
   have hcast : ((2 * m : ℕ) : ℝ) = 2 * m := by push_cast; ring
   rw [hcast] at h7 hcont hx0
@@ -651,8 +651,9 @@ private theorem l9_tailT_le {α β θ : ℝ} (hβ : 0 < β) (hβα : β < α) (h
   have hf : 0 ≤ (|g| + 1) / 2 := by positivity
   filter_upwards [h2m.eventually h51, h2m.eventually hW,
     l9_dominantT_le hα hβ hθ0 (half_pos hη),
-    h2m.eventually (l8_tendsto_log_nat.eventually (l8_asymp hf (half_pos hη) hκ₀)),
-    h2m.eventually (l8_tendsto_log_nat.eventually (eventually_ge_atTop (max (max 1 θ) (12 / η)))),
+    h2m.eventually (tendsto_log_natCast_atTop.eventually (l8_asymp hf (half_pos hη) hκ₀)),
+    h2m.eventually (tendsto_log_natCast_atTop.eventually
+      (eventually_ge_atTop (max (max 1 θ) (12 / η)))),
     h2m.eventually (edgeProb_eventually_eq α), h2m.eventually (edgeProb_eventually_eq β),
     h2m.eventually (tendsto_natCast_atTop_atTop.eventually
       (l8_log_le (δ := 1 / (2 * α)) (by positivity))),
