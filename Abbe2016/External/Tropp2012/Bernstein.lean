@@ -2,20 +2,21 @@ module
 
 public import Mathlib
 
-/-! # Bernstein's inequality
+/-! # Tropp (2012): the scalar Bernstein inequality
 
-The proofs of Lemmas 8 and 9 apply "Bernstein's inequality" without a reference, in its classical
-form for bounded summands: for independent centred real random variables `X_1, …, X_N` with
-`X_i ≤ b` almost surely and `∑ E X_i² ≤ v`, and every `t ≥ 0`,
-`P(∑ X_i ≥ t) ≤ exp(-(t²/2) / (v + b t/3))`.
+The proofs of Lemmas 8 and 9 apply "Bernstein's inequality" without a reference. The form they
+need, for summands bounded above, is the case of dimension `1` of the paper's Theorem 5, J. A.
+Tropp, *User-friendly tail bounds for sums of random matrices*, Foundations of Computational
+Mathematics 12(4), 389–434 (2012), <https://doi.org/10.1007/s10208-011-9099-z>, Theorem 1.4: for
+independent centred real random variables `X_1, …, X_N` with `X_i ≤ b` almost surely and
+`∑ E X_i² ≤ v`, and every `t ≥ 0`, `P(∑ X_i ≥ t) ≤ exp(-(t²/2) / (v + b t/3))`.
 
-The form stated here is that of S. Boucheron, G. Lugosi, P. Massart, *Concentration Inequalities:
-A Nonasymptotic Theory of Independence*, Oxford University Press (2013), Corollary 2.11 (from
-Theorem 2.10), <https://doi.org/10.1093/acprof:oso/9780199535255.001.0001>. -/
+The proof here is the classical one for scalars, by Chernoff's method, and does not go through
+matrices. -/
 
 @[expose] public section
 
-namespace External.BoucheronLugosiMassart2013
+namespace External.Tropp2012
 
 open MeasureTheory ProbabilityTheory Finset Real
 
@@ -126,7 +127,7 @@ private lemma ext_mgf_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [Is
     _ = exp (s ^ 2 * (∫ ω, Y ω ^ 2 ∂μ) / (2 * (1 - s * b / 3))) := by
         rw [hc]; ring_nf
 
-/-- **Bernstein's inequality** (Boucheron, Lugosi, Massart 2013, Corollary 2.11): for independent
+/-- **Bernstein's inequality** (Tropp 2012, Theorem 1.4, in dimension `1`): for independent
 centred real random variables bounded above by `b`, with `∑ E X_i² ≤ v`,
 `P(∑ X_i ≥ t) ≤ exp(-(t²/2) / (v + b t/3))`.
 
@@ -191,4 +192,4 @@ theorem bernstein {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabi
   field_simp
   ring
 
-end External.BoucheronLugosiMassart2013
+end External.Tropp2012

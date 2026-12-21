@@ -15,10 +15,10 @@ import all Abbe2016.Basic.Binomial
 import all Abbe2016.Basic.Matrix
 import all Abbe2016.Defs
 import all Abbe2016.Discussion
-import all Abbe2016.External.BoucheronLugosiMassart2013.Bernstein
 import all Abbe2016.External.ErdosRenyi1959.Isolated
 import all Abbe2016.External.FeigeOfek2005.SpectralNorm
 import all Abbe2016.External.MitzenmacherUpfal2005.Chernoff
+import all Abbe2016.External.Tropp2012.Bernstein
 import all Abbe2016.External.Tropp2012.MatrixBernstein
 import all Abbe2016.FullRecovery.PartialRecovery
 import all Abbe2016.FullRecovery.SpectralPartition
@@ -137,11 +137,11 @@ namespace Audit
 general, in `Basic/`, and, in a conditional formalization, the propositions assumed as hypotheses.
 The traversal stops at them. -/
 meta def externalResults : List (String × Name) :=
-  [("BoucheronLugosiMassart2013 bernstein", ``External.BoucheronLugosiMassart2013.bernstein),
-   ("ErdosRenyi1959 tendsto_erProb_exists_isolated", ``External.ErdosRenyi1959.tendsto_erProb_exists_isolated),
+  [("ErdosRenyi1959 tendsto_erProb_exists_isolated", ``External.ErdosRenyi1959.tendsto_erProb_exists_isolated),
    ("ErdosRenyi1959 tendsto_erProb_connected", ``External.ErdosRenyi1959.tendsto_erProb_connected),
    ("FeigeOfek2005 opNorm_restrict_sub_le", ``External.FeigeOfek2005.opNorm_restrict_sub_le),
    ("MitzenmacherUpfal2005 chernoff_binomial", ``External.MitzenmacherUpfal2005.chernoff_binomial),
+   ("Tropp2012 bernstein", ``External.Tropp2012.bernstein),
    ("Tropp2012 matrixBernstein", ``External.Tropp2012.matrixBernstein)]
 
 /-- The numbered results of the paper, in the order of the paper. -/

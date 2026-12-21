@@ -2,7 +2,7 @@ module
 
 public import Abbe2016.Tail.Lemma4
 public import Abbe2016.Model.Asymptotics
-public import Abbe2016.External.BoucheronLugosiMassart2013.Bernstein
+public import Abbe2016.External.Tropp2012.Bernstein
 
 /-! # Eq. (27), Lemma 8 and Eq. (13): upper bounds on `T(m, p, q, 0)`
 
@@ -20,7 +20,7 @@ of Eq. (48), and the Bernstein bound of Eq. (51), which the proof of Lemma 9 use
 Eq. (13) and the upper bound of Eq. (27) come from the Chernoff bound
 `T(M, p, q, 0) ≤ exp(-M (√p - √q)²)` (`l8_chernoff`). Bernstein's inequality, which the proof of
 Lemma 8 applies to sums of centred Bernoulli variables, is
-`External.BoucheronLugosiMassart2013.bernstein` transported to the closed form `tailT` through
+`External.Tropp2012.bernstein` transported to the closed form `tailT` through
 `tailT_eq_measure` (`l8_bernstein`). -/
 
 @[expose] public section
@@ -551,7 +551,7 @@ theorem l8_ae_ber (r : I) {P : ℝ → Prop} (hP : MeasurableSet {x | P x}) (h1 
 open MeasureTheory ProbabilityTheory unitInterval in
 /-- The closed form of Bernstein's inequality for `T`: for `t ≥ 0`,
 `P(Z - W ≥ N(q - p) + t) ≤ exp(-(t²/2)/(N(p(1 - p) + q(1 - q)) + t/3))`, the inequality
-`External.BoucheronLugosiMassart2013.bernstein` for the `2N` centred variables `Z_i - q` and
+`External.Tropp2012.bernstein` for the `2N` centred variables `Z_i - q` and
 `p - W_i`, bounded by `1`, whose variances add up to `N(p(1 - p) + q(1 - q))`. -/
 theorem l8_bernstein (N : ℕ) {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)
     {t : ℝ} (ht : 0 ≤ t) :
@@ -649,7 +649,7 @@ theorem l8_bernstein (N : ℕ) {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq 
     simp only [hvar, Sum.elim_inl, Sum.elim_inr, sum_const, card_univ, Fintype.card_fin,
       nsmul_eq_mul]
     ring
-  have hB := External.BoucheronLugosiMassart2013.bernstein X hXm hind zero_le_one hbound hint
+  have hB := External.Tropp2012.bernstein X hXm hind zero_le_one hbound hint
     hcent hv ht
   rw [one_mul] at hB
   refine le_trans (le_of_eq ?_) hB
