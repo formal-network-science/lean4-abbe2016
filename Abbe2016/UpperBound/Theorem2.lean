@@ -524,7 +524,7 @@ theorem eq11 (α β : ℝ) (hα : 0 ≤ α) (hβ : 0 ≤ β) {m k : ℕ} (Aw Bw 
       ub_edges_pairsOf G d1, ub_edges_pairsOf G d2, ub_edges_pairsOf G d3,
       ub_edges_pairsOf G d4]
   unfold stdProb
-  rw [hev, condProb_counts (edgeProb_mem_Icc hα _) (edgeProb_mem_Icc hβ _) (stdLabelling m) S T
+  rw [hev, condProb_counts (stdLabelling m) S T
     hST hSin hTout, hcS, hcT]
   unfold tailT tailTgen
   refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => ?_

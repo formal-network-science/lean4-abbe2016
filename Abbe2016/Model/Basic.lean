@@ -57,8 +57,7 @@ noncomputable def cutSize (G : SimpleGraph (Fin n)) (τ : Fin n → Bool) : ℕ 
 
 /-- The model is a probability distribution: for `0 ≤ p, q ≤ 1`, the probabilities of the graphs
 sum to `1`. -/
-theorem sum_graphProb {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)
-    (σ : Fin n → Bool) : ∑ G : SimpleGraph (Fin n), graphProb p q σ G = 1 := by
+theorem sum_graphProb {p q : ℝ}     (σ : Fin n → Bool) : ∑ G : SimpleGraph (Fin n), graphProb p q σ G = 1 := by
   rw [sum_graphs, Finset.sum_congr rfl fun s hs =>
     graphProb_graphOfPairs p q σ (mem_powerset.1 hs), ← prod_add]
   simp
@@ -228,8 +227,7 @@ open Classical in
 /-- The numbers of edges in two disjoint sets of pairs `S` and `T`, the first inside the
 communities of `σ` and the second across them, are independent binomial variables `Bin(|S|, p)`
 and `Bin(|T|, q)`. The sets hold pairs `(u, v)` with `u < v`. -/
-theorem condProb_counts {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)
-    (σ : Fin n → Bool) (S T : Finset (Fin n × Fin n)) (hST : Disjoint S T)
+theorem condProb_counts {p q : ℝ}     (σ : Fin n → Bool) (S T : Finset (Fin n × Fin n)) (hST : Disjoint S T)
     (hS : ∀ x ∈ S, x.1 < x.2 ∧ σ x.1 = σ x.2) (hT : ∀ x ∈ T, x.1 < x.2 ∧ σ x.1 ≠ σ x.2)
     (f : ℕ → ℕ → Prop) :
     condProb p q σ (fun G => f #{x ∈ S | G.Adj x.1 x.2} #{x ∈ T | G.Adj x.1 x.2}) =
@@ -364,7 +362,7 @@ theorem condProb_nbrs {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ S
     congr 1
     ext u
     simp only [mem_filter, adj_sortPair]
-  have key := condProb_counts hp hq σ (S.image (sortPair j)) (T.image (sortPair j)) ?_ ?_ ?_ f
+  have key := condProb_counts (p := p) (q := q) σ (S.image (sortPair j)) (T.image (sortPair j)) ?_ ?_ ?_ f
   · rw [card_image_of_injOn hinjS, card_image_of_injOn hinjT] at key
     rw [← key]
     unfold condProb
@@ -408,7 +406,7 @@ theorem condProb_mono {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ S
 theorem condProb_true {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)
     (σ : Fin n → Bool) : condProb p q σ (fun _ => True) = 1 := by
   simp only [condProb, ite_true]
-  exact sum_graphProb hp hq σ
+  exact sum_graphProb σ
 
 /-- Probabilities are nonnegative. -/
 theorem condProb_nonneg {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)
@@ -492,7 +490,7 @@ theorem edgeProb_eventually_eq (c : ℝ) :
   exact hn.le
 
 /-- `edgeProb` is monotone in the constant, for `c ≥ 0`. -/
-theorem edgeProb_mono_of_le {c c' : ℝ} (hc : 0 ≤ c) (h : c ≤ c') (n : ℕ) :
+theorem edgeProb_mono_of_le {c c' : ℝ} (h : c ≤ c') (n : ℕ) :
     edgeProb c n ≤ edgeProb c' n := by
   unfold edgeProb
   refine min_le_min le_rfl ?_

@@ -276,7 +276,7 @@ theorem hFun_tauStar_le {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) (ε τ : ℝ
   nlinarith [k1, k2]
 
 /-- `g(α, β, 0) = 2 f(α, β)`. -/
-theorem gFun_zero (α β : ℝ) (hα : 0 ≤ α) (hβ : 0 ≤ β) : gFun α β 0 = 2 * thresholdF α β := by
+theorem gFun_zero (α β : ℝ) : gFun α β 0 = 2 * thresholdF α β := by
   simp only [gFun, thresholdF]
   norm_num
   ring

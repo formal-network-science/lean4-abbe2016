@@ -501,7 +501,7 @@ theorem l11_vertex_prob_zero {α : ℝ} (hα : 0 < α) (hα2 : α ≤ 2) :
   have hp := edgeProb_mem_Icc hα.le (2 * m)
   have hq := edgeProb_mem_Icc (le_refl (0 : ℝ)) (2 * m)
   have hq0 : edgeProb 0 (2 * m) = 0 := by simp [edgeProb]
-  have hple := edgeProb_mono_of_le hα.le hα2 (2 * m)
+  have hple := edgeProb_mono_of_le hα2 (2 * m)
   set p := edgeProb α (2 * m) with hpdef
   have hbound := dis_iso_bound hp hq (by linarith) (stdLabelling m) (C := commA m) (D := commB m)
     (b := true) (fun u hu => dis_mem_commA.1 hu) (fun u hu => by rw [dis_mem_commB.1 hu]; simp)

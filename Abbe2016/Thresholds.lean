@@ -105,7 +105,7 @@ theorem thresholdF_lt_one_iff {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β) :
 
 /-- The properties that Section III asks of the threshold function (`rt:f-properties`):
 `f(α, 0) = α/2`, `f(0, β) = β/2`, and `f(α, β) > 1` implies `(α + β)/2 > 1`. -/
-theorem thresholdF_properties {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β) :
+theorem thresholdF_properties {α β : ℝ} :
     thresholdF α 0 = α / 2 ∧ thresholdF 0 β = β / 2 ∧ (1 < thresholdF α β → 1 < (α + β) / 2) := by
   refine ⟨by simp [thresholdF], by simp [thresholdF], fun h => ?_⟩
   have := Real.sqrt_nonneg (α * β)
@@ -161,7 +161,7 @@ theorem not_sdp_condition_of_thirtyOne :
 
 /-- The SDP's condition is implied by `(α - β)² > 32/3 (α + β)` (`rt:sdp-31-3`, with the sharp
 constant `32/3` in place of the paper's `31/3`). -/
-theorem sdp_condition_of_thirtyTwo {α β : ℝ} (hβ : 0 ≤ β) (hβα : β ≤ α)
+theorem sdp_condition_of_thirtyTwo {α β : ℝ} (hβ : 0 ≤ β)
     (h : 32 / 3 * (α + β) < (α - β) ^ 2) : 8 * (α + β) + 8 / 3 * (α - β) < (α - β) ^ 2 := by
   linarith
 

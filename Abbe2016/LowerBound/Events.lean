@@ -360,7 +360,7 @@ theorem lemma1 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β ≤ α) {m : ℕ} (hm 
   have hboth := condProb_and_ge hp hq (stdLabelling m) (EventFA m) (EventFB m)
   have himp : stdProb α β m (fun G => EventFA m G ∧ EventFB m G) ≤ stdProb α β m (EventF α β m) :=
     condProb_mono hp hq _ fun G hG => eventFA_and_eventFB_imp hm hq.1
-      (edgeProb_mono_of_le hβ hβα (2 * m)) hp.2 G hG.1 hG.2
+      (edgeProb_mono_of_le hβα (2 * m)) hp.2 G hG.1 hG.2
   unfold stdProb at *
   linarith
 

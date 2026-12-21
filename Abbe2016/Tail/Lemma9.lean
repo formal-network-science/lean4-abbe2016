@@ -674,7 +674,7 @@ private theorem l9_tailT_le {α β θ : ℝ} (hβ : 0 < β) (hβα : β < α) (h
   have hn0 : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
   have hp : p ∈ Set.Icc (0 : ℝ) 1 := edgeProb_mem_Icc hα.le n
   have hq : q ∈ Set.Icc (0 : ℝ) 1 := edgeProb_mem_Icc hβ.le n
-  have hqp : q ≤ p := edgeProb_mono_of_le hβ.le hβα.le n
+  have hqp : q ≤ p := edgeProb_mono_of_le hβα.le n
   have hp1 : p < 1 := by
     have h1 : α * x ≤ n / 2 := by
       calc α * x ≤ α * (1 / (2 * α) * n) := mul_le_mul_of_nonneg_left hlogle.2 hα.le

@@ -150,7 +150,7 @@ theorem sbmProb_true (m : ℕ) (p q : ℝ) (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq 
   have h1 : ∀ σ ∈ balancedLabellings (2 * m), condProb p q σ (fun _ => True) = 1 := by
     intro σ _
     simp only [condProb, ite_true]
-    exact sum_graphProb hp hq σ
+    exact sum_graphProb σ
   rw [sum_congr rfl h1, sum_const, nsmul_eq_mul, mul_one, div_self hpos]
 
 open Classical in

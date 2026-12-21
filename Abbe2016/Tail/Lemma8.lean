@@ -500,7 +500,7 @@ theorem eq27 {α β : ℝ} (hβ : 0 < β) (hβα : β < α) {η : ℝ} (hη : 0 
     simp only [Nat.cast_zero] at h45
     refine le_trans (le_of_eq ?_) (h.trans h45)
     congr 1
-    rw [Int.cast_zero, zero_div, gFun_zero α β hα.le hβ.le]
+    rw [Int.cast_zero, zero_div, gFun_zero α β]
     push_cast
     field_simp
   · refine (l8_tailT_le_edge hβ.le hβα.le hp m).trans (exp_le_exp.2 ?_)
@@ -722,7 +722,7 @@ theorem eq51 {α β : ℝ} (hβ : 0 < β) (hβα : β < α) :
   have hx2 : 2 ≤ x := l8_two_le_of_one_le_log hx0 hy1
   have hp : p ∈ Set.Icc (0 : ℝ) 1 := edgeProb_mem_Icc hα.le n
   have hq : q ∈ Set.Icc (0 : ℝ) 1 := edgeProb_mem_Icc hβ.le n
-  have hqp : q ≤ p := edgeProb_mono_of_le hβ.le hβα.le n
+  have hqp : q ≤ p := edgeProb_mono_of_le hβα.le n
   have hpx : p ≤ α * x / n := min_le_right _ _
   have hqx : q ≤ β * x / n := min_le_right _ _
   have hMn : (M : ℝ) / n ≤ y := by rw [div_le_iff₀ hn0]; linarith
@@ -921,7 +921,7 @@ theorem lemma8 {α β : ℝ} (hβ : 0 < β) (hβα : β < α) {η : ℝ} (hη : 
   have hx0 : 0 ≤ x := Real.log_natCast_nonneg n
   have hp : p ∈ Set.Icc (0 : ℝ) 1 := edgeProb_mem_Icc hα.le n
   have hq : q ∈ Set.Icc (0 : ℝ) 1 := edgeProb_mem_Icc hβ.le n
-  have hqp : q ≤ p := edgeProb_mono_of_le hβ.le hβα.le n
+  have hqp : q ≤ p := edgeProb_mono_of_le hβα.le n
   -- `n/2 ≤ M ≤ n²`
   have hMm : m ≤ M := by
     obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_le hkm
@@ -948,7 +948,7 @@ theorem lemma8 {α β : ℝ} (hβ : 0 < β) (hβα : β < α) {η : ℝ} (hη : 
   -- Eq. (29) with `ε = 0`
   have hD : dominantT M p q 0 ≤ exp (-(r * x * (2 * f - η))) := by
     have h := h7 M 0 (by simp)
-    rw [Int.cast_zero, zero_div, gFun_zero α β hα.le hβ.le] at h
+    rw [Int.cast_zero, zero_div, gFun_zero α β] at h
     exact h
   by_cases hcase : (n : ℝ) * y ≤ M
   · -- first case: `M ≥ n log log n`

@@ -557,8 +557,8 @@ open Classical in
 /-- `rt:g1-sbm` (Section VII-B): "`G₁` is an SBM graph with parameters `(Cα, Cβ)`": `G ∩ H` with `G`
 from the model with probabilities `p`, `q` and `H` independent with probability `r` is distributed
 as the model with probabilities `p r` and `q r`. -/
-theorem condProb_inf {n : ℕ} {p q r : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
-    (hq : q ∈ Set.Icc (0 : ℝ) 1) (hr : r ∈ Set.Icc (0 : ℝ) 1) (σ : Fin n → Bool)
+theorem condProb_inf {n : ℕ} {p q r : ℝ}
+    (σ : Fin n → Bool)
     (E : SimpleGraph (Fin n) → Prop) :
     ∑ G : SimpleGraph (Fin n), ∑ H : SimpleGraph (Fin n),
         (if E (G ⊓ H) then graphProb p q σ G * graphProb r r σ H else 0) =
@@ -1010,7 +1010,7 @@ theorem eq23 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) {m : ℕ} {δ C : 
         ⌊δ * m - 2 * C * (2 * m) / log (2 * m)⌋₊ (edgeProb α (2 * m)) (edgeProb β (2 * m)) := by
   have hp := edgeProb_mem_Icc (c := α) (by linarith) (2 * m)
   have hq := edgeProb_mem_Icc hβ (2 * m)
-  have hqp := edgeProb_mono_of_le hβ hβα.le (2 * m)
+  have hqp := edgeProb_mono_of_le hβα.le (2 * m)
   set p := edgeProb α (2 * m)
   set q := edgeProb β (2 * m)
   set D := 2 * C * (2 * m) / log (2 * m) with hD
@@ -1314,7 +1314,7 @@ theorem eq25 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) {m : ℕ} {δ C : 
         ⌊δ * m - 2 * C * (2 * m) / log (2 * m)⌋₊ (edgeProb α (2 * m)) (edgeProb β (2 * m)) := by
   have hp := edgeProb_mem_Icc (c := α) (by linarith) (2 * m)
   have hq := edgeProb_mem_Icc hβ (2 * m)
-  have hqp := edgeProb_mono_of_le hβ hβα.le (2 * m)
+  have hqp := edgeProb_mono_of_le hβα.le (2 * m)
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · have : (fun G : SimpleGraph (Fin (2 * 0)) => ∃ e, flipLabel (G \ H₁) σ' e ≠ σ e) =
         fun _ => False := by
@@ -1472,7 +1472,7 @@ private theorem fr_Q_add_not {n : ℕ} {p q r : ℝ} (hp : p ∈ Set.Icc (0 : �
   classical
   have h1 : ∑ G : SimpleGraph (Fin n), ∑ H : SimpleGraph (Fin n),
       graphProb p q σ G * graphProb r r σ H = 1 := by
-    rw [← sum_mul_sum, sum_graphProb hp hq, sum_graphProb hr hr, one_mul]
+    rw [← sum_mul_sum, sum_graphProb, sum_graphProb, one_mul]
   rw [← h1]
   unfold fr_Q
   rw [← sum_add_distrib]
@@ -1518,7 +1518,7 @@ private theorem fr_Q_of_H {n : ℕ} {p q r : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 
   rw [sum_comm]
   refine sum_congr rfl fun H _ => ?_
   by_cases h : E H
-  · simp only [h, ite_true, ← sum_mul, sum_graphProb hp hq, one_mul, hσ]
+  · simp only [h, ite_true, ← sum_mul, sum_graphProb, one_mul, hσ]
   · simp [h]
 
 open Classical in
@@ -1666,7 +1666,7 @@ private theorem fr_flips_fail {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) {
       condProb p q σ (fun G => fr_pick σ (PRm (G ⊓ H₁)) = τ) = 1 := by
     unfold condProb
     rw [sum_comm]
-    rw [← sum_graphProb hp hq σ]
+    rw [← sum_graphProb (p := p) (q := q) σ]
     refine sum_congr rfl fun G _ => ?_
     beta_reduce
     rw [Fintype.sum_eq_single (fr_pick σ (PRm (G ⊓ H₁))) fun τ hτ => by simp [Ne.symm hτ]]
@@ -1738,7 +1738,7 @@ private theorem fr_Q_flips {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) {m :
         split_ifs with hH
         · exact mul_le_mul_of_nonneg_left (fr_flips_fail hβ hβα hδ σ PRm H hσ hH) hgr
         · exact mul_nonneg hgr hT0
-    _ = T := by rw [← sum_mul, sum_graphProb hr hr σ, one_mul]
+    _ = T := by rw [← sum_mul, sum_graphProb σ, one_mul]
 
 open Classical in
 /-- Given a balanced labelling `σ`, the algorithm fails only if the partial recovery on `G₁` is not
@@ -1787,7 +1787,7 @@ private theorem fr_fail_le {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) {m :
     (fun G H => Hgood H ∧ good (G ⊓ H) ∧ Fl G H)
   have e1 : fr_Q p q r σ (fun G H => ¬ good (G ⊓ H)) =
       condProb (p * r) (q * r) σ (fun K => ¬ good K) :=
-    condProb_inf hp hq hr σ (fun K => ¬ good K)
+    condProb_inf σ (fun K => ¬ good K)
   have e2 : fr_Q p q r σ (fun _ H => ¬ Hgood H) =
       condProb r r (stdLabelling m) (fun H => ¬ Hgood H) :=
     fr_Q_of_H hp hq σ (stdLabelling m) (fun H => ¬ Hgood H)

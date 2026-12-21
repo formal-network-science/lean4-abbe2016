@@ -2002,7 +2002,7 @@ theorem p_eq_q_impossible (m : ℕ) {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
           · exact Or.inl h.symm
           · right; rw [h]; funext v; simp
         exact_mod_cast (card_le_card hsub).trans card_le_two
-    _ = 2 := by rw [← mul_sum, sum_graphProb hp hp, mul_one]
+    _ = 2 := by rw [← mul_sum, sum_graphProb, mul_one]
 
 /-- "In this regime, exact recovery is not possible, since the graph is, with high probability, not
 connected" (`rt:sparse-impossible`, Section I): for `p = a/n` and `q = b/n`, maximum likelihood fails

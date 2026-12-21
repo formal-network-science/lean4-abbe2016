@@ -148,7 +148,7 @@ theorem lemma4 {α β : ℝ} (hβ : 0 < β) (hβα : β < α) {η : ℝ} (hη : 
       rw [e]
       exact hc.le
   have hg := ((l7_gFun_continuousAt hα hβ).tendsto.comp hε)
-  rw [gFun_zero α β hα.le hβ.le] at hg
+  rw [gFun_zero α β] at hg
   filter_upwards [h7, hg.eventually (gt_mem_nhds (lt_add_of_pos_right _ hη)),
     hx.eventually_ge_atTop 4, hy.eventually_ge_atTop 4, eventually_ge_atTop 1]
     with m hm7 hmg hx4 hy4 hm1

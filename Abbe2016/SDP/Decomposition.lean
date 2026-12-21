@@ -161,7 +161,7 @@ theorem expectation_pairSign {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : 
     split_ifs with h <;> simp [h]
   have hP : condProb p q σ (fun G => G.Adj i j) = if σ i = σ j then p else q := by
     by_cases hs : σ i = σ j
-    · have h := condProb_counts hp hq σ {(i, j)} ∅ (disjoint_empty_right _)
+    · have h := condProb_counts (p := p) (q := q) σ {(i, j)} ∅ (disjoint_empty_right _)
         (fun x hx => by rw [mem_singleton] at hx; subst hx; exact ⟨hij, hs⟩)
         (fun x hx => absurd hx (notMem_empty x)) (fun k _ => k = 1)
       have hev : condProb p q σ (fun G => G.Adj i j) = condProb p q σ (fun G =>
@@ -170,7 +170,7 @@ theorem expectation_pairSign {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : 
         congr 1; funext G; simp only [hcount]
       rw [hev, h, ite_eq_left hs]
       simp [binPMF]
-    · have h := condProb_counts hp hq σ ∅ {(i, j)} (disjoint_empty_left _)
+    · have h := condProb_counts (p := p) (q := q) σ ∅ {(i, j)} (disjoint_empty_left _)
         (fun x hx => absurd hx (notMem_empty x))
         (fun x hx => by rw [mem_singleton] at hx; subst hx; exact ⟨hij, hs⟩) (fun _ l => l = 1)
       have hev : condProb p q σ (fun G => G.Adj i j) = condProb p q σ (fun G =>
@@ -187,7 +187,7 @@ theorem expectation_pairSign {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : 
     refine sum_congr rfl fun G _ => ?_
     unfold pairSign
     split_ifs <;> ring
-  rw [hsplit, sum_graphProb hp hq, hP]
+  rw [hsplit, sum_graphProb, hP]
   split_ifs <;> ring
 
 /-- `E[Γ] = 0` (proof of Theorem 3): `C` is the expectation of `2 L_SBM + 11ᵀ`. -/
@@ -215,7 +215,7 @@ theorem expectation_gammaMatrix {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
     refine sum_congr rfl fun i _ => ?_
     rw [sum_comm]
     exact sum_congr rfl fun j hj => hterm i j (mem_Ioi.1 hj)
-  simp only [gammaMatrix, smul_sub, sum_sub_distrib, ← sum_smul, sum_graphProb hp hq σ, one_smul,
+  simp only [gammaMatrix, smul_sub, sum_sub_distrib, ← sum_smul, sum_graphProb σ, one_smul,
     hC, sub_self]
 
 /-- The entries of `C` (proof of Lemma 11): `d = n(p - q) - 2p + 1` on the diagonal,
