@@ -47,6 +47,6 @@ theorem opNorm_restrict_sub_le {r K : ℝ} (hr : 0 < r) (hK : 0 < K) :
     intro ω S
     ext i j
     simp [MatrixConcentration.restrict, MatrixConcentration.expect]
-  simpa only [hrestrict] using h n d hn hd μ A hmeas hsymm hdiag h01 hindep hp
+  simpa only [hrestrict] using h n d hn (by linarith) μ A hmeas hsymm hdiag h01 hindep hp
 
 end External.FeigeOfek2005

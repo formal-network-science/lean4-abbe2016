@@ -9,10 +9,10 @@ public import Abbe2016.External.FeigeOfek2005.SpectralNorm
 
 The guarantee of `PartialRecoveryGuarantee`, which Section VII-B takes from the literature, holds
 for `spectralPartition` with the parameters `a = ⌊C (α + β) / 2⌋` and `D = ⌈20 C α⌉`
-(`spectralPartition_guarantee`). The cited theorem of Massoulié (the paper's reference [29]) gives
-a partition positively correlated with the communities, not one correct on all but a fraction
-`δ(C) → 0` of the vertices; the algorithm and its analysis follow P. Chin, A. Rao, V. Vu,
-*Stochastic block model and community detection in sparse graphs: a spectral algorithm with
+(`spectralPartition_guarantee`). The paper cites Massoulié's algorithm (its reference [29]), whose
+analysis is for independent labels and does not give a balanced partition, which the last rule of
+the algorithm of Section VII-B needs. The algorithm here and its analysis follow P. Chin, A. Rao,
+V. Vu, *Stochastic block model and community detection in sparse graphs: a spectral algorithm with
 optimal rate of recovery*, COLT 2015, <https://arxiv.org/abs/1501.05021>.
 
 With `d = C α`, the graph has two properties with high probability, given every labelling:
@@ -542,8 +542,8 @@ theorem spectralPartition_guarantee {α β : ℝ} (hβ : 0 ≤ β) (hβα : β <
 /-- The partial recovery that Section VII-B takes from the literature (`rt:partial-recovery`): for
 `α > β ≥ 0` there is a procedure with the guarantee of `PartialRecoveryGuarantee`, a balanced
 partition correct on all but a fraction `δ(C) → 0` of the vertices of the sparse model with
-parameters `(C α, C β)`: the trimmed spectral partition. The paper cites Massoulié's theorem, which
-gives a partition positively correlated with the communities only. -/
+parameters `(C α, C β)`: the trimmed spectral partition. The paper cites Massoulié's algorithm,
+whose analysis is for independent labels and does not give a balanced partition. -/
 theorem partialRecovery_exists {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) :
     ∃ PR : ℝ → (n : ℕ) → SimpleGraph (Fin n) → Fin n → Bool, PartialRecoveryGuarantee α β PR :=
   ⟨_, spectralPartition_guarantee hβ hβα⟩

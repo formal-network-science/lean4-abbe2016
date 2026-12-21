@@ -1626,4 +1626,96 @@ theorem theorem1_std {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) (h : thres
   · subst hβ0
     exact lb_theorem1_std_zero (by linarith) h
 
+/-- Below the threshold and for `β > 0`, given the standard labelling, maximum likelihood fails with
+probability tending to 1. The events and the estimates are those of the proof of Theorem 1:
+`ρ(n) ≥ n^{-a}` with `a < 1` (Lemma 4), so that `ρ(n) |H| → ∞` and
+`P(F_H) = 1 - (1 - ρ(n))^{|H|} → 1`, and `P(Δ) → 1` (`lemma10_rate`). -/
+theorem theorem1_std_whp {α β : ℝ} (hβ : 0 < β) (hβα : β < α) (h : thresholdF α β < 1) :
+    Tendsto (fun m : ℕ => stdProb α β m (EventF α β m)) atTop (𝓝 1) := by
+  have hα : 0 ≤ α := by linarith
+  set η := (1 - thresholdF α β) / 2 with hη
+  have hη0 : 0 < η := by linarith
+  set a := thresholdF α β + η with haη
+  have ha : a < 1 := by linarith
+  set b := (a + 1) / 2 with hb
+  have hb1 : b < 1 := by linarith
+  have hba : 0 < b - a := by linarith
+  have h2m : Tendsto (fun m : ℕ => 2 * (m : ℝ)) atTop atTop :=
+    tendsto_natCast_atTop_atTop.const_mul_atTop two_pos
+  have hL : Tendsto (fun m : ℕ => log (2 * (m : ℝ))) atTop atTop := tendsto_log_atTop.comp h2m
+  have hl10 : 0 < log 10 := log_pos (by norm_num)
+  -- the lower bound for `P(F)`
+  have hlow : Tendsto (fun m : ℕ => 1 - 2 * exp (-((2 - 1) * log (2 * (m : ℝ)))) -
+      2 * exp (-(log 10 * exp ((b - a) * log (2 * (m : ℝ)))))) atTop (𝓝 1) := by
+    have e1 : Tendsto (fun m : ℕ => exp (-((2 - 1) * log (2 * (m : ℝ))))) atTop (𝓝 0) :=
+      tendsto_exp_neg_atTop_nhds_zero.comp (hL.const_mul_atTop (by norm_num))
+    have e2 : Tendsto (fun m : ℕ => exp (-(log 10 * exp ((b - a) * log (2 * (m : ℝ))))))
+        atTop (𝓝 0) :=
+      tendsto_exp_neg_atTop_nhds_zero.comp
+        ((tendsto_exp_atTop.comp (hL.const_mul_atTop hba)).const_mul_atTop hl10)
+    simpa using (tendsto_const_nhds.sub (e1.const_mul 2)).sub (e2.const_mul 2)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlow tendsto_const_nhds ?_
+    (Eventually.of_forall fun m => condProb_le_one (edgeProb_mem_Icc hα _)
+      (edgeProb_mem_Icc hβ.le _) _ _)
+  filter_upwards [lemma4 hβ hβα hη0, lb_eventually_lt_exp hb1,
+    lemma10_rate hα β (η := 1) (by norm_num), lb_eventually_log 0 1 one_pos,
+    eventually_ge_atTop 2] with m h4 hbm hΔ hlog hm
+  have hp := edgeProb_mem_Icc hα (2 * m)
+  have hq := edgeProb_mem_Icc hβ.le (2 * m)
+  obtain ⟨hcard, -⟩ := lb_card_setH hm hlog.1
+  have hγ : 0 < gammaN (2 * m) := by
+    rw [lb_gammaN]; have := hlog.1; positivity
+  have hn : (0 : ℝ) < 2 * m := by positivity
+  set j : Fin (2 * m) := ⟨0, by omega⟩
+  have hc0 : 0 < ⌈(2 * m : ℝ) / gammaN (2 * m)⌉₊ := Nat.ceil_pos.2 (by positivity)
+  have hj : j ∈ setH m := by
+    simp only [setH, mem_filter, mem_univ, true_and, j, lt_min_iff]
+    omega
+  set ρ := stdProb α β m (EventFHj m j) with hρdef
+  have hρ1 : ρ ≤ 1 := condProb_le_one hp hq _ _
+  have hρ : exp (-(a * log (2 * m))) ≤ ρ := by
+    rw [hρdef, eq7 α β (lb_setH_subset m) j hj]
+    calc exp (-(a * log (2 * m))) ≤ tailT m (edgeProb α (2 * m)) (edgeProb β (2 * m))
+            (log (2 * m) / log (log (2 * m))) := h4
+      _ = tailT m (edgeProb α (2 * m)) (edgeProb β (2 * m)) (deltaN (2 * m)) := by
+          rw [lb_deltaN]
+      _ ≤ _ := eq8 hp hq m #(setH m) _
+  have hcardR : log 10 * exp (b * log (2 * m)) ≤ #(setH m) := by
+    rw [hcard]
+    refine le_trans ?_ (Nat.le_ceil _)
+    rw [exp_neg, div_lt_iff₀ hn, inv_mul_eq_div, lt_div_iff₀ (exp_pos _)] at hbm
+    rw [le_div_iff₀ hγ]
+    linarith
+  have hprod : log 10 * exp ((b - a) * log (2 * m)) ≤ ρ * #(setH m) := by
+    calc log 10 * exp ((b - a) * log (2 * m))
+        = exp (-(a * log (2 * m))) * (log 10 * exp (b * log (2 * m))) := by
+          rw [sub_mul, sub_eq_add_neg, exp_add]; ring
+      _ ≤ ρ * #(setH m) :=
+          mul_le_mul hρ hcardR (by positivity) ((exp_pos _).le.trans hρ)
+  have hFH : 1 - exp (-(log 10 * exp ((b - a) * log (2 * (m : ℝ))))) ≤
+      stdProb α β m (EventFH m) := by
+    rw [stdProb_eventFH α β (lb_setH_subset m) j hj, ← hρdef]
+    have hpow : (1 - ρ) ^ #(setH m) ≤ exp (-(ρ * #(setH m))) := by
+      calc (1 - ρ) ^ #(setH m) ≤ exp (-ρ) ^ #(setH m) :=
+            pow_le_pow_left₀ (by linarith) (one_sub_le_exp_neg ρ) _
+        _ = exp (-(ρ * #(setH m))) := by
+            rw [← exp_natCast_mul]
+            ring_nf
+    have := exp_le_exp.2 (neg_le_neg hprod)
+    linarith
+  -- `P(F_A) ≥ P(Δ) + P(F_H) - 1` and `P(F) ≥ P(F_A) + P(F_B) - 1`
+  have hand := condProb_and_ge hp hq (stdLabelling m) (EventDelta m) (EventFH m)
+  have himp : condProb (edgeProb α (2 * m)) (edgeProb β (2 * m)) (stdLabelling m)
+      (fun G => EventDelta m G ∧ EventFH m G) ≤ stdProb α β m (EventFA m) :=
+    condProb_mono hp hq _ fun G hG =>
+      eventDelta_and_eventFH_imp G (lb_setH_subset m) hG.1 hG.2
+  have hB := stdProb_eventFB α β m
+  have hboth := condProb_and_ge hp hq (stdLabelling m) (EventFA m) (EventFB m)
+  have himp2 : condProb (edgeProb α (2 * m)) (edgeProb β (2 * m)) (stdLabelling m)
+      (fun G => EventFA m G ∧ EventFB m G) ≤ stdProb α β m (EventF α β m) :=
+    condProb_mono hp hq _ fun G hG => eventFA_and_eventFB_imp hm hq.1
+      (edgeProb_mono_of_le hβα.le (2 * m)) hp.2 G hG.1 hG.2
+  unfold stdProb at *
+  linarith
+
 end Abbe2016

@@ -62,6 +62,8 @@ start	equation	1	eq:44
 smallsum	equation	1	
 eq:lemma10-rate	equation	1	
 rt:fig4	claim	0	
+rt:sdp-not-necessary	claim	0	
+rt:ml-fails-whp	claim	0	
 rt:beta0-needs-2	claim	0	
 rt:connectivity-threshold	claim	0	
 rt:p-eq-q	claim	0	

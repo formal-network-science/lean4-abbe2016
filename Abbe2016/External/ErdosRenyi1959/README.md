@@ -11,8 +11,8 @@ probability `p`:
 
 | Lean | Statement |
 | --- | --- |
-| `External.ErdosRenyi1959.tendsto_erProb_exists_isolated` | if `0 ≤ p_N ≤ c log N / N` for `N` large, with `c < 1`, then `G(N, p_N)` has an isolated vertex with high probability |
-| `External.ErdosRenyi1959.tendsto_erProb_connected` | if `c log N / N ≤ p_N ≤ 1` for `N` large, with `c > 1`, then `G(N, p_N)` is connected with high probability |
+| [`External.ErdosRenyi1959.tendsto_erProb_exists_isolated`](Isolated.lean#L656) | if `0 ≤ p_N ≤ c log N / N` for `N` large, with `c < 1`, then `G(N, p_N)` has an isolated vertex with high probability |
+| [`External.ErdosRenyi1959.tendsto_erProb_connected`](Isolated.lean#L763) | if `c log N / N ≤ p_N ≤ 1` for `N` large, with `c > 1`, then `G(N, p_N)` is connected with high probability |
 
 ## How the paper uses them
 

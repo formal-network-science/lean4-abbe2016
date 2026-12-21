@@ -17,8 +17,8 @@ the partial recovery procedure need not treat the vertices alike, and its guaran
 over the labellings.
 
 The partial recovery guarantee is `PartialRecoveryGuarantee`. The paper attributes it to
-Massoulié's algorithm (its reference [29]), whose theorem gives a partition positively correlated
-with the communities, not one correct on all but a fraction `δ(C) → 0` of the vertices. The local
+Massoulié's algorithm (its reference [29]), whose analysis is for independent labels and does not
+give a balanced partition; `partialRecovery_exists` proves it for another algorithm. The local
 improvement keeps the partition unchanged when the numbers of flips in the two communities
 differ, so that it never changes the sizes of the clusters (`card_localImprovement`) and returns the
 communities only from a balanced partition: the guarantee asks for one. -/

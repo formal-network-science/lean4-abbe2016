@@ -4,7 +4,7 @@ The proofs of Lemmas 9, 10 and 14 apply "the multiplicative Chernoff bound" with
 
 ## Statement
 
-[`Chernoff.lean`](Chernoff.lean), `External.MitzenmacherUpfal2005.chernoff_binomial`: for the
+[`Chernoff.lean`](Chernoff.lean), [`External.MitzenmacherUpfal2005.chernoff_binomial`](Chernoff.lean#L28): for the
 binomial distribution `Bin(N, p)`, of mean `μ = N p`, and every `t > 1`,
 `P(X ≥ t μ) ≤ (e^{t-1}/t^t)^μ`: the form of M. Mitzenmacher, E. Upfal, *Probability and
 Computing*, Cambridge University Press (2005), Theorem 4.4 (1), with `t = 1 + δ`, for sums of

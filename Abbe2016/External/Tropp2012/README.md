@@ -6,12 +6,12 @@ Theorem 1.4: the paper's Theorem 5 and its reference [36].
 
 ## Statements
 
-- [`MatrixBernstein.lean`](MatrixBernstein.lean), `External.Tropp2012.matrixBernstein`: for
+- [`MatrixBernstein.lean`](MatrixBernstein.lean), [`External.Tropp2012.matrixBernstein`](MatrixBernstein.lean#L39): for
   independent random real symmetric matrices `X_k` of dimension `d` with integrable entries,
   `E X_k = 0` and `λ_max(X_k) ≤ R` almost surely, and every `t ≥ 0`,
   `P(λ_max(∑ X_k) ≥ t) ≤ d exp(-(t²/2)/(σ² + R t/3))`, `σ² = ‖∑ E X_k²‖`. Tropp states it for
   self-adjoint matrices; the paper applies it to real symmetric ones.
-- [`Bernstein.lean`](Bernstein.lean), `External.Tropp2012.bernstein`: the case of dimension `1`. For
+- [`Bernstein.lean`](Bernstein.lean), [`External.Tropp2012.bernstein`](Bernstein.lean#L139): the case of dimension `1`. For
   independent centred real random variables `X_1, …, X_N` with `X_i ≤ b` almost surely and
   `∑ E X_i² ≤ v`, and every `t ≥ 0`, `P(∑ X_i ≥ t) ≤ exp(-(t²/2)/(v + b t/3))`.
 
@@ -24,7 +24,7 @@ Theorem 1.4: the paper's Theorem 5 and its reference [36].
 
 ## Proofs
 
-- The matrix inequality is proved from `MatrixConcentration.bernstein_tail_real` of
+- The matrix inequality is proved from [`MatrixConcentration.bernstein_tail_real`](https://github.com/vltanh/lean4-matrix-concentration/blob/326ccec7e22c8b278f4eaee97e312186c46898fb/MatrixConcentration/Bernstein/Hermitian.lean#L149) of
   [lean4-matrix-concentration](https://github.com/vltanh/lean4-matrix-concentration), by Tropp's
   argument: Lieb's concavity theorem, the subadditivity of matrix cumulant generating functions, the
   master tail bound, and the Bernstein bound on the matrix moment generating function. The package

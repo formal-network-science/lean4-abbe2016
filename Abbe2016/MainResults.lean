@@ -41,6 +41,19 @@ theorem theorem1 (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) (h : (α + β)
   rw [sbmProb_mlFails]
   exact hm
 
+/-- "The maximum likelihood estimator does not coincide with the planted partition w.h.p." below the
+threshold (`rt:ml-fails-whp`, Section III): the probability that it fails tends to 1. Theorem 1
+gives a positive lower bound. For `β = 0` this is `beta_zero_failure`. -/
+theorem theorem1_whp (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) (h : (α + β) / 2 - √(α * β) < 1) :
+    Tendsto (fun m : ℕ => sbmProb (2 * m) (edgeProb α (2 * m)) (edgeProb β (2 * m))
+        (MLFails (edgeProb α (2 * m)) (edgeProb β (2 * m)))) atTop (𝓝 1) := by
+  rcases hβ.lt_or_eq with hβ0 | rfl
+  · simp only [sbmProb_mlFails]
+    exact theorem1_std_whp hβ0 hβα h
+  · refine beta_zero_failure hβα.le ?_
+    simp only [mul_zero, Real.sqrt_zero, sub_zero, add_zero] at h
+    linarith
+
 /-- No estimator succeeds below the threshold (`rt:map-optimal` with Theorem 1). -/
 theorem theorem1_estimator (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α)
     (h : (α + β) / 2 - √(α * β) < 1) :

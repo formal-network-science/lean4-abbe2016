@@ -404,6 +404,91 @@ theorem condition21_iff (σ : Fin n → Bool) (hσ : σ ∈ balancedLabellings n
       exact (mul_eq_zero.1 hgx).resolve_right this
     rw [← hc, hc0, zero_smul]
 
+/-- "While this implies that the SDP achieves exact recovery it is not necessary"
+(`rt:sdp-not-necessary`, caption of Fig. 4, on condition (21)): on four vertices with the
+communities `{0, 1}` and `{2, 3}` and the single edge `{0, 1}`, `g gᵀ` is the unique solution of the
+SDP and condition (21) fails, since `C - Γ` also vanishes on `(0, 0, 1, -1)`. -/
+theorem condition21_not_necessary :
+    ∃ (σ : Fin 4 → Bool) (G : SimpleGraph (Fin 4)), σ ∈ balancedLabellings 4 ∧
+      SDPUniqueSolution (sdpMatrix G) (vecMulVec (signVector σ) (signVector σ)) ∧
+      ∀ p q : ℝ, ¬ Condition21 σ p q G := by
+  classical
+  set σ : Fin 4 → Bool := ![true, true, false, false] with hσ
+  set G : SimpleGraph (Fin 4) := SimpleGraph.edge 0 1 with hG
+  have hadj : ∀ i j : Fin 4, G.Adj i j ↔ (i = 0 ∧ j = 1 ∨ i = 1 ∧ j = 0) := by
+    intro i j
+    rw [hG, SimpleGraph.edge_adj]
+    revert i j
+    decide
+  have hB : sdpMatrix G = !![0, 1, -1, -1; 1, 0, -1, -1; -1, -1, 0, -1; -1, -1, -1, 0] := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [sdpMatrix, hadj]
+  refine ⟨σ, G, by decide, ⟨?_, fun X hX hne => ?_⟩, fun p q h => ?_⟩
+  · exact (sdp_relaxation (sdpMatrix G) (signVector σ) fun i => by
+      simp only [signVector]; split <;> simp).1
+  · by_contra hle
+    push Not at hle
+    obtain ⟨hpsd, hdiag⟩ := hX
+    have hsym : ∀ i j, X i j = X j i := fun i j => by
+      simpa using (hpsd.isHermitian.apply i j).symm
+    -- `Tr(B X) = 4 X₀₁ + 4 - 1ᵀ X 1`, where `X₀₁ ≤ 1` and `1ᵀ X 1 ≥ 0`
+    have h1 := hpsd.dotProduct_mulVec_nonneg ![1, -1, 0, 0]
+    have h2 := hpsd.dotProduct_mulVec_nonneg ![1, 1, 1, 1]
+    have e1 : star ![(1 : ℝ), -1, 0, 0] ⬝ᵥ (X *ᵥ ![1, -1, 0, 0]) = 2 - 2 * X 0 1 := by
+      simp [dotProduct, Matrix.mulVec, Fin.sum_univ_four, hdiag, hsym 1 0]
+      ring
+    have e2 : star ![(1 : ℝ), 1, 1, 1] ⬝ᵥ (X *ᵥ ![1, 1, 1, 1]) =
+        4 + 2 * (X 0 1 + X 0 2 + X 0 3 + X 1 2 + X 1 3 + X 2 3) := by
+      simp [dotProduct, Matrix.mulVec, Fin.sum_univ_four, hdiag, hsym 1 0, hsym 2 0, hsym 2 1,
+        hsym 3 0, hsym 3 1, hsym 3 2]
+      ring
+    have htr : ∀ Y : Matrix (Fin 4) (Fin 4) ℝ,
+        (sdpMatrix G * Y).trace = ∑ i, ∑ j, sdpMatrix G i j * Y j i := fun Y => by
+      simp only [Matrix.trace, Matrix.diag_apply, Matrix.mul_apply]
+    have hT : (sdpMatrix G * X).trace =
+        2 * (X 0 1 - X 0 2 - X 0 3 - X 1 2 - X 1 3 - X 2 3) := by
+      rw [htr, hB]
+      simp [Fin.sum_univ_four, hsym 1 0, hsym 2 0, hsym 2 1, hsym 3 0, hsym 3 1, hsym 3 2]
+      ring
+    have hT0 : (sdpMatrix G * vecMulVec (signVector σ) (signVector σ)).trace = 8 := by
+      rw [htr, hB]
+      simp [Fin.sum_univ_four, vecMulVec_apply, signVector, hσ]
+      norm_num
+    rw [hT, hT0] at hle
+    rw [e1] at h1
+    rw [e2] at h2
+    -- equality puts `(1, -1, 0, 0)` and `1` in the kernel of `X`
+    have k1 := hpsd.dotProduct_mulVec_zero_iff.1 (e1.trans (by linarith))
+    have k2 := hpsd.dotProduct_mulVec_zero_iff.1 (e2.trans (by linarith))
+    have r1 : ∀ i, X i 0 = X i 1 := fun i => by
+      have := congrFun k1 i
+      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_four] at this
+      linarith
+    have r2 : ∀ i, X i 0 + X i 1 + X i 2 + X i 3 = 0 := fun i => by
+      have := congrFun k2 i
+      simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_four] using this
+    refine hne (Matrix.ext fun i j => ?_)
+    have d0 := hdiag 0; have d1 := hdiag 1; have d2 := hdiag 2; have d3 := hdiag 3
+    have a0 := r1 0; have a1 := r1 1; have a2 := r1 2; have a3 := r1 3
+    have b0 := r2 0; have b1 := r2 1; have b2 := r2 2; have b3 := r2 3
+    have s1 := hsym 0 1; have s2 := hsym 0 2; have s3 := hsym 0 3
+    have s4 := hsym 1 2; have s5 := hsym 1 3; have s6 := hsym 2 3
+    fin_cases i <;> fin_cases j <;> simp [vecMulVec_apply, signVector, hσ] <;> linarith
+  · have := h.2 ![0, 0, 1, -1] (fun h0 => by simpa using congrFun h0 2)
+      (by simp [dotProduct, Fin.sum_univ_four, signVector, hσ])
+    have hentry : ∀ i j : Fin 4, 2 ≤ i → 2 ≤ j → certMatrix σ G i j = 1 := by
+      intro i j hi hj
+      have h0 : ∀ v, ¬ G.Adj i v := fun v => by rw [hadj]; revert i v; decide
+      have hL : sbmLaplacian σ G i j = 0 := by
+        simp only [sbmLaplacian, degPlus, degMinus, adjMatrix, Matrix.sub_apply,
+          Matrix.diagonal_apply, Matrix.of_apply]
+        simp [h0]
+      rw [certMatrix, Matrix.add_apply, Matrix.smul_apply, hL]
+      simp [onesMatrix]
+    rw [gammaMatrix, sub_sub_cancel] at this
+    simp [dotProduct, Matrix.mulVec, Fin.sum_univ_four, hentry 2 2, hentry 2 3, hentry 3 2,
+      hentry 3 3] at this
+
 /-- `X₀` is the unique solution of (17) for `B` exactly when `X₀` permuted is the unique solution
 for `B` permuted: the feasible set, and the trace of `B X`, are invariant under a simultaneous
 permutation of the rows and columns. -/

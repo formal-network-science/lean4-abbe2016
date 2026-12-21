@@ -51,7 +51,7 @@ failures. "With high probability" means with a probability that tends to `1` as 
   on `G ∩ H₁`, and flips each vertex with more neighbours of `G \ H₁` in the opposite community
   than in its own, unless the numbers of flips in the two communities differ.
 - `partialRecovery_exists`: such a partial recovery procedure, computed in polynomial time, exists
-  for `α > β ≥ 0` (the paper takes it from Massoulié's algorithm, whose theorem gives less), so that
+  for `α > β ≥ 0` (the paper cites Massoulié's algorithm for it), so that
   `theorem4` and `theorem4_polyTime` apply.
 - `theorem4_polyTime` (Theorem 4 with the efficiency of its algorithm): if the partial recovery is
   computed in polynomial time, so is the algorithm of Theorem 4, from the adjacency matrices of the

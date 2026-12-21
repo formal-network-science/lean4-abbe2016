@@ -71,6 +71,7 @@ import all MatrixConcentration.ForMathlib.LaplaceMatrixIntegral
 import all MatrixConcentration.ForMathlib.LaplaceTraceFunction
 import all MatrixConcentration.ForMathlib.LiebFunctionalCalculus
 import all MatrixConcentration.ForMathlib.LiebPartialMaximization
+import all MatrixConcentration.ForMathlib.LiebSemidefiniteOrder
 import all MatrixConcentration.ForMathlib.LiebUnitaryCompletion
 import all MatrixConcentration.Laplace.Cgf
 import all MatrixConcentration.Laplace.Eigenvalues
@@ -78,15 +79,20 @@ import all MatrixConcentration.Laplace.LambdaMax
 import all MatrixConcentration.Laplace.Master
 import all MatrixConcentration.Laplace.Subadditivity
 import all MatrixConcentration.Laplace.TraceExp
+import all MatrixConcentration.Lieb.Inverse
 import all MatrixConcentration.Lieb.Kronecker
+import all MatrixConcentration.Lieb.LogIntegral
+import all MatrixConcentration.Lieb.Logarithm
 import all MatrixConcentration.Lieb.OperatorConvex
 import all MatrixConcentration.Lieb.OperatorJensen
 import all MatrixConcentration.Lieb.Perspective
 import all MatrixConcentration.Lieb.RelativeEntropy
+import all MatrixConcentration.Lieb.SquareRoot
 import all MatrixConcentration.Lieb.Theorem
 import all MatrixConcentration.Lieb.TraceInequalities
 import all Complexity.ElliptopeSDP.Algorithm
 import all Complexity.ElliptopeSDP.Approximation
+import all Complexity.ElliptopeSDP.Bridge
 import all Complexity.ElliptopeSDP.Defs
 import all Complexity.ElliptopeSDP.Diagonalization
 import all Complexity.ElliptopeSDP.FaddeevLeVerrier
@@ -94,9 +100,12 @@ import all Complexity.ElliptopeSDP.LogBarrier
 import all Complexity.ElliptopeSDP.NewtonStep
 import all Complexity.ElliptopeSDP.PathFollowing
 import all Complexity.ElliptopeSDP.PolyTime
+import all Complexity.ElliptopeSDP.Statement
+import all Complexity.MinBisection.Bridge
 import all Complexity.MinBisection.NPComplete
 import all Complexity.MinBisection.Problem
 import all Complexity.MinBisection.Reduction
+import all Complexity.MinBisection.Statement
 
 /-!
 # Axiom and dependency audit
@@ -219,6 +228,8 @@ meta def paperResults : List (String × Name) :=
    ("Eq. (52)", ``Abbe2016.eq52),
    ("eq:lemma10-rate", ``Abbe2016.lemma10_rate),
    ("rt:fig4", ``Abbe2016.thresholdF_eq_one_iff),
+   ("rt:sdp-not-necessary", ``Abbe2016.condition21_not_necessary),
+   ("rt:ml-fails-whp", ``Abbe2016.theorem1_whp),
    ("rt:beta0-needs-2", ``Abbe2016.beta_zero_at_two),
    ("rt:connectivity-threshold", ``Abbe2016.connectivity_threshold),
    ("rt:p-eq-q", ``Abbe2016.p_eq_q_impossible),
