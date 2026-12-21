@@ -21,6 +21,13 @@ name = "NetSciStatistics"
 git = "https://github.com/formal-network-science/lean4-netsci-statistics"
 rev = "dd55ba91a66d9c34f4fc7af3a04a4f5f827b556e"
 
+# Matrix concentration inequalities: Lieb's theorem and the matrix Bernstein inequality (Tropp), and
+# the spectral norm of sparse random graphs (Feige and Ofek).
+[[require]]
+name = "MatrixConcentration"
+git = "https://github.com/vltanh/lean4-matrix-concentration"
+rev = "2afcbeb3beceec74ae413c1818a85b39a6b29af3"
+
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"

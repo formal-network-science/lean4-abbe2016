@@ -1,6 +1,7 @@
 module
 
 public import Mathlib
+public import MatrixConcentration.FeigeOfek.Theorem
 
 /-! # Feige and Ofek (2005): the spectral norm of a sparse random graph
 
@@ -9,7 +10,11 @@ Algorithms 27(2), 251–275 (2005), <https://doi.org/10.1002/rsa.20089>, in the 
 A. Rao, V. Vu, *Stochastic block model and community detection in sparse graphs: a spectral
 algorithm with optimal rate of recovery*, COLT 2015, <https://arxiv.org/abs/1501.05021>: for a
 random graph with independent edges of probabilities at most `d / n`, the centred adjacency matrix
-restricted to a set of vertices of bounded degree has spectral norm `O(√d)`. -/
+restricted to a set of vertices of bounded degree has spectral norm `O(√d)`.
+
+It is proved from the theorem of the package lean4-matrix-concentration
+(`MatrixConcentration.feigeOfek`), whose proof is Feige and Ofek's, as Chin, Rao and Vu give it:
+light and heavy couples, a net of the unit ball, and the discrepancy property. -/
 
 @[expose] public section
 
@@ -34,6 +39,14 @@ theorem opNorm_restrict_sub_le {r K : ℝ} (hr : 0 < r) (hK : 0 < K) :
           (∀ i ∈ S, ∑ j ∈ S, A ω i j ≤ K * d) →
             ‖Matrix.of fun i j => if i ∈ S ∧ j ∈ S then A ω i j - ∫ ω', A ω' i j ∂μ else 0‖ ≤
               C * √d} := by
-  sorry
+  obtain ⟨C, hC, h⟩ := MatrixConcentration.feigeOfek hr hK
+  refine ⟨C, hC, fun n d hn hd Ω _ μ _ A hmeas hsymm hdiag h01 hindep hp => ?_⟩
+  have hrestrict : ∀ ω (S : Finset (Fin n)),
+      MatrixConcentration.restrict S (A ω - MatrixConcentration.expect μ A) =
+        Matrix.of fun i j => if i ∈ S ∧ j ∈ S then A ω i j - ∫ ω', A ω' i j ∂μ else 0 := by
+    intro ω S
+    ext i j
+    simp [MatrixConcentration.restrict, MatrixConcentration.expect]
+  simpa only [hrestrict] using h n d hn hd μ A hmeas hsymm hdiag h01 hindep hp
 
 end External.FeigeOfek2005

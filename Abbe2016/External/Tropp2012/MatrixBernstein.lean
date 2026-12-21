@@ -1,6 +1,7 @@
 module
 
 public import Mathlib
+public import MatrixConcentration.Bernstein.Hermitian
 
 /-! # Tropp (2012): the matrix Bernstein inequality
 
@@ -14,7 +15,12 @@ every `t ≥ 0`,
 The paper uses it for real symmetric matrices (Lemmas 12 and 13), the form stated here. The
 expectations are taken entrywise, of integrable entries (the existence of `E X_k` and of `E X_k²`,
 which Tropp's statement presumes), `λ_max` is the largest eigenvalue (`lambdaMax`, the supremum of
-the real spectrum), and `‖·‖` the spectral norm. -/
+the real spectrum), and `‖·‖` the spectral norm.
+
+It is proved from the matrix Bernstein inequality of the package lean4-matrix-concentration
+(`MatrixConcentration.bernstein_tail_real`), whose proof is Tropp's: Lieb's concavity theorem, the
+subadditivity of the matrix cumulant generating functions, the master tail bound and the bound on
+the matrix moment generating function. -/
 
 @[expose] public section
 
@@ -41,6 +47,13 @@ theorem matrixBernstein {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsP
     μ.real {ω | t ≤ lambdaMax (∑ k, X k ω)} ≤
       d * exp (-(t ^ 2 / 2) /
         (‖Matrix.of fun i j => ∑ k, ∫ ω, (X k ω * X k ω) i j ∂μ‖ + R * t / 3)) := by
-  sorry
+  have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
+  have hvar : (∑ k, MatrixConcentration.expect μ fun ω => X k ω * X k ω) =
+      Matrix.of fun i j => ∑ k, ∫ ω, (X k ω * X k ω) i j ∂μ := by
+    ext i j
+    simp [Matrix.sum_apply, MatrixConcentration.expect]
+  have h := MatrixConcentration.bernstein_tail_real hmeas hindep hsymm hint hint2
+    (fun k => by ext i j; simpa [MatrixConcentration.expect] using hmean k i j) hR ht
+  rwa [hvar, Fintype.card_fin] at h
 
 end External.Tropp2012

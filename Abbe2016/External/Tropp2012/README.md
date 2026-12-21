@@ -19,6 +19,10 @@ matrix, written as sums over the pairs of vertices of independent mean-zero matr
 
 ## Proof
 
-By Tropp's argument: Lieb's concavity theorem, the subadditivity of matrix cumulant generating
-functions, the master tail bound, and the Bernstein bound on the matrix moment generating
-function. Not proved yet.
+From `MatrixConcentration.bernstein_tail_real` of
+[lean4-matrix-concentration](https://github.com/vltanh/lean4-matrix-concentration), by Tropp's
+argument: Lieb's concavity theorem, the subadditivity of matrix cumulant generating functions, the
+master tail bound, and the Bernstein bound on the matrix moment generating function. The package
+follows the account of J. A. Tropp, *An introduction to matrix concentration inequalities*,
+Foundations and Trends in Machine Learning 8(1–2), 1–230 (2015),
+[arXiv:1501.01571](https://arxiv.org/abs/1501.01571).
