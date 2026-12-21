@@ -16,9 +16,10 @@ The abstract says that maximum likelihood "is in the worst-case NP-hard", and Se
 "amounts to finding a balanced cut (a bisection) of the graph which minimizes the number of edges
 across the cut (in the case `a > b`), i.e., the min-bisection problem, which is well-known to be
 NP-hard". Minimum bisection is NP-complete by the reduction of Garey, Johnson and Stockmeyer (1976),
-proved in the package Complexity (`MinBisection_npComplete`). Here: an estimator that returns a
-labelling of largest likelihood for every graph cannot be computed in polynomial time, unless every
-problem of NP is in P (`maximumLikelihood_npHard`). -/
+proved in the package Complexity (`MinBisection_npComplete`). Here every problem of
+NP is reduced to maximum likelihood (`maximumLikelihood_npHard`), so that an estimator that returns
+a labelling of largest likelihood for every graph cannot be computed in polynomial time unless every
+problem of NP is in P (`NP_subset_P_of_maximumLikelihood`). -/
 
 @[expose] public section
 
@@ -106,28 +107,34 @@ theorem length_instanceCut_ofSimpleGraph (G : SimpleGraph (Fin n)) [DecidableRel
       ((Graph.adjBool_eq_true_iff _ _ _).1 hadj)
 
 /-- **Maximum likelihood is NP-hard in the worst case** (`rt:ml-np-hard`, the abstract and
-Section III): let `0 < q < p < 1`, and let `ml` return, for every graph with an even number of
-vertices, a balanced labelling of largest likelihood. If `ml` is computed in polynomial time, then
-every problem of NP is in P. -/
+Section III), for all constants `0 < q < p < 1`: every problem `A` of NP reduces to it in polynomial
+time. The function `g` takes an instance `a` of `A` to the adjacency matrix of a graph on an even
+number of vertices, and `h` decides whether `a ∈ A` from `a` and any balanced labelling of largest
+likelihood given that graph, whichever it is. The labellings of largest likelihood are the minimum
+bisections, whatever `p` and `q` are. -/
 theorem maximumLikelihood_npHard {p q : ℝ} (hq : 0 < q) (hqp : q < p) (hp : p < 1)
-    (ml : (n : ℕ) → SimpleGraph (Fin n) → Fin n → Bool)
-    (hml : ∀ (m : ℕ) (G : SimpleGraph (Fin (2 * m))),
-      ml (2 * m) G ∈ balancedLabellings (2 * m) ∧
-        ∀ τ ∈ balancedLabellings (2 * m), graphProb p q τ G ≤ graphProb p q (ml (2 * m) G) G)
-    (hpoly : PolyTimeEstimator ml) {α : Type} (enc : α ↪ List Bool) : NP enc ⊆ P enc := by
+    {α : Type} {enc : α ↪ List Bool} {A : Set α} (hA : A ∈ NP enc) :
+    ∃ (g : α → List (List Bool)) (h : α × List Bool → Bool),
+      ComputableInPolyTime g enc encRows ∧
+      ComputableInPolyTime h (encProd enc encLabels) encBool ∧
+      ∀ a, ∃ (m : ℕ) (G : SimpleGraph (Fin (2 * m))), g a = graphRows G ∧
+        ∀ τ ∈ balancedLabellings (2 * m),
+          (∀ τ' ∈ balancedLabellings (2 * m), graphProb p q τ' G ≤ graphProb p q τ G) →
+            (a ∈ A ↔ h (a, List.ofFn τ) = true) := by
   classical
-  intro A hA
-  obtain ⟨f, hf, hfml⟩ := hpoly
   obtain ⟨g, hg, h⟩ := MinBisection_npHard_simpleGraph hA
-  have hlab : ComputableInPolyTime (fun a => f (instanceRows (g a))) enc encLabels :=
-    (polyTime_iff.1 hf).comp (computableInPolyTime_instanceRows.comp hg)
-  refine mem_P.2 ⟨fun a => decide ((instanceCut (g a) (f (instanceRows (g a)))).length ≤
-    (g a).bound), computableInPolyTime_instanceCut_le.comp (hg.prod hlab), fun a => ?_⟩
+  refine ⟨fun a => instanceRows (g a), fun e =>
+    decide ((instanceCut (g e.1) e.2).length ≤ (g e.1).bound),
+    computableInPolyTime_instanceRows.comp hg,
+    computableInPolyTime_instanceCut_le.comp
+      ((hg.comp (ComputableInPolyTime.fst _ _)).prod (ComputableInPolyTime.snd _ _)),
+    fun a => ?_⟩
   obtain ⟨m, G, hG, K, hga, hiff⟩ := h a
-  obtain ⟨hbal, hmax⟩ := hml m G
+  refine ⟨m, G, by simp only [hga, instanceRows_ofSimpleGraph], fun τ hbal hmax => ?_⟩
   have hbound : (g a).bound = K := by rw [hga]; rfl
-  rw [hiff, decide_eq_true_eq, hbound, hga, instanceRows_ofSimpleGraph, hfml,
-    length_instanceCut_ofSimpleGraph]
+  rw [hiff, decide_eq_true_eq]
+  simp only [hbound]
+  rw [hga, length_instanceCut_ofSimpleGraph]
   -- the cut of a labelling is the number of edges between a side and its complement
   have hcut : ∀ S : Finset (Fin (2 * m)),
       #(G.interedges S Sᶜ) = cutSize G fun v => decide (v ∈ S) := by
@@ -146,11 +153,30 @@ theorem maximumLikelihood_npHard {p q : ℝ} (hq : 0 < q) (hqp : q < p) (hp : p 
     exact absurd (hmax _ hSb)
       (not_le.2 (ub_graphProb_lt_of_cut_lt hq hqp hp hbal hSb G (not_le.1 hlt)))
   · intro hK
-    refine ⟨univ.filter fun v => ml (2 * m) G v = true, ?_, ?_⟩
+    refine ⟨univ.filter fun v => τ v = true, ?_, ?_⟩
     · have := hbal
       simp only [balancedLabellings, mem_filter, mem_univ, true_and] at this
       omega
     · rw [hcut]
       simpa using hK
+
+/-- If an estimator that returns, for every graph with an even number of vertices, a balanced
+labelling of largest likelihood is computed in polynomial time, then every problem of NP is
+in P. -/
+theorem NP_subset_P_of_maximumLikelihood {p q : ℝ} (hq : 0 < q) (hqp : q < p) (hp : p < 1)
+    (ml : (n : ℕ) → SimpleGraph (Fin n) → Fin n → Bool)
+    (hml : ∀ (m : ℕ) (G : SimpleGraph (Fin (2 * m))),
+      ml (2 * m) G ∈ balancedLabellings (2 * m) ∧
+        ∀ τ ∈ balancedLabellings (2 * m), graphProb p q τ G ≤ graphProb p q (ml (2 * m) G) G)
+    (hpoly : PolyTimeEstimator ml) {α : Type} (enc : α ↪ List Bool) : NP enc ⊆ P enc := by
+  intro A hA
+  obtain ⟨f, hf, hfml⟩ := hpoly
+  obtain ⟨g, h, hg, hh, hgh⟩ := maximumLikelihood_npHard hq hqp hp hA
+  refine mem_P.2 ⟨fun a => h (a, f (g a)),
+    hh.comp (ComputableInPolyTime.id'.prod ((polyTime_iff.1 hf).comp hg)), fun a => ?_⟩
+  obtain ⟨m, G, hga, hiff⟩ := hgh a
+  obtain ⟨hbal, hmax⟩ := hml m G
+  simp only [hga, hfml]
+  exact hiff _ hbal hmax
 
 end Abbe2016

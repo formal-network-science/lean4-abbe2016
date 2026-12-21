@@ -12,10 +12,10 @@ import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime
 
 /-! # Recovery by the semidefinite program in polynomial time
 
-Section VI: "the optimization problem (17) is an SDP and any SDP can be solved in polynomial time
-using methods such as the Interior Point Method. Hence if we can prove that the solution of (17) is
-`g`, then we will have proved that the algorithm can recover the correct choice of communities in
-polynomial time."
+Section VII-A: "the optimization problem (17) is an SDP (Semidefinite Program) and any SDP can be
+solved in polynomial time using methods such as the Interior Point Method. Hence if we can prove
+that the solution of (17) is `g`, then we will have proved that the algorithm can recover the
+correct choice of communities in polynomial time."
 
 An interior point method returns a matrix whose value is within a prescribed error of the optimum,
 not the optimum itself. The package Complexity has one for the program (17), the logarithmic
@@ -48,7 +48,8 @@ def sdpRows (A : List (List Bool)) : List (List ℤ) :=
   (List.range A.length).map fun i => (List.range A.length).map fun j =>
     if i = j then 0 else if (A.getD i []).getD j false = true then 1 else -1
 
-/-- The approximate solution of the program (17) by the interior point method, from the rows of the adjacency matrix. -/
+/-- The approximate solution of the program (17) by the interior point method, from the rows of the
+adjacency matrix. -/
 def sdpSolution (A : List (List Bool)) : List (List ℤ) × ℕ :=
   ElliptopeSDP.approx (sdpRows A, sdpPrecision A.length)
 
@@ -58,7 +59,7 @@ def sdpLabels (A : List (List Bool)) : List Bool :=
   (List.range A.length).map fun i =>
     decide (0 < ElliptopeSDP.ent (sdpSolution A).1 0 i)
 
-/-- The estimator of Section VI: solve the semidefinite program (17) by the interior point method,
+/-- The estimator of Section VII-A: solve the semidefinite program (17) by the interior point method,
 and read the communities off the first row of the solution. -/
 noncomputable def sdpEstimator (n : ℕ) (G : SimpleGraph (Fin n)) : Fin n → Bool :=
   fun i => (sdpLabels (graphRows G)).getD i false
@@ -91,7 +92,7 @@ theorem computableInPolyTime_sdpLabels : ComputableInPolyTime sdpLabels encRows 
 theorem length_graphRows {n : ℕ} (G : SimpleGraph (Fin n)) : (graphRows G).length = n := by
   simp [graphRows]
 
-/-- **The estimator is computed in polynomial time** (`rt:sdp-polytime`, Section VI: "any SDP can be
+/-- **The estimator is computed in polynomial time** (`rt:sdp-polytime`, Section VII-A: "any SDP can be
 solved in polynomial time using methods such as the Interior Point Method"): the program (17) is
 solved to within `1 / sdpPrecision n` by the interior point method. -/
 theorem sdpEstimator_polyTime : PolyTimeEstimator sdpEstimator := by

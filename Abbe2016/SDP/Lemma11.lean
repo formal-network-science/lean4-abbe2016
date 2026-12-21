@@ -579,7 +579,8 @@ for the degrees (`l11_max_degree`), and the margins `η n (n - 2β log n)` on `1
 (`l11_condition21_of_gap`). Without the margin the two bounds do not imply condition (21): on six
 vertices there are graphs where both hold and `C - Γ` is not positive semidefinite. The bounds of
 Lemmas 12 and 13 hold with a margin (`lemma12_margin`, `lemma13_margin`), so Theorem 3 uses this
-form. -/
+form. It keeps the two hypotheses of the paper's lemma, although the first one always holds, by
+`lemma12_margin`. -/
 theorem lemma11_margin {α β η : ℝ} (hβ : 0 ≤ β) (hβα : β < α) (hη : 0 < η)
     (h : ∃ ε : ℝ, 0 < ε ∧ ∀ᶠ m : ℕ in atTop,
       stdProb α β m (fun G => (1 - η) * (2 * m - 2 * β * log (2 * m)) ≤

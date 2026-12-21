@@ -98,8 +98,8 @@ theorem theorem2 (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) (h : 1 < (α +
 
 /-- **Theorem 3** (`theorem:main_SDP_provenintheappendix`): under the condition
 `(α - β)² > 8(α + β) + (8/3)(α - β)`, the unique solution of the SDP (17) is `g gᵀ` with high
-probability, so that solving it recovers the communities. The statement is about the SDP's solution,
-not about the time that computing it takes. -/
+probability, so that solving it recovers the communities. `theorem3_polyTime` is the recovery in
+polynomial time. -/
 theorem theorem3 (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α)
     (h : 8 * (α + β) + 8 / 3 * (α - β) < (α - β) ^ 2) :
     Tendsto (fun m : ℕ => sbmProb (2 * m) (edgeProb α (2 * m)) (edgeProb β (2 * m))

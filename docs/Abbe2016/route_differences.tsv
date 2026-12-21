@@ -1,6 +1,5 @@
 # label	±other	reason
 eq:comesfromBernstein	-lemma:pnk_fromCLT_ITub	Eq. (13) holds for every n with no o(1) in the exponent, and Lemma 8, which the paper cites for it, gives it only with an o(1): it is proved by the exact Chernoff bound P(Z >= W) <= inf_t E exp(t (Z - W)).
-eq:outsidelemmaboundpf5_IT_ub	-eq:comesfromBernstein	Eq. (14) has an o(1) in the exponent, which Lemma 8 allows: it is proved from Lemma 8 directly, the use that the paper announces for that lemma.
 theorem:main_SDP_provenintheappendix	+rt:sdp-relaxation	The feasibility of g g^T for the program (17), which the proof of Lemma 6 uses without saying so.
 lemma:lemma1SDP	+rt:sdp-relaxation	The feasibility of g g^T for the program (17), which the paper leaves implicit.
 lemma:lemma2SDP	+eq:20	The decomposition 2 L_SBM + 11^T = C - Gamma is computed entry by entry, and its diagonal is Eq. (20); the paper leaves this implicit.

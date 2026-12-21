@@ -44,16 +44,21 @@ failures. "With high probability" means with a probability that tends to `1` as 
 - `theorem4` (Theorem 4): if `α > β ≥ 0` and `(α + β)/2 - √(αβ) > 1`, then for every partial
   recovery procedure with the guarantee of Section VII-B (`PartialRecoveryGuarantee`: run with a
   parameter `C` on the model with edge probabilities `C α / n` and `C β / n`, it returns with high
-  probability a balanced partition correct on `(1 - δ(C)) n` vertices, `δ(C) → 0`), there is a
+  probability a balanced partition correct on `(1 - δ(C)) n` vertices, `δ(C) → 0`; the paper does
+  not say that the partition is balanced, which the last rule of the algorithm needs), there is a
   `C` such that the algorithm of Section VII-B recovers the partition with high probability. The
   algorithm draws an Erdős–Rényi graph `H₁` with edge probability `C / log n`, runs the procedure
   on `G ∩ H₁`, and flips each vertex with more neighbours of `G \ H₁` in the opposite community
   than in its own, unless the numbers of flips in the two communities differ.
-- `partialRecovery_exists`: such a partial recovery procedure exists for `α > β ≥ 0` (the paper
-  takes it from Massoulié's algorithm, whose theorem gives less), so that `theorem4` applies.
-- `theorem4_polyTime` (Theorem 4 with its efficiency): under the condition of Theorem 4, an estimator
-  computed in polynomial time from the adjacency matrices of the observed graph and of an
-  independent Erdős–Rényi graph recovers the partition with high probability.
+- `partialRecovery_exists`: such a partial recovery procedure, computed in polynomial time, exists
+  for `α > β ≥ 0` (the paper takes it from Massoulié's algorithm, whose theorem gives less), so that
+  `theorem4` and `theorem4_polyTime` apply.
+- `theorem4_polyTime` (Theorem 4 with the efficiency of its algorithm): if the partial recovery is
+  computed in polynomial time, so is the algorithm of Theorem 4, from the adjacency matrices of the
+  observed graph and of `H₁`. The time to draw `H₁` is not counted.
+
+The abstract also says that maximum likelihood is NP-hard in the worst case. This known fact, about
+minimum bisection, is not among the statements here.
 
 ## Compared theorems
 
@@ -164,7 +169,8 @@ noncomputable def agreement {n : ℕ} (σ τ : Fin n → Bool) : ℕ :=
 /-- The guarantee that Section VII-B takes from partial recovery: for every large `C`, the
 procedure `PR C`, run on a graph of the model with edge probabilities `C α / n` and `C β / n`,
 returns with high probability a balanced partition correct on at least `(1 - δ(C)) n` vertices,
-where `δ(C) → 0` as `C → ∞`. -/
+where `δ(C) → 0` as `C → ∞`. The paper does not say that the partition is balanced; the rule of
+`localImprovement` on the numbers of flips needs it. -/
 def PartialRecoveryGuarantee (α β : ℝ) (PR : ℝ → (n : ℕ) → SimpleGraph (Fin n) → Fin n → Bool) :
     Prop :=
   ∃ δ : ℝ → ℝ, Tendsto δ atTop (𝓝 0) ∧ ∀ᶠ C in atTop,
@@ -203,7 +209,8 @@ def PolyTimeEstimator (est : (n : ℕ) → SimpleGraph (Fin n) → Fin n → Boo
     ∀ (n : ℕ) (G : SimpleGraph (Fin n)), f (graphRows G) = List.ofFn (est n G)
 
 /-- The estimator `est`, which reads the observed graph `G` and a graph `H` that it has drawn, is
-computed in polynomial time from the two adjacency matrices. -/
+computed in polynomial time from the two adjacency matrices. The time to draw `H` is not
+counted. -/
 def PolyTimeEstimatorWith
     (est : (n : ℕ) → SimpleGraph (Fin n) → SimpleGraph (Fin n) → Fin n → Bool) : Prop :=
   ∃ f : List (List Bool) × List (List Bool) → List Bool,
@@ -289,22 +296,29 @@ theorem theorem4 (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) (h : 1 < (α +
 
 /-- **Partial recovery** (`rt:partial-recovery`, Section VII-B: the guarantee that the paper takes
 from Massoulié's algorithm): for `α > β ≥ 0` there is a partial recovery procedure with the
-guarantee of `PartialRecoveryGuarantee`. With `theorem4`, the algorithm of Section VII-B, run with
-it, recovers the communities with high probability whenever `(α + β)/2 - √(αβ) > 1`. -/
+guarantee of `PartialRecoveryGuarantee`, computed in polynomial time for every value of its
+parameter `C`. With it, `theorem4` and `theorem4_polyTime` apply to all `α > β ≥ 0` with
+`(α + β)/2 - √(αβ) > 1`. -/
 theorem partialRecovery_exists (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) :
-    ∃ PR : ℝ → (n : ℕ) → SimpleGraph (Fin n) → Fin n → Bool, PartialRecoveryGuarantee α β PR := by
+    ∃ PR : ℝ → (n : ℕ) → SimpleGraph (Fin n) → Fin n → Bool,
+      (∀ C, PolyTimeEstimator (PR C)) ∧ PartialRecoveryGuarantee α β PR := by
   sorry
 
-/-- **Theorem 4, in polynomial time** (Section VII-B gives "an efficient algorithm"). Let
-`α > β ≥ 0`. If `(α + β)/2 - √(αβ) > 1`, there are `C > 0` and an estimator, computed in polynomial
-time from the observed graph and an independent Erdős–Rényi graph with edge probability `C / log n`,
-that recovers the communities with high probability. -/
+/-- **Theorem 4, in polynomial time** (Section VII-B gives "an efficient algorithm ..., using an
+efficient partial recovery algorithm, followed by a procedure of local improvements"). Let
+`α > β ≥ 0`. If `(α + β)/2 - √(αβ) > 1`, then for a partial recovery procedure computed in polynomial
+time, with the guarantee of Section VII-B, there exists `C` such that the algorithm of
+Section VII-B is computed in polynomial time from the observed graph and the graph `H₁` that it
+draws, and recovers the communities with high probability. -/
 theorem theorem4_polyTime (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α)
-    (h : 1 < (α + β) / 2 - √(α * β)) :
-    ∃ C > 0, ∃ est : (n : ℕ) → SimpleGraph (Fin n) → SimpleGraph (Fin n) → Fin n → Bool,
-      PolyTimeEstimatorWith est ∧ Tendsto (fun m : ℕ =>
+    (h : 1 < (α + β) / 2 - √(α * β))
+    (PR : ℝ → (n : ℕ) → SimpleGraph (Fin n) → Fin n → Bool)
+    (hpoly : ∀ C, PolyTimeEstimator (PR C)) (hPR : PartialRecoveryGuarantee α β PR) :
+    ∃ C > 0, PolyTimeEstimatorWith (fun n G H₁ => twoStageAlgorithm (PR C n) G H₁) ∧
+      Tendsto (fun m : ℕ =>
         sbmERProb (2 * m) (edgeProb α (2 * m)) (edgeProb β (2 * m)) (min 1 (C / Real.log (2 * m)))
-          (fun σ G H₁ => SamePartition σ (est (2 * m) G H₁))) atTop (𝓝 1) := by
+          (fun σ G H₁ => SamePartition σ (twoStageAlgorithm (PR C (2 * m)) G H₁)))
+        atTop (𝓝 1) := by
   sorry
 
 /-- The model is a probability distribution: the sure event has probability `1`, for

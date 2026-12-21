@@ -13,8 +13,9 @@ The definitions that the Challenge states its theorems with, between the markers
 (formalize-math-paper, `references/palomar.md`, Section 2).
 
 This module imports exactly what the Challenge imports: Lean, Mathlib and CSLib (the Turing machines
-and the encodings, for the polynomial-time statements), and nothing from this project, from `NetworkScience` or from any other repository of the collection. The library proves
-that these definitions agree with those of `NetworkScience` that it uses.
+and the encodings, for the polynomial-time statements), and nothing from this project, from
+`NetworkScience` or from any other repository of the collection. The library proves that these
+definitions agree with those of `NetworkScience` that it uses.
 
 ## Conventions
 
@@ -140,7 +141,8 @@ noncomputable def agreement {n : ℕ} (σ τ : Fin n → Bool) : ℕ :=
 /-- The guarantee that Section VII-B takes from partial recovery: for every large `C`, the
 procedure `PR C`, run on a graph of the model with edge probabilities `C α / n` and `C β / n`,
 returns with high probability a balanced partition correct on at least `(1 - δ(C)) n` vertices,
-where `δ(C) → 0` as `C → ∞`. -/
+where `δ(C) → 0` as `C → ∞`. The paper does not say that the partition is balanced; the rule of
+`localImprovement` on the numbers of flips needs it. -/
 def PartialRecoveryGuarantee (α β : ℝ) (PR : ℝ → (n : ℕ) → SimpleGraph (Fin n) → Fin n → Bool) :
     Prop :=
   ∃ δ : ℝ → ℝ, Tendsto δ atTop (𝓝 0) ∧ ∀ᶠ C in atTop,
@@ -179,7 +181,8 @@ def PolyTimeEstimator (est : (n : ℕ) → SimpleGraph (Fin n) → Fin n → Boo
     ∀ (n : ℕ) (G : SimpleGraph (Fin n)), f (graphRows G) = List.ofFn (est n G)
 
 /-- The estimator `est`, which reads the observed graph `G` and a graph `H` that it has drawn, is
-computed in polynomial time from the two adjacency matrices. -/
+computed in polynomial time from the two adjacency matrices. The time to draw `H` is not
+counted. -/
 def PolyTimeEstimatorWith
     (est : (n : ℕ) → SimpleGraph (Fin n) → SimpleGraph (Fin n) → Fin n → Bool) : Prop :=
   ∃ f : List (List Bool) × List (List Bool) → List Bool,

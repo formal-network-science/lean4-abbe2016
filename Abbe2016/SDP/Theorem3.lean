@@ -471,7 +471,7 @@ open scoped Matrix.Norms.L2Operator in
 
 The paper prints `-2M` for `P (∑_{i<j, j ∉ S(i)} -2 Δ⁻_{ij}) P`, a misprint of the sign: with `M`
 the Laplacian of the two disjoint cliques on the communities, this matrix is exactly
-`2M = n I - 11ᵀ - g gᵀ`, whose norm is `n`. -/
+`2M = n I - 11ᵀ - g gᵀ`, whose norm is at most `n`. -/
 private lemma sdp2_variance_across (hn : 0 < n) {q : ℝ} (hq : q ∈ Set.Icc (0 : ℝ) 1)
     (σ : Fin n → Bool) (hσ : σ ∈ balancedLabellings n) :
     ‖∑ x : PairIdx n, if σ x.1.1 = σ x.1.2 then 0 else (4 * q * (1 - q)) •
@@ -854,7 +854,7 @@ probability. The proof is the paper's: Lemmas 11, 12 and 13 give condition (21)
 (`condition21_tendsto`), which is condition (18), and Lemma 6 applies.
 
 The paper concludes that full recovery is possible in polynomial time, since a semidefinite program
-can be solved in polynomial time; the clause "in polynomial time" is not part of this statement. -/
+can be solved in polynomial time: `theorem3_polyTime`. -/
 theorem theorem3_std {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α)
     (h : 8 * (α + β) + 8 / 3 * (α - β) < (α - β) ^ 2) :
     Tendsto (fun m => stdProb α β m (fun G => SDPUniqueSolution (sdpMatrix G)

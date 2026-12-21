@@ -16,8 +16,8 @@ public import Abbe2016.UpperBound.Threshold
 
 Section III says that for `α = 0` "connectivity is ensured as long as `β > 0`", where the
 bipartite Erdős–Rényi graph with `q = β log n / n` has isolated vertices with high probability for
-`β < 2`; the parallel sentence for `β = 0` says `α > 2`, and `β > 2` is formalized
-(`alpha_zero_recovery`). -/
+`β < 2`; the parallel sentence for `β = 0` says `α > 2`, and `alpha_zero_recovery` assumes
+`β > 2`. -/
 
 @[expose] public section
 
@@ -1644,7 +1644,8 @@ theorem sbmProb_samePartition_le_map (n : ℕ) {p q : ℝ} (hp : p ∈ Set.Icc (
 
 /-- **No algorithm succeeds when maximum likelihood fails** (`rt:map-optimal`, Section III): every
 estimator of the partition fails with probability at least half the probability that maximum
-likelihood fails. -/
+likelihood fails. The factor `1/2` comes from the ties, which `MLFails` counts as failures: an
+estimator that breaks a tie between two partitions is right for one of them. -/
 theorem sbmProb_not_samePartition_ge (n : ℕ) {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) (est : SimpleGraph (Fin n) → Fin n → Bool) :
     sbmProb n p q (MLFails p q) / 2 ≤ sbmProb n p q (fun σ G => ¬ SamePartition σ (est G)) := by

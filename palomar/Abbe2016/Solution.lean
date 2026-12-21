@@ -86,23 +86,30 @@ theorem theorem4 (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) (h : 1 < (α +
 
 /-- **Partial recovery** (`rt:partial-recovery`, Section VII-B: the guarantee that the paper takes
 from Massoulié's algorithm): for `α > β ≥ 0` there is a partial recovery procedure with the
-guarantee of `PartialRecoveryGuarantee`. With `theorem4`, the algorithm of Section VII-B, run with
-it, recovers the communities with high probability whenever `(α + β)/2 - √(αβ) > 1`. -/
+guarantee of `PartialRecoveryGuarantee`, computed in polynomial time for every value of its
+parameter `C`. With it, `theorem4` and `theorem4_polyTime` apply to all `α > β ≥ 0` with
+`(α + β)/2 - √(αβ) > 1`. -/
 theorem partialRecovery_exists (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) :
-    ∃ PR : ℝ → (n : ℕ) → SimpleGraph (Fin n) → Fin n → Bool, PartialRecoveryGuarantee α β PR :=
-  Abbe2016.partialRecovery_exists hβ hβα
+    ∃ PR : ℝ → (n : ℕ) → SimpleGraph (Fin n) → Fin n → Bool,
+      (∀ C, PolyTimeEstimator (PR C)) ∧ PartialRecoveryGuarantee α β PR :=
+  Abbe2016.partialRecovery_polyTime α β hβ hβα
 
-/-- **Theorem 4, in polynomial time** (Section VII-B gives "an efficient algorithm"). Let
-`α > β ≥ 0`. If `(α + β)/2 - √(αβ) > 1`, there are `C > 0` and an estimator, computed in polynomial
-time from the observed graph and an independent Erdős–Rényi graph with edge probability `C / log n`,
-that recovers the communities with high probability. -/
+/-- **Theorem 4, in polynomial time** (Section VII-B gives "an efficient algorithm ..., using an
+efficient partial recovery algorithm, followed by a procedure of local improvements"). Let
+`α > β ≥ 0`. If `(α + β)/2 - √(αβ) > 1`, then for a partial recovery procedure computed in polynomial
+time, with the guarantee of Section VII-B, there exists `C` such that the algorithm of
+Section VII-B is computed in polynomial time from the observed graph and the graph `H₁` that it
+draws, and recovers the communities with high probability. -/
 theorem theorem4_polyTime (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α)
-    (h : 1 < (α + β) / 2 - √(α * β)) :
-    ∃ C > 0, ∃ est : (n : ℕ) → SimpleGraph (Fin n) → SimpleGraph (Fin n) → Fin n → Bool,
-      PolyTimeEstimatorWith est ∧ Tendsto (fun m : ℕ =>
+    (h : 1 < (α + β) / 2 - √(α * β))
+    (PR : ℝ → (n : ℕ) → SimpleGraph (Fin n) → Fin n → Bool)
+    (hpoly : ∀ C, PolyTimeEstimator (PR C)) (hPR : PartialRecoveryGuarantee α β PR) :
+    ∃ C > 0, PolyTimeEstimatorWith (fun n G H₁ => twoStageAlgorithm (PR C n) G H₁) ∧
+      Tendsto (fun m : ℕ =>
         sbmERProb (2 * m) (edgeProb α (2 * m)) (edgeProb β (2 * m)) (min 1 (C / Real.log (2 * m)))
-          (fun σ G H₁ => SamePartition σ (est (2 * m) G H₁))) atTop (𝓝 1) :=
-  Abbe2016.theorem4_polyTime α β hβ hβα h
+          (fun σ G H₁ => SamePartition σ (twoStageAlgorithm (PR C (2 * m)) G H₁)))
+        atTop (𝓝 1) :=
+  Abbe2016.theorem4_polyTime α β hβ hβα h PR hpoly hPR
 
 /-- The model is a probability distribution: the sure event has probability `1`, for
 `0 ≤ p, q ≤ 1`. -/

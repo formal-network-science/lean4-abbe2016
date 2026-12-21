@@ -689,14 +689,62 @@ theorem ub_edgeProb_eventually {α β : ℝ} (hβ : 0 < β) (hβα : β < α) :
 theorem ub_tendsto_two_mul : Tendsto (fun m : ℕ => 2 * m) atTop atTop :=
   tendsto_atTop_mono (fun m => show id m ≤ 2 * m by simp only [id]; omega) tendsto_id
 
-/-- **Eq. (14)** (`eq:outsidelemmaboundpf5_IT_ub`): combining (12) and Lemma 8 with
-`C(n, k) ≤ (ne/k)^k`, for every `η > 0` and `n = 2m` sufficiently large,
+/-- `(ne/(2k))^{2k} = exp(2k(log n - log 2k + 1))` for `n = 2m`, the bound of `C(n/2, k)²` in
+Eq. (14). -/
+theorem ub_mul_exp_div_pow_sq {m k : ℕ} (hm : (0 : ℝ) < m) (hk : (0 : ℝ) < k) :
+    ((m * exp 1 / k : ℝ) ^ k) ^ 2 = exp (2 * k * (log (2 * m) - log (2 * k) + 1)) := by
+  have hx : 0 < (m : ℝ) * exp 1 / k := by positivity
+  rw [← exp_log hx, ← exp_natCast_mul, ← exp_natCast_mul]
+  congr 1
+  rw [log_div (by positivity) hk.ne', log_mul hm.ne' (exp_pos 1).ne', log_exp,
+    log_mul two_ne_zero hm.ne', log_mul two_ne_zero hk.ne']
+  push_cast
+  ring
+
+/-- **Eq. (14)** (`eq:outsidelemmaboundpf5_IT_ub`): combining (12) and (13) with
+`C(n, k) ≤ (ne/k)^k`, for `n = 2m` sufficiently large,
+`P(F) ≤ ∑_{k=1}^{n/4} exp[2k(log n - log 2k + 1 - (1 - 2k/n) f(α, β) log n)]`. -/
+theorem eq14 {α β : ℝ} (hβ : 0 < β) (hβα : β < α) :
+    ∀ᶠ m : ℕ in atTop, stdProb α β m (EventF α β m) ≤
+      ∑ k ∈ Icc 1 (2 * m / 4), exp (2 * k * (log (2 * m) - log (2 * k) + 1 -
+        (1 - 2 * k / (2 * m)) * thresholdF α β * log (2 * m))) := by
+  have hα : 0 < α := hβ.trans hβα
+  have hsmall : ∀ᶠ m : ℕ in atTop, α * log (2 * m) / (2 * m) ≤ 1 := by
+    have h0 : Tendsto (fun n : ℕ => α * (log n / n)) atTop (𝓝 0) := by
+      simpa using ub_tendsto_log_div.const_mul α
+    filter_upwards [ub_tendsto_two_mul.eventually (h0.eventually (gt_mem_nhds zero_lt_one))]
+      with m hm
+    push_cast at hm
+    rw [mul_div_assoc]
+    exact hm.le
+  filter_upwards [hsmall, ub_tendsto_two_mul.eventually (ub_edgeProb_eventually hβ hβα),
+    eventually_ge_atTop 1] with m h8 hpq hm
+  obtain ⟨hq, hqp, hp⟩ := hpq
+  refine (eq12 m hq hqp hp).trans (sum_le_sum fun k hk => ?_)
+  obtain ⟨hk1, hk4⟩ := mem_Icc.1 hk
+  have hkm : k ≤ m := by omega
+  have hmR : (0 : ℝ) < m := by exact_mod_cast hm
+  have hkR : (0 : ℝ) < k := by exact_mod_cast hk1
+  have h13 := eq13 hβ.le hβα.le m k hkm h8
+  have hT0 := ub_tailT_nonneg (edgeProb_mem_Icc hα.le (2 * m)) (edgeProb_mem_Icc hβ.le (2 * m))
+    (2 * k * (m - k)) 0
+  refine (mul_le_mul (pow_le_pow_left₀ (Nat.cast_nonneg _) (Nat.choose_le_mul_exp_div_pow m k) 2)
+    h13 hT0 (by positivity)).trans (le_of_eq ?_)
+  rw [ub_mul_exp_div_pow_sq hmR hkR, ← exp_add]
+  congr 1
+  rw [Nat.cast_sub hkm]
+  field_simp
+  ring
+
+/-- Eq. (14) as Lemma 8 gives it (`eq:outsidelemmaboundpf5_IT_ub`): for every `η > 0` and `n = 2m`
+sufficiently large,
 `P(F) ≤ ∑_{k=1}^{n/4} exp[2k(log n - log 2k + 1 - (1 - 2k/n) (f(α, β) - η) log n)]`.
 
-Departure from the paper: (14) has `f(α, β)` for `f(α, β) - η`, since (13) drops the `o(1)` of
-Lemma 8, from which the paper takes it. The bound with `f(α, β)` holds too, by the Chernoff bound
-that proves (13) exactly (`eq13`); the proof of Theorem 2 needs only this one. -/
-theorem eq14 {α β : ℝ} (hβ : 0 < β) (hβα : β < α) {η : ℝ} (hη : 0 < η) :
+Lemma 8, from which the paper takes (13), has an `o(1)` in the exponent that (13) and (14) drop.
+This is the bound with that `o(1)`, and the proof of Theorem 2 uses it, so that it rests on Lemma 8
+as in the paper. The bound without it, `eq14`, rests on `eq13`, which is proved by the Chernoff
+bound. -/
+theorem eq14_of_lemma8 {α β : ℝ} (hβ : 0 < β) (hβα : β < α) {η : ℝ} (hη : 0 < η) :
     ∀ᶠ m : ℕ in atTop, stdProb α β m (EventF α β m) ≤
       ∑ k ∈ Icc 1 (2 * m / 4), exp (2 * k * (log (2 * m) - log (2 * k) + 1 -
         (1 - 2 * k / (2 * m)) * (thresholdF α β - η) * log (2 * m))) := by
@@ -713,19 +761,9 @@ theorem eq14 {α β : ℝ} (hβ : 0 < β) (hβα : β < α) {η : ℝ} (hη : 0 
   have h13 := h8 k hk1 (by omega)
   have hT0 := ub_tailT_nonneg (edgeProb_mem_Icc hα.le (2 * m)) (edgeProb_mem_Icc hβ.le (2 * m))
     (2 * k * (m - k)) 0
-  have hC := Nat.choose_le_mul_exp_div_pow m k
-  have hx : 0 < (m : ℝ) * exp 1 / k := by positivity
-  -- `C(n/2, k)² ≤ (ne/(2k))^{2k} = exp(2k(log n - log 2k + 1))`
-  have e1 : ((m * exp 1 / k : ℝ) ^ k) ^ 2 = exp (2 * k * (log (2 * m) - log (2 * k) + 1)) := by
-    rw [← exp_log hx, ← exp_natCast_mul, ← exp_natCast_mul]
-    congr 1
-    rw [log_div (by positivity) hkR.ne', log_mul hmR.ne' (exp_pos 1).ne', log_exp,
-      log_mul two_ne_zero hmR.ne', log_mul two_ne_zero hkR.ne']
-    push_cast
-    ring
-  refine (mul_le_mul (pow_le_pow_left₀ (Nat.cast_nonneg _) hC 2) h13 hT0 (by positivity)).trans
-    (le_of_eq ?_)
-  rw [e1, ← exp_add]
+  refine (mul_le_mul (pow_le_pow_left₀ (Nat.cast_nonneg _) (Nat.choose_le_mul_exp_div_pow m k) 2)
+    h13 hT0 (by positivity)).trans (le_of_eq ?_)
+  rw [ub_mul_exp_div_pow_sq hmR hkR, ← exp_add]
   congr 1
   rw [Nat.cast_mul, Nat.cast_mul, Nat.cast_sub hkm]
   push_cast
@@ -744,7 +782,7 @@ theorem upperBound_rate {α β : ℝ} (hβ : 0 < β) (hβα : β < α) {ε : ℝ
   have hB0 : 0 ≤ B := by simpa using hB 0
   refine ⟨B + 1, by linarith, ?_⟩
   filter_upwards [ub_tendsto_two_mul.eventually log_two_mul_sub_ge,
-    eq14 hβ hβα (half_pos hε), eventually_ge_atTop 1] with m hlog h14 hm
+    eq14_of_lemma8 hβ hβα (half_pos hε), eventually_ge_atTop 1] with m hlog h14 hm
   have hmR : (1 : ℝ) ≤ m := by exact_mod_cast hm
   set L := log (2 * m : ℝ) with hL
   have hL0 : 0 ≤ L := Real.log_nonneg (by linarith)

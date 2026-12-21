@@ -12,13 +12,15 @@ procedure, `spectralPartition`, and proves its deterministic analysis;
 The algorithm is the spectral partition of P. Chin, A. Rao, V. Vu, *Stochastic block model and
 community detection in sparse graphs: a spectral algorithm with optimal rate of recovery*, COLT
 2015, <https://arxiv.org/abs/1501.05021> (Figure 1), in a form that computes with integers only.
-Like theirs, it discards the vertices of degree larger than `D` (a large multiple of the mean
-degree), takes the eigenvector that separates the communities, and puts the `n / 2` vertices of
-the largest coordinates in one community. Their eigenvector is the second one of the adjacency
-matrix. Here the constant `a / n`, with `a` about `n (p + q) / 2`, is subtracted from the entries,
-so that the eigenvector is the leading one of the integer matrix `N` (`spectralMatrix`), and a
-column of the power `N ^ (2 n)` stands for it: the column of the largest diagonal entry, the pivot
-(`IsSpectralPivot`). `topHalf` is the rounding.
+Like theirs, it discards the vertices of degree larger than `D` (theirs: `20` times the mean
+degree), takes a vector that separates the communities, and puts the `n / 2` vertices of the largest
+coordinates in one community. Their vector is the unit vector, in the span of the top two
+eigenvectors of the trimmed adjacency matrix, that is orthogonal to the projection of the all-ones
+vector on that span. Here the constant `a / n`, with `a` about `n (p + q) / 2`, is subtracted from
+the entries, so that the vector is the leading eigenvector of the integer matrix `N`
+(`spectralMatrix`), and a column of the power `N ^ (2 n)` stands for it: the column of the largest
+diagonal entry, the pivot (`IsSpectralPivot`). `topHalf` is the rounding. The second stage of their
+algorithm, which corrects the partition with edges kept apart, is not used.
 
 The analysis, for a labelling `σ` with sign vector `g` and the set `S` of the vertices kept:
 

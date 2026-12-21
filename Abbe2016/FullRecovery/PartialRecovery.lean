@@ -450,13 +450,13 @@ theorem pr_tendsto_delta {α β c₁ : ℝ} (hβα : β < α) :
   rw [hs, h4, div_mul_div_comm, mul_one, mul_comm α]
 
 /-- **The trimmed spectral partition has the guarantee of partial recovery** (`rt:partial-recovery`):
-for `α > β ≥ 0`, the procedure `spectralPartition` with `a = ⌊C (α + β) / 2⌋` and `D = ⌈20 C α⌉`, on the sparse model
-with parameters `(C α, C β)`, returns with high probability a balanced partition correct on all but
-a fraction `δ(C) → 0` of the vertices.
+for `α > β ≥ 0`, the procedure `spectralPartition` with `a = ⌊C (α + β) / 2⌋` and `D = ⌈20 C α⌉`, on
+the sparse model with parameters `(C α, C β)`, returns with high probability a balanced partition
+correct on all but a fraction `δ(C) → 0` of the vertices.
 
 The algorithm is that of Chin, Rao and Vu (2015), Figure 1, with integer computations. The proof is
 theirs in outline: trimming the vertices of high degree makes the noise `(A - E A)_S` of norm
-`O(√C)` by the theorem of Feige and Ofek, while the signal `((p - q) / 2) g gᵀ` has norm of order
+`O(√C)` (their Lemma 3.3; here the theorem of Feige and Ofek), while the signal `((p - q) / 2) g gᵀ` has norm of order
 `C`, so that the leading eigenvector is close to the communities. The eigenvector perturbation bound
 (Davis and Kahan's theorem in the source) is proved directly in `pr_column_close`, for the pivot
 column of the power that stands for the eigenvector. -/

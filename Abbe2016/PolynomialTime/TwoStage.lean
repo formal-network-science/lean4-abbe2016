@@ -16,7 +16,8 @@ part, and counts for each vertex its neighbours in the two communities in the ot
 
 With the trimmed spectral partition (`spectralPartition_polyTime`) as the partial recovery, the
 algorithm is computed in polynomial time from the graph `G` and the graph `H₁` that it has drawn
-(`twoStageAlgorithm_polyTime`). `theorem4_polyTime` is Theorem 4 for this estimator. -/
+(`twoStageAlgorithm_polyTime`, `partialRecovery_polyTime`). `theorem4_polyTime` is Theorem 4 with
+the efficiency of the algorithm, for every efficient partial recovery. -/
 
 @[expose] public section
 
@@ -178,15 +179,28 @@ theorem twoStageAlgorithm_polyTime (a D : ℕ) :
     PolyTimeEstimatorWith (fun n G H₁ => twoStageAlgorithm (spectralPartition a D n) G H₁) :=
   pt_twoStage (spectralPartition_polyTime a D)
 
-/-- **Theorem 4** (`thm:full-recovery`) with its efficiency: for `α > β ≥ 0` with `f(α, β) > 1` an
-estimator computed in polynomial time from `G` and an independent Erdős–Rényi graph recovers the
-communities with high probability. -/
-theorem theorem4_polyTime (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) (h : 1 < (α + β) / 2 - √(α * β)) :
-    ∃ C > 0, ∃ est : (n : ℕ) → SimpleGraph (Fin n) → SimpleGraph (Fin n) → Fin n → Bool,
-      PolyTimeEstimatorWith est ∧ Tendsto (fun m : ℕ =>
+/-- The partial recovery that Section VII-B takes from the literature, with its efficiency
+(`rt:partial-recovery`): for `α > β ≥ 0` there is a procedure with the guarantee of
+`PartialRecoveryGuarantee`, computed in polynomial time for every value of its parameter `C`: the
+trimmed spectral partition. -/
+theorem partialRecovery_polyTime (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) :
+    ∃ PR : ℝ → (n : ℕ) → SimpleGraph (Fin n) → Fin n → Bool,
+      (∀ C, PolyTimeEstimator (PR C)) ∧ PartialRecoveryGuarantee α β PR :=
+  ⟨_, fun _ => spectralPartition_polyTime _ _, spectralPartition_guarantee hβ hβα⟩
+
+/-- **Theorem 4** (`thm:full-recovery`) with the efficiency of its algorithm: for `α > β ≥ 0` with
+`f(α, β) > 1` and a partial recovery procedure computed in polynomial time, with the guarantee of
+Section VII-B, there is `C` such that the algorithm of Section VII-B is computed in polynomial time
+from the observed graph `G` and the graph `H₁` that it draws, and recovers the communities with high
+probability. -/
+theorem theorem4_polyTime (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) (h : 1 < (α + β) / 2 - √(α * β))
+    (PR : ℝ → (n : ℕ) → SimpleGraph (Fin n) → Fin n → Bool)
+    (hpoly : ∀ C, PolyTimeEstimator (PR C)) (hPR : PartialRecoveryGuarantee α β PR) :
+    ∃ C > 0, PolyTimeEstimatorWith (fun n G H₁ => twoStageAlgorithm (PR C n) G H₁) ∧
+      Tendsto (fun m : ℕ =>
         sbmERProb (2 * m) (edgeProb α (2 * m)) (edgeProb β (2 * m)) (min 1 (C / Real.log (2 * m)))
-          (fun σ G H₁ => SamePartition σ (est (2 * m) G H₁))) atTop (𝓝 1) := by
-  obtain ⟨C, hC, hlim⟩ := fr_theorem4 α β hβ hβα h _ (spectralPartition_guarantee hβ hβα)
-  exact ⟨C, hC, _, twoStageAlgorithm_polyTime ⌊C * (α + β) / 2⌋₊ ⌈20 * C * α⌉₊, hlim⟩
+          (fun σ G H₁ => SamePartition σ (twoStageAlgorithm (PR C (2 * m)) G H₁))) atTop (𝓝 1) :=
+  let ⟨C, hC, hlim⟩ := fr_theorem4 α β hβ hβα h PR hPR
+  ⟨C, hC, pt_twoStage (hpoly C), hlim⟩
 
 end Abbe2016
