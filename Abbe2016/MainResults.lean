@@ -99,7 +99,10 @@ theorem theorem3 (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α)
     Tendsto (fun m : ℕ => sbmProb (2 * m) (edgeProb α (2 * m)) (edgeProb β (2 * m))
         (fun σ G => SDPUniqueSolution (sdpMatrix G) (vecMulVec (signVector σ) (signVector σ))))
       atTop (𝓝 1) := by
-  sorry
+  refine (theorem3_std hβ hβα h).congr fun m => ?_
+  exact (sbmProb_eq_condProb_std m _ _
+    (fun σ G => SDPUniqueSolution (sdpMatrix G) (vecMulVec (signVector σ) (signVector σ)))
+    fun e σ G => sdp_sdpUnique_perm e σ G).symm
 
 /-- **Theorem 4** (`thm:full-recovery`): for `α > β ≥ 0` with `f(α, β) > 1` and a partial recovery
 procedure with the guarantee of Section VII-B, there is `C` such that the algorithm of Section VII-B
@@ -111,8 +114,8 @@ theorem theorem4 (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) (h : 1 < (α +
         sbmERProb (2 * m) (edgeProb α (2 * m)) (edgeProb β (2 * m))
           (min 1 (C / Real.log (2 * m)))
           (fun σ G H₁ => SamePartition σ (twoStageAlgorithm (PR C (2 * m)) G H₁)))
-      atTop (𝓝 1) := by
-  sorry
+      atTop (𝓝 1) :=
+  fr_theorem4 α β hβ hβα h PR hPR
 
 /-- The model is a probability distribution. -/
 theorem sbmProb_true (m : ℕ) (p q : ℝ) (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1) :
@@ -133,7 +136,7 @@ theorem mlFails_iff_cut {n : ℕ} (p q : ℝ) (hq : 0 < q) (hqp : q < p) (hp : p
     (σ : Fin n → Bool) (hσ : σ ∈ balancedLabellings n) (G : SimpleGraph (Fin n)) :
     MLFails p q σ G ↔ ∃ τ ∈ balancedLabellings n, ¬ SamePartition σ τ ∧
       #{e ∈ G.edgeFinset | ∃ u v, e = s(u, v) ∧ τ u ≠ τ v} ≤
-        #{e ∈ G.edgeFinset | ∃ u v, e = s(u, v) ∧ σ u ≠ σ v} := by
-  sorry
+        #{e ∈ G.edgeFinset | ∃ u v, e = s(u, v) ∧ σ u ≠ σ v} :=
+  ub_mlFails_iff_cut p q hq hqp hp σ hσ G
 
 end Abbe2016
