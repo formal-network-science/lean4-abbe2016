@@ -619,8 +619,8 @@ theorem sharp_certificate {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) (h : 
     have e : (α + β + 2) / α * (α * log (2 * m : ℝ)) = (α + β + 2) * log (2 * m) := by field_simp
     rw [e]
     exact (h2 i).le
-  have hadd := condProb_add_condProb_not hp hq σ (Condition21 σ p q)
-  have hadd3 := condProb_add_condProb_not hp hq σ E₃
+  have hadd := condProb_add_condProb_not p q σ (Condition21 σ p q)
+  have hadd3 := condProb_add_condProb_not p q σ E₃
   have hmono := condProb_mono hp hq σ hcover
   have hu1 := condProb_or_le hp hq σ (fun G => E₁ G ∨ E₂ G) (fun G => ¬ E₃ G)
   have hu2 := condProb_or_le hp hq σ E₁ E₂

@@ -190,8 +190,8 @@ theorem expectation_pairSign {p q : ℝ} (σ : Fin n → Bool) (i j : Fin n) (hi
   split_ifs <;> ring
 
 /-- `E[Γ] = 0` (proof of Theorem 3): `C` is the expectation of `2 L_SBM + 11ᵀ`. -/
-theorem expectation_gammaMatrix {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
-    (hq : q ∈ Set.Icc (0 : ℝ) 1) (σ : Fin n → Bool) (hσ : σ ∈ balancedLabellings n) :
+theorem expectation_gammaMatrix {p q : ℝ}
+    (σ : Fin n → Bool) (hσ : σ ∈ balancedLabellings n) :
     ∑ G : SimpleGraph (Fin n), graphProb p q σ G • gammaMatrix σ p q G = 0 := by
   classical
   -- the expectation of each term of the decomposition

@@ -529,7 +529,7 @@ theorem spectralPartition_guarantee {α β : ℝ} (hβ : 0 ≤ β) (hβα : β <
       hqI (by linarith) le_rfl (by gcongr) σ
     have h2 := pr_condProb_highDegree_le (n := 2 * m) (by omega) hpI hqI
       (show 1 ≤ C * α by linarith) le_rfl (by gcongr) σ
-    have h3 := condProb_add_condProb_not hpI hqI σ (fun G : SimpleGraph (Fin (2 * m)) =>
+    have h3 := condProb_add_condProb_not (C * α / ((2 * m : ℕ) : ℝ)) (C * β / ((2 * m : ℕ) : ℝ)) σ (fun G : SimpleGraph (Fin (2 * m)) =>
       ((2 * m : ℕ) : ℝ) / (C * α) ≤ #{v | 20 * (C * α) < #{u | G.Adj v u}})
     refine le_trans ?_ (condProb_mono hpI hqI σ (E := fun G => (∀ S : Finset (Fin (2 * m)),
       (∀ i ∈ S, (#{u | G.Adj i u} : ℝ) ≤ 21 * (C * α)) →

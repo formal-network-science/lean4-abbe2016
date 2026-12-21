@@ -249,7 +249,7 @@ private theorem fr_chernoff {N : ℕ} {r : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1)
 open Classical in
 /-- The degree of a vertex in an Erdős–Rényi graph on `n` vertices with edge probability `r` is
 `Bin(n - 1, r)`. -/
-private theorem fr_condProb_degree {n : ℕ} {r : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1) (σ : Fin n → Bool)
+private theorem fr_condProb_degree {n : ℕ} {r : ℝ} (σ : Fin n → Bool)
     (v : Fin n) (x : ℝ) :
     condProb r r σ (fun H => x ≤ (degreeIn H v : ℝ)) =
       fr_E (n - 1) r (fun k => if x ≤ k then 1 else 0) := by
@@ -301,7 +301,7 @@ private theorem fr_degree_bad {m : ℕ} (hm : 0 < m) {r : ℝ} (hr : r ∈ Set.I
   have hv : ∀ v : Fin (2 * m), condProb r r σ (fun H => x ≤ (degreeIn H v : ℝ)) ≤
       exp (2 * m * r - x * log 2) := by
     intro v
-    rw [fr_condProb_degree hr σ v x]
+    rw [fr_condProb_degree σ v x]
     have h2m : 2 * m - 1 + 1 = 2 * m := by omega
     calc fr_E (2 * m - 1) r (fun k => if x ≤ k then 1 else 0)
         ≤ fr_E (2 * m - 1 + 1) r (fun k => if x ≤ k then 1 else 0) := fr_E_le_succ hr hmono
@@ -399,7 +399,7 @@ theorem lemma14 {C : ℝ} (hC : 0 < C) :
     have hr := fr_r_mem hC m
     set P := condProb (min 1 (C / log (2 * m))) (min 1 (C / log (2 * m))) (stdLabelling m)
       fun H => ∀ v, (degreeIn H v : ℝ) ≤ 2 * C * (2 * m) / log (2 * m)
-    have hsum := condProb_add_condProb_not hr hr (stdLabelling m)
+    have hsum := condProb_add_condProb_not (min 1 (C / log (2 * m))) (min 1 (C / log (2 * m))) (stdLabelling m)
       fun H => ∀ v, (degreeIn H v : ℝ) ≤ 2 * C * (2 * m) / log (2 * m)
     have hbad : condProb (min 1 (C / log (2 * m))) (min 1 (C / log (2 * m))) (stdLabelling m)
         (fun H => ¬ ∀ v, (degreeIn H v : ℝ) ≤ 2 * C * (2 * m) / log (2 * m)) ≤
@@ -458,7 +458,7 @@ theorem degree_compl_ge {C : ℝ} (hC : 0 < C) :
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlim tendsto_const_nhds ?_ ?_
   · filter_upwards [fr_eventually_r hC] with m ⟨hm, hL, hmin, hμ1⟩
     have hr := fr_r_mem hC m
-    have hsum := condProb_add_condProb_not hr hr (stdLabelling m)
+    have hsum := condProb_add_condProb_not (min 1 (C / log (2 * m))) (min 1 (C / log (2 * m))) (stdLabelling m)
       fun H => ∀ v, 2 * m * (1 - 2 * C / log (2 * m)) ≤ (degreeIn Hᶜ v : ℝ)
     have hbad : condProb (min 1 (C / log (2 * m))) (min 1 (C / log (2 * m))) (stdLabelling m)
         (fun H => ¬ ∀ v, 2 * m * (1 - 2 * C / log (2 * m)) ≤ (degreeIn Hᶜ v : ℝ)) ≤
@@ -2216,7 +2216,7 @@ theorem fr_theorem4 (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) (h : 1 < (�
       intro m p q hp hq
       rw [sbmProb_eq_sum_condProb, sbmProb_eq_sum_condProb, eq_sub_iff_add_eq, ← add_div,
         ← sum_add_distrib, div_eq_one_iff_eq (hbal m).ne']
-      rw [sum_congr rfl fun σ _ => by rw [add_comm, condProb_add_condProb_not hp hq σ],
+      rw [sum_congr rfl fun σ _ => by rw [add_comm, condProb_add_condProb_not _ _ σ],
         sum_const, nsmul_eq_mul, mul_one]
     have hPR' : Tendsto (fun m : ℕ => sbmProb (2 * m) (edgeProb α (2 * m) * min 1 (C / log (2 * m)))
         (edgeProb β (2 * m) * min 1 (C / log (2 * m))) (good m)) atTop (𝓝 1) := by
@@ -2242,7 +2242,7 @@ theorem fr_theorem4 (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) (h : 1 < (�
     rw [sub_self] at this
     refine this.congr' (Eventually.of_forall fun m => ?_)
     have hr := fr_r_mem hC m
-    have := condProb_add_condProb_not hr hr (stdLabelling m)
+    have := condProb_add_condProb_not (min 1 (C / log (2 * m))) (min 1 (C / log (2 * m))) (stdLabelling m)
       (fun H => ∀ v, 2 * m * (1 - 2 * C / log (2 * m)) ≤ (degreeIn Hᶜ v : ℝ))
     simp only [b]
     linarith

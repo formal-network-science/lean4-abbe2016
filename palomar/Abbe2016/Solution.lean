@@ -111,10 +111,9 @@ theorem theorem4_polyTime (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α)
         atTop (𝓝 1) :=
   Abbe2016.theorem4_polyTime α β hβ hβα h PR hpoly hPR
 
-/-- The model is a probability distribution: the sure event has probability `1`, for
-`0 ≤ p, q ≤ 1`. -/
-theorem sbmProb_true (m : ℕ) (p q : ℝ) (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1) :
-    sbmProb (2 * m) p q (fun _ _ => True) = 1 :=
+/-- The model is a probability distribution: the sure event has probability `1`. (This holds for all
+real `p` and `q`; for `0 ≤ p, q ≤ 1` the probabilities of the graphs are nonnegative.) -/
+theorem sbmProb_true (m : ℕ) (p q : ℝ) : sbmProb (2 * m) p q (fun _ _ => True) = 1 :=
   Abbe2016.sbmProb_true m p q
 
 /-- The clamping of `edgeProb` changes nothing for `n` large. -/

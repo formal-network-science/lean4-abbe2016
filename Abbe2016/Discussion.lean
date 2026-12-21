@@ -628,8 +628,7 @@ theorem dis_sortPair_eq {a b c d : Fin n} (h : sortPair a b = sortPair c d) :
 open Classical in
 /-- The probability that the vertex `i` has no neighbour in `S ∪ T`, where `S` is in its
 community and `T` in the other one: `(1 - p)^{|S|} (1 - q)^{|T|}`. -/
-theorem dis_condProb_isolated {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)
-    (σ : Fin n → Bool) (i : Fin n) (S T : Finset (Fin n)) (hiS : i ∉ S)
+theorem dis_condProb_isolated {p q : ℝ} (σ : Fin n → Bool) (i : Fin n) (S T : Finset (Fin n)) (hiS : i ∉ S)
     (hS : ∀ u ∈ S, σ u = σ i) (hT : ∀ u ∈ T, σ u ≠ σ i) :
     condProb p q σ (fun G => ∀ u ∈ S ∪ T, ¬ G.Adj i u) = (1 - p) ^ #S * (1 - q) ^ #T := by
   classical
@@ -691,7 +690,7 @@ theorem dis_iso_bound {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ S
           · subst hui; exact G.irrefl
           · exact h u (Or.inl ⟨hui, hu⟩)
         · exact h u (Or.inr hu)
-    rw [hev, dis_condProb_isolated hp hq σ i _ D (notMem_erase i C)
+    rw [hev, dis_condProb_isolated σ i _ D (notMem_erase i C)
       (fun u hu => by rw [hC u (mem_of_mem_erase hu), hC i hi]) (hDb i hi), card_erase_of_mem hi]
   -- two vertices: independent events on disjoint sets of pairs
   have hE2 : ∀ i ∈ C, ∀ j ∈ C, i ≠ j → condProb p q σ (fun G => E i G ∧ E j G) = P₁ * P₂ := by
@@ -735,7 +734,7 @@ theorem dis_iso_bound {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ S
           not_congr (dis_adj_iff_of_agree h (mem_singleton_self i) hu))
       (fun G G' h => forall₂_congr fun u hu =>
           not_congr (dis_adj_iff_of_agree h (mem_singleton_self j) hu)),
-      hE1 i hi, dis_condProb_isolated hp hq σ j S' D hjS'
+      hE1 i hi, dis_condProb_isolated σ j S' D hjS'
         (fun u hu => by
           rw [hC u (mem_of_mem_erase (mem_of_mem_erase hu)), hC j hj]) (hDb j hj)]
     have hcard : #S' = k - 2 := by
@@ -1898,7 +1897,8 @@ theorem dis_connectivity_threshold_of_pos {α β : ℝ} (hα : 0 ≤ α) (hβ : 
     have h2 : ∀ m : ℕ, condProb (edgeProb α (2 * m)) (edgeProb β (2 * m)) (stdLabelling m)
         (fun G => G.Connected) = 1 - condProb (edgeProb α (2 * m)) (edgeProb β (2 * m))
           (stdLabelling m) (fun G => ¬ G.Connected) := fun m => by
-      have := condProb_add_condProb_not (hp m) (hq m) (stdLabelling m) (fun G => G.Connected)
+      have := condProb_add_condProb_not (edgeProb α (2 * m)) (edgeProb β (2 * m)) (stdLabelling m)
+        (fun G => G.Connected)
       linarith
     simp_rw [h2]
     simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub h1

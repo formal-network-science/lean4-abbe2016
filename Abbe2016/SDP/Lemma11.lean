@@ -414,7 +414,7 @@ theorem l11_vertex_prob_of_pos {α β : ℝ} (hβ : 0 < β) (hβα : β < α) (h
   -- `ρ = P(F_H^{(j)}) ≥ n^{-1 - η}`
   have hδ : deltaN (2 * m) = L / log L := by simp [deltaN, hLdef]
   have hρ : exp (-((1 + η) * L)) ≤ stdProb α β m (EventFHj m j) := by
-    rw [eq7 α β hα.le hβ.le hHA j h0H, hδ]
+    rw [eq7 α β hHA j h0H, hδ]
     refine le_trans (exp_le_exp.2 ?_) (h4.trans (eq8 hp hq m #(setH m) _))
     have := mul_le_mul_of_nonneg_right hf (by linarith : (0 : ℝ) ≤ L)
     linarith
@@ -462,7 +462,7 @@ theorem l11_vertex_prob_of_pos {α β : ℝ} (hβ : 0 < β) (hβα : β < α) (h
   have hu1 := condProb_or_le hp hq (stdLabelling m) (fun G => Q G ∨ D G)
     (fun G => ¬ EventDelta m G)
   have hu2 := condProb_or_le hp hq (stdLabelling m) Q D
-  have hadd := condProb_add_condProb_not hp hq (stdLabelling m) (EventDelta m)
+  have hadd := condProb_add_condProb_not (edgeProb α (2 * m)) (edgeProb β (2 * m)) (stdLabelling m) (EventDelta m)
   -- the arithmetic of the rates
   have hrpow : (2 * m : ℝ) ^ (-ε) ≤ exp (-(4 * η * L)) := by
     rw [rpow_def_of_pos (by positivity)]
@@ -657,7 +657,7 @@ theorem lemma11_margin {α β η : ℝ} (hβ : 0 ≤ β) (hβα : β < α) (hη 
         mul_nonneg (by positivity) (by linarith)
       rw [hcast]
       nlinarith
-  have hadd := condProb_add_condProb_not hp hq σ (Condition21 σ p q)
+  have hadd := condProb_add_condProb_not p q σ (Condition21 σ p q)
   have hmono := condProb_mono hp hq σ hcover
   have hu1 := condProb_or_le hp hq σ (fun G => E₁ G ∨ E₂ G) E₃
   have hu2 := condProb_or_le hp hq σ E₁ E₂

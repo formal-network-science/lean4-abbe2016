@@ -751,7 +751,7 @@ theorem lemma10_rate {α : ℝ} (hα : 0 ≤ α) (β : ℝ) {η : ℝ} (hη : 0 
     simp only [setH, mem_filter, mem_univ, true_and, v, not_lt]
     exact min_le_right _ _
   -- the union bound
-  have hadd := condProb_add_condProb_not hp hq (stdLabelling m) (EventDelta m)
+  have hadd := condProb_add_condProb_not (edgeProb α (2 * m)) (edgeProb 0 (2 * m)) (stdLabelling m) (EventDelta m)
   have hnot : (fun G => ¬ EventDelta m G) =
       fun G => ∃ j ∈ setH m, deltaN (2 * m) ≤ (nbrsIn G j (setH m) : ℝ) := by
     funext G
@@ -1182,7 +1182,7 @@ theorem lemma3 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β ≤ α) :
 
 /-- **Eq. (7)** (`eq:7`):
 `ρ(n) = P(∑_{i ≤ n/2} Z_i - ∑_{i ≤ n/2 - n/γ(n)} W_i ≥ log n / log log n)`. -/
-theorem eq7 (α β : ℝ) (hα : 0 ≤ α) (hβ : 0 ≤ β) {m : ℕ} (hH : setH m ⊆ commA m)
+theorem eq7 (α β : ℝ) {m : ℕ} (hH : setH m ⊆ commA m)
     (j : Fin (2 * m)) (hj : j ∈ setH m) :
     stdProb α β m (EventFHj m j) =
       tailTgen m (m - #(setH m)) (edgeProb α (2 * m)) (edgeProb β (2 * m)) (deltaN (2 * m)) := by
@@ -1615,7 +1615,7 @@ theorem theorem1_std {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) (h : thres
       with m h3 h4 hb
     apply h3
     intro j hj
-    rw [eq7 α β hα hβ (lb_setH_subset m) j hj]
+    rw [eq7 α β (lb_setH_subset m) j hj]
     calc gammaN (2 * m) * log 10 / (2 * m) < exp (-((thresholdF α β + η) * log (2 * m))) := hb
       _ ≤ tailT m (edgeProb α (2 * m)) (edgeProb β (2 * m))
             (log (2 * m) / log (log (2 * m))) := h4

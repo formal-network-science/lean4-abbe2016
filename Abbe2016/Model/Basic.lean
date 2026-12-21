@@ -423,8 +423,7 @@ theorem condProb_le_one {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈
   exact condProb_mono hp hq σ fun _ _ => trivial
 
 /-- The probability of an event and of its complement add up to `1`. -/
-theorem condProb_add_condProb_not {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
-    (hq : q ∈ Set.Icc (0 : ℝ) 1) (σ : Fin n → Bool) (E : SimpleGraph (Fin n) → Prop) :
+theorem condProb_add_condProb_not (p q : ℝ) (σ : Fin n → Bool) (E : SimpleGraph (Fin n) → Prop) :
     condProb p q σ E + condProb p q σ (fun G => ¬ E G) = 1 := by
   classical
   rw [← condProb_true (p := p) (q := q) σ]
@@ -466,9 +465,9 @@ theorem condProb_exists_le {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q 
 theorem condProb_and_ge {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)
     (σ : Fin n → Bool) (E E' : SimpleGraph (Fin n) → Prop) :
     condProb p q σ E + condProb p q σ E' - 1 ≤ condProb p q σ (fun G => E G ∧ E' G) := by
-  have h1 := condProb_add_condProb_not hp hq σ E
-  have h2 := condProb_add_condProb_not hp hq σ E'
-  have h3 := condProb_add_condProb_not hp hq σ (fun G => E G ∧ E' G)
+  have h1 := condProb_add_condProb_not p q σ E
+  have h2 := condProb_add_condProb_not p q σ E'
+  have h3 := condProb_add_condProb_not p q σ (fun G => E G ∧ E' G)
   have h4 := condProb_or_le hp hq σ (fun G => ¬ E G) (fun G => ¬ E' G)
   have h5 : condProb p q σ (fun G => ¬ (E G ∧ E' G)) ≤
       condProb p q σ (fun G => ¬ E G ∨ ¬ E' G) :=
