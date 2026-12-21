@@ -1,6 +1,6 @@
 module
 
-public import Abbe2016.Tail.Lemma7
+public import Abbe2016.Tail.Lemma4
 public import Abbe2016.External.BoucheronLugosiMassart2013.Bernstein
 
 /-! # Eq. (27), Lemma 8 and Eq. (13): upper bounds on `T(m, p, q, 0)`
@@ -48,25 +48,6 @@ theorem l8_tailT_nonneg {N : ℕ} {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
   · exact mul_nonneg (l8_binPMF_nonneg hp.1 hp.2 k) (l8_binPMF_nonneg hq.1 hq.2 l)
   · exact le_rfl
 
-/-- Each term `P(W = k) P(Z = l)`, `l - k ≥ ε`, of `T(N, p, q, ε)` is at most `T(N, p, q, ε)`. -/
-theorem l8_term_le_tailT {N : ℕ} {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
-    (hq : q ∈ Set.Icc (0 : ℝ) 1) {ε : ℝ} {k l : ℕ} (hk : k ≤ N) (hl : l ≤ N)
-    (h : ε ≤ (l : ℝ) - k) : binPMF N p k * binPMF N q l ≤ tailT N p q ε := by
-  have hnn : ∀ k' l' : ℕ,
-      0 ≤ (if ε ≤ (l' : ℝ) - k' then binPMF N p k' * binPMF N q l' else 0) := fun k' l' => by
-    split_ifs
-    · exact mul_nonneg (l8_binPMF_nonneg hp.1 hp.2 k') (l8_binPMF_nonneg hq.1 hq.2 l')
-    · exact le_rfl
-  unfold tailT tailTgen
-  calc binPMF N p k * binPMF N q l
-      = (if ε ≤ (l : ℝ) - k then binPMF N p k * binPMF N q l else 0) := (ite_eq_left h).symm
-    _ ≤ ∑ l' ∈ range (N + 1), (if ε ≤ (l' : ℝ) - k then binPMF N p k * binPMF N q l' else 0) :=
-        single_le_sum (f := fun l' : ℕ => if ε ≤ (l' : ℝ) - k then binPMF N p k * binPMF N q l'
-          else 0) (fun l' _ => hnn k l') (mem_range.2 (by omega))
-    _ ≤ _ := single_le_sum (f := fun k' : ℕ => ∑ l' ∈ range (N + 1),
-          (if ε ≤ (l' : ℝ) - k' then binPMF N p k' * binPMF N q l' else 0))
-          (fun k' _ => sum_nonneg fun l' _ => hnn k' l') (mem_range.2 (by omega))
-
 /-- `T(N, p, q, ε)` is antitone in `ε`. -/
 theorem l8_tailT_anti {N : ℕ} {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) {ε ε' : ℝ} (h : ε ≤ ε') : tailT N p q ε' ≤ tailT N p q ε := by
@@ -79,20 +60,6 @@ theorem l8_tailT_anti {N : ℕ} {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
   · exact absurd (h.trans h1) h2
   · exact h0
   · exact le_rfl
-
-/-- **Eq. (45)** (`start`): `T(m, p, q, δ) ≥ T*(m, p, q, δ)` for an integer `δ ≥ 0`: `T` is at
-least each of its terms `P(W = k, Z = k + δ)`. -/
-theorem eq45 {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1) (m δ : ℕ) :
-    dominantT m p q δ ≤ tailT m p q δ := by
-  unfold dominantT
-  refine Finset.sup'_le _ _ fun k hk => ?_
-  have hd : (0 : ℤ) ≤ (k : ℤ) + (δ : ℤ) := by positivity
-  rw [ite_eq_left hd, show ((k : ℤ) + (δ : ℤ)).toNat = k + δ by omega]
-  unfold termV
-  by_cases hkm : k + δ ≤ m
-  · exact l8_term_le_tailT hp hq (by omega) hkm (by push_cast; linarith)
-  · rw [l8_binPMF_of_lt (N := m) (p := q) (k := k + δ) (by omega), mul_zero]
-    exact l8_tailT_nonneg hp hq _
 
 /-- For `k ≤ l ≤ N` and `q ≤ p`: `P(W = k) P(Z = l) ≤ P(W = l) P(Z = k)`, where
 `W ∼ Bin(N, p)` and `Z ∼ Bin(N, q)`: the ratio of the two sides is
@@ -225,12 +192,55 @@ theorem eq48 {p q : ℝ} (hq : 0 ≤ q) (hqp : q ≤ p) (hp : p ≤ 1) {m : ℕ}
       _ ≤ (m : ℝ) ^ 2 * dominantT m p q 0 :=
           mul_le_mul_of_nonneg_right (by exact_mod_cast hle) hD0
 
+/-- The first step of Eq. (52): for `0 ≤ q ≤ p ≤ 1` and `d ≥ 0`, `P(Z - W = d) ≤ P(Z - W = 0)`,
+where `W ∼ Bin(m, p)` and `Z ∼ Bin(m, q)`. By `l8_swap`,
+`(P(W = k) P(Z = k + d))² ≤ P(W = k) P(Z = k) · P(W = k + d) P(Z = k + d)`, so each term of the
+left side is at most the mean of two terms of the right side. -/
+theorem l8_diff_le_diff_zero {p q : ℝ} (hq : 0 ≤ q) (hqp : q ≤ p) (hp : p ≤ 1) (m d : ℕ) :
+    ∑ k ∈ range (m + 1), binPMF m p k * binPMF m q (k + d) ≤
+      ∑ k ∈ range (m + 1), binPMF m p k * binPMF m q k := by
+  have ha : ∀ k, 0 ≤ binPMF m p k := l8_binPMF_nonneg (hq.trans hqp) hp
+  have hb : ∀ l, 0 ≤ binPMF m q l := l8_binPMF_nonneg hq (hqp.trans hp)
+  set c : ℕ → ℝ := fun k => binPMF m p k * binPMF m q k with hc
+  have hc0 : ∀ k, 0 ≤ c k := fun k => mul_nonneg (ha k) (hb k)
+  have hterm : ∀ k, binPMF m p k * binPMF m q (k + d) ≤ (c k + c (k + d)) / 2 := by
+    intro k
+    rcases le_or_gt (k + d) m with h | h
+    · have h1 := l8_swap hq hqp hp (Nat.le_add_right k d) h
+      have h0 : 0 ≤ binPMF m p k * binPMF m q (k + d) := mul_nonneg (ha _) (hb _)
+      have h2 : (binPMF m p k * binPMF m q (k + d)) ^ 2 ≤ c k * c (k + d) := by
+        calc (binPMF m p k * binPMF m q (k + d)) ^ 2
+            ≤ (binPMF m p k * binPMF m q (k + d)) * (binPMF m p (k + d) * binPMF m q k) := by
+              rw [sq]; exact mul_le_mul_of_nonneg_left h1 h0
+          _ = c k * c (k + d) := by simp only [hc]; ring
+      refine abs_le_of_sq_le_sq' ?_ (by linarith [hc0 k, hc0 (k + d)]) |>.2
+      nlinarith [sq_nonneg (c k - c (k + d))]
+    · rw [l8_binPMF_of_lt h, mul_zero]
+      linarith [hc0 k, hc0 (k + d)]
+  have hshift : ∑ k ∈ range (m + 1), c (k + d) ≤ ∑ k ∈ range (m + 1), c k := by
+    have h0 : ∀ k, m < k → c k = 0 := fun k hk => by
+      simp only [hc, l8_binPMF_of_lt hk, zero_mul]
+    calc ∑ k ∈ range (m + 1), c (k + d) = ∑ k ∈ Ico d (m + 1 + d), c k := by
+          rw [sum_Ico_eq_sum_range]
+          simp [add_comm]
+      _ ≤ ∑ k ∈ range (m + 1 + d), c k :=
+          sum_le_sum_of_subset_of_nonneg (fun k hk => mem_range.2 (mem_Ico.1 hk).2)
+            fun k _ _ => hc0 k
+      _ = ∑ k ∈ range (m + 1), c k := by
+          refine (sum_subset (range_subset_range.2 (by omega)) fun k _ hk => h0 k ?_).symm
+          simpa [Nat.lt_succ_iff] using hk
+  calc ∑ k ∈ range (m + 1), binPMF m p k * binPMF m q (k + d)
+      ≤ ∑ k ∈ range (m + 1), (c k + c (k + d)) / 2 := sum_le_sum fun k _ => hterm k
+    _ = (∑ k ∈ range (m + 1), c k + ∑ k ∈ range (m + 1), c (k + d)) / 2 := by
+        rw [← sum_div, sum_add_distrib]
+    _ ≤ ∑ k ∈ range (m + 1), c k := by linarith
+
 /-- **Eq. (52)** (`smallsum`), with the factors that the paper's two steps give: for
 `0 ≤ q ≤ p ≤ 1` and an integer `L`,
 `P(0 ≤ Z - W ≤ L) ≤ (L + 1)² T*(m, p, q, 0) + (L + 1) P(Z ≥ L) P(W ≥ L)`. The paper writes
-`log⁴ n T* + log² n P(Z ≥ log² n) P(W ≥ log² n)` with `L = log² n`, after replacing the term
-`P(Z = k₁ + k₂)` of the first sum by `P(Z = k₂)`; the bound follows from the dominant-term argument
-of Eq. (48) instead. -/
+`log⁴ n T* + log² n P(Z ≥ log² n) P(W ≥ log² n)` with `L = log² n`. The first step replaces
+`P(Z = k₁ + k₂)` by `P(Z = k₂)`: this holds for the sums over `k₂` (`l8_diff_le_diff_zero`), not
+for each term. The second bounds the terms with `k₂ ≤ L` by `T*`. -/
 theorem eq52 {p q : ℝ} (hq : 0 ≤ q) (hqp : q ≤ p) (hp : p ≤ 1) (m L : ℕ) :
     tailT m p q 0 - tailT m p q (L + 1) ≤
       ((L : ℝ) + 1) ^ 2 * dominantT m p q 0 +
@@ -238,103 +248,74 @@ theorem eq52 {p q : ℝ} (hq : 0 ≤ q) (hqp : q ≤ p) (hp : p ≤ 1) (m L : �
   have hp0 : 0 ≤ p := hq.trans hqp
   have hq1 : q ≤ 1 := hqp.trans hp
   set D := dominantT m p q 0 with hD
-  set B := ∑ l ∈ Icc L m, binPMF m q l with hB
   have hD0 : 0 ≤ D := l8_dominantT_nonneg ⟨hp0, hp⟩ ⟨hq, hq1⟩
   have ha : ∀ k, 0 ≤ binPMF m p k := l8_binPMF_nonneg hp0 hp
   have hb : ∀ l, 0 ≤ binPMF m q l := l8_binPMF_nonneg hq hq1
-  have hB0 : 0 ≤ B := sum_nonneg fun l _ => hb l
-  -- the difference is the sum over the pairs `k ≤ l ≤ k + L`
+  -- the difference is the sum over `0 ≤ d ≤ L` of `P(Z - W = d)`
   have hdiff : tailT m p q 0 - tailT m p q (L + 1) =
-      ∑ k ∈ range (m + 1), ∑ l ∈ range (m + 1),
-        if k ≤ l ∧ l ≤ k + L then binPMF m p k * binPMF m q l else 0 := by
+      ∑ d ∈ range (L + 1), ∑ k ∈ range (m + 1), binPMF m p k * binPMF m q (k + d) := by
     unfold tailT tailTgen
-    rw [← sum_sub_distrib]
+    rw [← sum_sub_distrib, sum_comm (s := range (L + 1))]
     refine sum_congr rfl fun k _ => ?_
     rw [← sum_sub_distrib]
-    refine sum_congr rfl fun l _ => ?_
-    have c1 : (0 : ℝ) ≤ (l : ℝ) - k ↔ k ≤ l := by rw [sub_nonneg]; exact Nat.cast_le
-    have c2 : ((L : ℝ) + 1) ≤ (l : ℝ) - k ↔ k + L + 1 ≤ l := by
-      rw [le_sub_iff_add_le]; norm_cast; omega
-    by_cases h1 : k ≤ l
-    · by_cases h2 : l ≤ k + L
-      · rw [ite_eq_left (c1.2 h1), ite_eq_right (fun h => by have := c2.1 h; omega),
-          ite_eq_left ⟨h1, h2⟩, sub_zero]
-      · rw [ite_eq_left (c1.2 h1), ite_eq_left (c2.2 (by omega)),
-          ite_eq_right (fun h => h2 h.2), sub_self]
-    · rw [ite_eq_right (fun h => h1 (c1.1 h)), ite_eq_right (fun h => by have := c2.1 h; omega),
-        ite_eq_right (fun h => h1 h.1), sub_self]
-  -- the row `k` has at most `L + 1` terms, each at most `T*` if `k < L` (Eq. (48)) and at most
-  -- `P(W = k) P(Z ≥ L)` if `k ≥ L`
-  have hrow : ∀ k ∈ range (m + 1),
-      (∑ l ∈ range (m + 1), if k ≤ l ∧ l ≤ k + L then binPMF m p k * binPMF m q l else 0) ≤
-        ((L : ℝ) + 1) * (if k < L then D else 0) +
-          ((L : ℝ) + 1) * (if L ≤ k then binPMF m p k else 0) * B := by
-    intro k _
-    have hcard : (((range (m + 1)).filter (fun l => k ≤ l ∧ l ≤ k + L)).card : ℝ) ≤ L + 1 := by
-      have hsub : (range (m + 1)).filter (fun l => k ≤ l ∧ l ≤ k + L) ⊆ Icc k (k + L) := by
-        intro l hl
-        simp only [mem_filter, mem_range] at hl
-        exact mem_Icc.2 hl.2
-      have h := card_le_card hsub
-      rw [Nat.card_Icc] at h
-      exact_mod_cast (by omega : _ ≤ L + 1)
-    have hterm : ∀ l ∈ range (m + 1), k ≤ l → binPMF m p k * binPMF m q l ≤
-        (if k < L then D else 0) + (if L ≤ k then binPMF m p k else 0) * B := by
-      intro l hl hkl
-      by_cases hkL : k < L
-      · rw [ite_eq_left hkL, ite_eq_right (by omega), zero_mul, add_zero]
-        exact l8_term_le_dominantT hq hqp hp hkl
-      · rw [ite_eq_right hkL, ite_eq_left (by omega), zero_add]
-        refine mul_le_mul_of_nonneg_left ?_ (ha k)
-        exact single_le_sum (f := fun l => binPMF m q l) (fun l _ => hb l)
-          (mem_Icc.2 ⟨by omega, by simp only [mem_range] at hl; omega⟩)
-    have hnn : 0 ≤ (if k < L then D else 0) + (if L ≤ k then binPMF m p k else 0) * B := by
-      refine add_nonneg ?_ (mul_nonneg ?_ hB0)
-      · split_ifs
-        · exact hD0
-        · exact le_rfl
-      · split_ifs
-        · exact ha k
-        · exact le_rfl
-    calc (∑ l ∈ range (m + 1), if k ≤ l ∧ l ≤ k + L then binPMF m p k * binPMF m q l else 0)
-        ≤ ∑ l ∈ range (m + 1), if k ≤ l ∧ l ≤ k + L then
-            ((if k < L then D else 0) + (if L ≤ k then binPMF m p k else 0) * B) else 0 := by
-          refine sum_le_sum fun l hl => ?_
-          by_cases h : k ≤ l ∧ l ≤ k + L
-          · rw [ite_eq_left h, ite_eq_left h]
-            exact hterm l hl h.1
-          · rw [ite_eq_right h, ite_eq_right h]
-      _ = (((range (m + 1)).filter (fun l => k ≤ l ∧ l ≤ k + L)).card : ℝ) *
-            ((if k < L then D else 0) + (if L ≤ k then binPMF m p k else 0) * B) := by
-          rw [← sum_filter, sum_const, nsmul_eq_mul]
-      _ ≤ ((L : ℝ) + 1) * ((if k < L then D else 0) + (if L ≤ k then binPMF m p k else 0) * B) :=
-          mul_le_mul_of_nonneg_right hcard hnn
-      _ = _ := by ring
-  have hcardL : (((range (m + 1)).filter (fun k => k < L)).card : ℝ) ≤ L + 1 := by
-    have hsub : (range (m + 1)).filter (fun k => k < L) ⊆ range L := by
+    have h1 : ∀ l ∈ range (m + 1),
+        ((if (0 : ℝ) ≤ (l : ℝ) - k then binPMF m p k * binPMF m q l else 0) -
+          if ((L : ℝ) + 1) ≤ (l : ℝ) - k then binPMF m p k * binPMF m q l else 0) =
+        if l ∈ Ico k (k + (L + 1)) then binPMF m p k * binPMF m q l else 0 := by
+      intro l _
+      have c1 : (0 : ℝ) ≤ (l : ℝ) - k ↔ k ≤ l := by rw [sub_nonneg]; exact Nat.cast_le
+      have c2 : ((L : ℝ) + 1) ≤ (l : ℝ) - k ↔ k + L + 1 ≤ l := by
+        rw [le_sub_iff_add_le]; norm_cast; omega
+      simp only [c1, c2, mem_Ico]
+      by_cases h1 : k ≤ l <;> by_cases h2 : k + L + 1 ≤ l
+      · simp [h1, h2, show ¬ l < k + (L + 1) by omega]
+      · simp [h1, h2, show l < k + (L + 1) by omega]
+      · omega
+      · simp [h1, h2]
+    rw [sum_congr rfl h1, ← sum_filter]
+    calc ∑ l ∈ (range (m + 1)).filter (fun l => l ∈ Ico k (k + (L + 1))),
+          binPMF m p k * binPMF m q l
+        = ∑ l ∈ Ico k (k + (L + 1)), binPMF m p k * binPMF m q l := by
+          refine sum_subset (fun l hl => (mem_filter.1 hl).2) fun l hl hl' => ?_
+          have : m < l := by
+            by_contra h
+            exact hl' (mem_filter.2 ⟨mem_range.2 (by omega), hl⟩)
+          rw [l8_binPMF_of_lt this, mul_zero]
+      _ = ∑ d ∈ range (L + 1), binPMF m p k * binPMF m q (k + d) := by
+          rw [sum_Ico_eq_sum_range]; simp
+  -- the sum `P(Z = W)`, split at `k = L`
+  have hzero : ∑ k ∈ range (m + 1), binPMF m p k * binPMF m q k ≤
+      ((L : ℝ) + 1) * D + (∑ l ∈ Icc L m, binPMF m q l) * (∑ k ∈ Icc L m, binPMF m p k) := by
+    have hsub : range (m + 1) ⊆ range (L + 1) ∪ Icc L m := by
       intro k hk
-      simp only [mem_filter] at hk
-      exact mem_range.2 hk.2
-    have h := card_le_card hsub
-    rw [card_range] at h
-    exact_mod_cast (by omega : _ ≤ L + 1)
-  have hIcc : ∑ k ∈ range (m + 1), (if L ≤ k then binPMF m p k else 0) =
-      ∑ k ∈ Icc L m, binPMF m p k := by
-    rw [← sum_filter]
-    congr 1
-    ext k
-    simp only [mem_filter, mem_range, mem_Icc]
-    omega
+      simp only [mem_union, mem_range, mem_Icc] at hk ⊢
+      omega
+    have hfirst : ∑ k ∈ range (L + 1), binPMF m p k * binPMF m q k ≤ ((L : ℝ) + 1) * D := by
+      calc _ ≤ ∑ _k ∈ range (L + 1), D :=
+            sum_le_sum fun k _ => l8_term_le_dominantT hq hqp hp le_rfl
+        _ = _ := by rw [sum_const, card_range, nsmul_eq_mul]; push_cast; ring
+    have hsecond : ∑ k ∈ Icc L m, binPMF m p k * binPMF m q k ≤
+        (∑ l ∈ Icc L m, binPMF m q l) * (∑ k ∈ Icc L m, binPMF m p k) := by
+      rw [mul_sum]
+      refine sum_le_sum fun k hk => ?_
+      rw [mul_comm]
+      exact mul_le_mul_of_nonneg_right (single_le_sum (fun l _ => hb l) hk) (ha k)
+    have hnn : ∀ k, 0 ≤ binPMF m p k * binPMF m q k := fun k => mul_nonneg (ha k) (hb k)
+    calc _ ≤ ∑ k ∈ range (L + 1) ∪ Icc L m, binPMF m p k * binPMF m q k :=
+          sum_le_sum_of_subset_of_nonneg hsub fun k _ _ => hnn k
+      _ ≤ ∑ k ∈ range (L + 1), binPMF m p k * binPMF m q k +
+            ∑ k ∈ Icc L m, binPMF m p k * binPMF m q k := by
+          rw [← sum_union_inter]
+          exact le_add_of_nonneg_right (sum_nonneg fun k _ => hnn k)
+      _ ≤ _ := add_le_add hfirst hsecond
   rw [hdiff]
-  calc _ ≤ ∑ k ∈ range (m + 1), (((L : ℝ) + 1) * (if k < L then D else 0) +
-          ((L : ℝ) + 1) * (if L ≤ k then binPMF m p k else 0) * B) := sum_le_sum hrow
-    _ = ((L : ℝ) + 1) * ((((range (m + 1)).filter (fun k => k < L)).card : ℝ) * D) +
-          ((L : ℝ) + 1) * (∑ k ∈ Icc L m, binPMF m p k) * B := by
-        rw [sum_add_distrib, ← mul_sum, ← sum_mul, ← mul_sum, ← hIcc, ← sum_filter, sum_const,
-          nsmul_eq_mul]
-    _ ≤ ((L : ℝ) + 1) * (((L : ℝ) + 1) * D) +
-          ((L : ℝ) + 1) * (∑ k ∈ Icc L m, binPMF m p k) * B := by
-        gcongr
+  calc _ ≤ ∑ _d ∈ range (L + 1), ∑ k ∈ range (m + 1), binPMF m p k * binPMF m q k :=
+        sum_le_sum fun d _ => l8_diff_le_diff_zero hq hqp hp m d
+    _ = ((L : ℝ) + 1) * ∑ k ∈ range (m + 1), binPMF m p k * binPMF m q k := by
+        rw [sum_const, card_range, nsmul_eq_mul]; push_cast; ring
+    _ ≤ ((L : ℝ) + 1) * (((L : ℝ) + 1) * D +
+          (∑ l ∈ Icc L m, binPMF m q l) * (∑ k ∈ Icc L m, binPMF m p k)) :=
+        mul_le_mul_of_nonneg_left hzero (by positivity)
     _ = _ := by ring
 
 /-- The Chernoff bound `T(M, p, q, 0) ≤ E e^{t(Z - W)} ≤ exp(-M (√p - √q)²)` for

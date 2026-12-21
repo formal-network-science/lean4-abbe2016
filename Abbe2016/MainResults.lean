@@ -131,7 +131,7 @@ theorem sbmProb_true (m : ℕ) (p q : ℝ) (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq 
   rw [sum_congr rfl h1, sum_const, nsmul_eq_mul, mul_one, div_self hpos]
 
 open Classical in
-/-- Maximum likelihood is the minimum bisection (Section III). -/
+/-- Maximum likelihood is the minimum bisection (`rt:ml-min-bisection`, Section III). -/
 theorem mlFails_iff_cut {n : ℕ} (p q : ℝ) (hq : 0 < q) (hqp : q < p) (hp : p < 1)
     (σ : Fin n → Bool) (hσ : σ ∈ balancedLabellings n) (G : SimpleGraph (Fin n)) :
     MLFails p q σ G ↔ ∃ τ ∈ balancedLabellings n, ¬ SamePartition σ τ ∧

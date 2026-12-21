@@ -39,7 +39,7 @@ private theorem l7_tailTgen_anti {Nz Nw : ℕ} {p q : ℝ} (hp : p ∈ Set.Icc (
   · exact mul_nonneg (l7_binPMF_nonneg_of_mem hp) (l7_binPMF_nonneg_of_mem hq)
   · exact le_rfl
 
-/-- Eq. (45): the dominant term `T*(m, p, q, δ)` at the integer offset `δ ≥ 0` is at most the sum
+/-- The dominant term `T*(m, p, q, δ)` at the integer offset `δ ≥ 0` is at most the sum
 of Eq. (44), whose terms are nonnegative. The term of `T*` at `k` is the term of the sum at `k` for
 `k ≤ m - δ`, and is `0` for `k > m - δ`, where `C(m, k + δ) = 0`. -/
 private theorem l7_dominantT_le {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
@@ -103,6 +103,12 @@ theorem eq44 {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0
             rw [binPMF, Nat.choose_eq_zero_of_lt h, Nat.cast_zero, zero_mul, zero_mul]
           rw [h0, mul_zero]
           exact sum_nonneg hnn'
+
+/-- **Eq. (45)** (`start`): `T(m, p, q, δ) ≥ T*(m, p, q, δ)` for an integer `δ ≥ 0`: the sum of
+Eq. (44) is at least each of its terms. -/
+theorem eq45 {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1) (m δ : ℕ) :
+    dominantT m p q δ ≤ tailT m p q δ :=
+  (l7_dominantT_le hp hq m δ).trans (eq44 hp hq m δ)
 
 /-- **Lemma 4** (`lemma-conv`): for `α > β > 0`,
 `-log T(n/2, α log n / n, β log n / n, log n / log log n) ≤ f(α, β) log n + o(log n)`. -/
@@ -187,10 +193,7 @@ theorem lemma4 {α β : ℝ} (hβ : 0 < β) (hβα : β < α) {η : ℝ} (hη : 
           linarith
         nlinarith
     _ ≤ dominantT m (edgeProb α (2 * m)) (edgeProb β (2 * m)) (δ m) := hT
-    _ ≤ ∑ k ∈ range (m - δ m + 1),
-          binPMF m (edgeProb α (2 * m)) k * binPMF m (edgeProb β (2 * m)) (k + δ m) :=
-        l7_dominantT_le hp hq m (δ m)
-    _ ≤ tailT m (edgeProb α (2 * m)) (edgeProb β (2 * m)) (δ m) := eq44 hp hq m (δ m)
+    _ ≤ tailT m (edgeProb α (2 * m)) (edgeProb β (2 * m)) (δ m) := eq45 hp hq m (δ m)
     _ ≤ tailT m (edgeProb α (2 * m)) (edgeProb β (2 * m)) (x / y) :=
         l7_tailTgen_anti hp hq (Nat.le_ceil _)
 
