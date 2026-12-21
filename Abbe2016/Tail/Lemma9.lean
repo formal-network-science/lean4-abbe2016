@@ -13,15 +13,17 @@ right down.
 
 As printed, Lemma 9 bounds this probability by `n^{-(g(α, β, δ) + o(1))} + n^{-(1 + Ω(1))}` with
 the `g` of Eq. (28), an exponent near `2 f(α, β)`. Its proof and its use in Eq. (24) give the
-exponent `g(α, β, -γδ)` with the `g` of the proof of Theorem 4 (`gFun4`), near `f(α, β)`: an
-obvious misprint, corrected here. `γ = 1/(δ √(log(1/δ)))`, so `γδ = 1/√(log(1/δ))`. The constant
-`Ω(1)` depends on `δ`, and the bound holds for `δ` small enough (the last step of the proof).
+exponent `g(α, β, -γδ)` with the `g` of the proof of Theorem 4 (`gFun4`), near `f(α, β)`, which is
+the order of the probability for `δ` small: the printed exponent is a misprint.
+`γ = 1/(δ √(log(1/δ)))`, so `γδ = 1/√(log(1/δ))`. The bound holds for `δ` small enough (the last
+step of the proof).
 
 The proof follows Eqs. (56)-(60). Eq. (56) (`l9_eq56`) splits the event at `γδ log n`. The number
 of terms of the second sum is at most `2δn`, and the multiplicative Chernoff bound (`l9_chernoff`)
 with the choice of `γ` (`l9_small`) gives `n^{-(1 + Ω(1))}`. The first sum is `T(n/2, p, q, ·)` at
 the negative offset `-γδ log n`; the argument of Lemma 8 bounds it by the dominant term `T*` at
-that offset (`l9_eq60`), which Eq. (29) bounds by `n^{-g}` (`l9_tailT_le`). -/
+that offset (`l9_eq60`), which Eq. (29) bounds by `n^{-g}` (`l9_tailT_le`). In the normalisation of
+Lemma 7 the last argument of `T*` in Eq. (60) is `ε = -2γδ`. -/
 
 @[expose] public section
 

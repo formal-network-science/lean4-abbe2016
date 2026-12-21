@@ -10,7 +10,8 @@ theorem takes `n = 2m`, and states the bound on `-log T` as a bound on `T`, whic
 
 The proof applies Eq. (30) at the integer offset `δ = ⌈log n / log log n⌉`, which is
 `ε (m/n) log n` for `ε = 2δ / log n`, of order `2 / log log n`. The paper writes
-`ε = 1/log log n`, which misses the factor `m/n = 1/2`; the proof uses only `ε → 0`, through the
+`ε = 1/log log n`, which misses the factor `m/n = 1/2` (and `q = α log n / n` for
+`q = β log n / n`); the proof uses only `ε → 0`, through the
 continuity of `g` at `0` and `g(α, β, 0) = 2 f(α, β)`. -/
 
 @[expose] public section

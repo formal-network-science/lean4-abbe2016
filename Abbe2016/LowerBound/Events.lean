@@ -20,9 +20,8 @@ omits: `P(Δ) ≥ 9/10` fails for some `n` with `α` large. The events are those
 the standard labelling, and `P` is the probability given that labelling (`condProb`).
 
 Lemma 1's proof swaps a vertex of `A` with more neighbours in `B` than in `A` and a vertex of `B`
-with more neighbours in `A` than in `B`. When the two are joined by an edge, the swap does not
-decrease the cut strictly, only weakly: the likelihood of the swapped partition is at least that
-of the true one, which is a failure of maximum likelihood as `MLFails` defines it
+with more neighbours in `A` than in `B`. When the two are joined by an edge, the swap may leave the
+cut unchanged: the likelihood of the swapped partition is at least that of the true one, which is a failure of maximum likelihood as `MLFails` defines it
 (`eventFA_and_eventFB_imp`). -/
 
 @[expose] public section
@@ -717,11 +716,10 @@ private theorem lb_rate_arith {n L h α η : ℝ} (hn : 0 < n) (hL : L = log n) 
         ring
 
 /-- The rate of the proof of Lemma 10 (`eq:lemma10-rate`):
-`1 - P(Δ) ≤ exp(-(2 - O(log log log n / log log n)) log n)`, that is, at most
-`exp(-(2 - η) log n)` for every `η > 0` and `n` large.
-
-Departure from the paper: for `α = 0` the Chernoff bound, with mean `μ = 0`, says nothing; then
-there is no edge inside `A`, and `1 - P(Δ) = 0`. -/
+`1 - P(Δ) ≤ exp(-(2 - o(1)) log n)`, that is, at most `exp(-(2 - η) log n)` for every `η > 0` and
+`n` large. The paper makes the `o(1)` explicit, `O(log log log n / log log n)`, which its proofs do
+not use. In the case `α = 0`, outside the paper's range, there is no edge inside `A`, and
+`1 - P(Δ) = 0`. -/
 theorem lemma10_rate {α : ℝ} (hα : 0 ≤ α) (β : ℝ) {η : ℝ} (hη : 0 < η) :
     ∀ᶠ m : ℕ in atTop, 1 - stdProb α β m (EventDelta m) ≤ exp (-((2 - η) * log (2 * m))) := by
   have hev2m : ∀ᶠ m : ℕ in atTop, edgeProb α (2 * m) = α * log (2 * (m : ℝ)) / (2 * m) := by
@@ -1324,7 +1322,9 @@ theorem eq8 {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 
 
 /-- The remark after Theorem 1 (`rt:beta0-isolated`): "if `β = 0`, recovery is possible if and
 only if there are no isolated nodes". Maximum likelihood fails when both communities have an
-isolated vertex. -/
+isolated vertex. One isolated vertex in `A` is not enough: when the other vertices of `A`, and those
+of `B`, are connected among themselves, the communities are still the only balanced partition that
+cuts no edge. -/
 theorem mlFails_of_isolated {m : ℕ} (hm : 2 ≤ m) {p q : ℝ} (hq : 0 ≤ q) (hqp : q ≤ p)
     (hp : p ≤ 1) (G : SimpleGraph (Fin (2 * m))) (hA : ∃ i ∈ commA m, ∀ u, ¬ G.Adj i u)
     (hB : ∃ j ∈ commB m, ∀ u, ¬ G.Adj j u) : MLFails p q (stdLabelling m) G := by

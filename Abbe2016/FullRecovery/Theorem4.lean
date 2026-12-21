@@ -20,8 +20,8 @@ The partial recovery guarantee is `PartialRecoveryGuarantee`. The paper attribut
 Massoulié's algorithm (its reference [29]), whose theorem gives a partition positively correlated
 with the communities, not one correct on all but a fraction `δ(C) → 0` of the vertices. The local
 improvement keeps the partition unchanged when the numbers of flips in the two communities
-differ, so that it returns the communities only from a balanced partition
-(`localImprovement_eq_of_flipLabel_eq`): the guarantee asks for a balanced partition. -/
+differ, so that it never changes the sizes of the clusters (`card_localImprovement`) and returns the
+communities only from a balanced partition: the guarantee asks for one. -/
 
 @[expose] public section
 
@@ -75,6 +75,26 @@ theorem localImprovement_eq_of_flipLabel_eq {n : ℕ} (σ σ' : Fin n → Bool)
   simp only [hcount, ↓reduceIte]
   funext v
   exact h v
+
+open Classical in
+/-- The local improvement keeps the sizes of the clusters: it flips as many vertices of one cluster
+as of the other, or none. -/
+theorem card_localImprovement {n : ℕ} (G₂ : SimpleGraph (Fin n)) (σ' : Fin n → Bool) :
+    #{v | localImprovement G₂ σ' v = true} = #{v | σ' v = true} := by
+  unfold localImprovement
+  split_ifs with h
+  · set F := flippedVertices G₂ σ'
+    have h1 : #{v | (if v ∈ F then !σ' v else σ' v) = true} =
+        #{v ∈ F | σ' v = false} + #{v | v ∉ F ∧ σ' v = true} := by
+      rw [← card_filter_add_card_filter_not (s := ({v | (if v ∈ F then !σ' v else σ' v) = true} :
+        Finset (Fin n))) (fun v => v ∈ F)]
+      congr 2 <;> ext v <;> by_cases hv : v ∈ F <;> simp [hv]
+    have h2 : #{v | σ' v = true} = #{v ∈ F | σ' v = true} + #{v | v ∉ F ∧ σ' v = true} := by
+      rw [← card_filter_add_card_filter_not (s := ({v | σ' v = true} : Finset (Fin n)))
+        (fun v => v ∈ F)]
+      congr 2 <;> ext v <;> by_cases hv : v ∈ F <;> simp [hv]
+    rw [h1, h2, h]
+  · rfl
 
 open Classical in
 /-- The degree of `v` in a graph on `Fin n`. -/
@@ -1278,9 +1298,9 @@ private theorem fr_D_ge_one {m : ℕ} (hm : 0 < m) {C : ℝ} (H₁ : SimpleGraph
   linarith
 
 open Classical in
-/-- **Eq. (25)** (`fail:last`): under the conditions of Eq. (23), the union bound over the vertices:
-the probability that some vertex is mislabelled after the flips is at most `n` times the
-probability of Lemma 9. The bound by powers of `n` is Eq. (24), Lemma 9, used in `fr_tail4_lim`.
+/-- **Eq. (25)** (`fail:last`), the union bound: under the conditions of Eq. (23), the probability
+that some vertex is mislabelled after the flips is at most `n` times the probability of Lemma 9.
+With Lemma 9 it is the bound by powers of `n` of the paper (`eq25_rate`).
 For `δ > 1`, which a fraction `δ(C)` excludes, the right side is at least `1`. -/
 theorem eq25 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) {m : ℕ} {δ C : ℝ}
     (σ : Fin (2 * m) → Bool) (hσ : σ ∈ balancedLabellings (2 * m)) (σ' : Fin (2 * m) → Bool)
@@ -1327,14 +1347,29 @@ theorem eq25 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) {m : ℕ} {δ C : 
     have h4 : (1 : ℝ) ≤ m := by exact_mod_cast hm
     nlinarith
 
-/-- The partial recovery that Section VII-B takes from Massoulié's algorithm
-(`rt:partial-recovery`): for `α > β ≥ 0` there is a procedure with the guarantee of
-`PartialRecoveryGuarantee`, a balanced partition correct on all but a fraction `δ(C) → 0` of the
-vertices of the sparse model with parameters `(C α, C β)`. Massoulié's theorem gives only a
-partition positively correlated with the communities. -/
-theorem partialRecovery_exists {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) :
-    ∃ PR : ℝ → (n : ℕ) → SimpleGraph (Fin n) → Fin n → Bool, PartialRecoveryGuarantee α β PR := by
-  sorry
+/-- **Eq. (25)** (`fail:last`), with the bound (24) of Lemma 9: for `δ` small enough, `C > 0` and `n`
+large, under the conditions of Eq. (23), the probability that some vertex is mislabelled after the
+flips is at most `n^{1 - g(α, β, -γδ) + o(1)} + n^{-Ω(1)}`. -/
+theorem eq25_rate {α β : ℝ} (hβ : 0 < β) (hβα : β < α) :
+    ∃ δ₀ : ℝ, 0 < δ₀ ∧ ∀ δ ∈ Set.Ioo 0 δ₀, ∀ C : ℝ, 0 < C → ∃ κ : ℝ, 0 < κ ∧ ∀ η : ℝ, 0 < η →
+      ∀ᶠ m : ℕ in atTop, ∀ σ ∈ balancedLabellings (2 * m), ∀ σ' ∈ balancedLabellings (2 * m),
+        (#{v | σ' v ≠ σ v} : ℝ) ≤ δ * (2 * m) → ∀ H₁ : SimpleGraph (Fin (2 * m)),
+        (∀ v, 2 * m * (1 - 2 * C / log (2 * m)) ≤ (degreeIn H₁ᶜ v : ℝ)) →
+        condProb (edgeProb α (2 * m)) (edgeProb β (2 * m)) σ
+            (fun G => ∃ e, flipLabel (G \ H₁) σ' e ≠ σ e) ≤
+          (2 * m : ℝ) ^ (1 - (gFun4 α β (-(gammaC δ * δ)) - η)) + (2 * m : ℝ) ^ (-κ) := by
+  obtain ⟨δ₀, hδ₀, h9⟩ := lemma9 hβ hβα
+  refine ⟨δ₀, hδ₀, fun δ hδ C hC => ?_⟩
+  obtain ⟨κ, hκ, h9⟩ := h9 δ hδ C hC
+  refine ⟨κ, hκ, fun η hη => ?_⟩
+  filter_upwards [h9 η hη, eventually_ge_atTop 1] with m hm hm1 σ hσ σ' hσ' hagree H₁ hH
+  have hn : (0 : ℝ) < 2 * m := by
+    have : (1 : ℝ) ≤ m := by exact_mod_cast hm1
+    linarith
+  refine (eq25 hβ.le hβα σ hσ σ' hσ' hagree H₁ hH).trans
+    ((mul_le_mul_of_nonneg_left hm hn.le).trans (le_of_eq ?_))
+  rw [mul_add, sub_eq_add_neg 1, Real.rpow_add hn, Real.rpow_one,
+    show -κ = 1 + -(1 + κ) by ring, Real.rpow_add hn, Real.rpow_one]
 
 /-! ### Theorem 4 -/
 

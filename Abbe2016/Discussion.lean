@@ -3,11 +3,11 @@ module
 public import Abbe2016.UpperBound.Theorem2
 public import Abbe2016.UpperBound.Threshold
 
-/-! # The claims of Sections III and V about the model
+/-! # The claims of Sections I and III about the model
 
 - maximum a posteriori decoding maximises the probability of recovering the partition, and with
-  the uniform prior it is maximum likelihood, so every estimator fails at least half as often as
-  maximum likelihood does (`sbmProb_not_samePartition_ge`);
+  the uniform prior it is maximum likelihood (`sbmProb_samePartition_le_map`), so every estimator
+  fails at least half as often as maximum likelihood does (`sbmProb_not_samePartition_ge`);
 - the cases `α = 0` and `β = 0`: below `(α + β)/2 = 1` maximum likelihood fails with high
   probability; above, the communities (for `β = 0`) and the bipartite graph (for `α = 0`) are
   connected, and maximum likelihood succeeds;
@@ -440,6 +440,55 @@ theorem dis_map_graph {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ S
       · by_cases h2 : SamePartition κ σ <;> simp [h1, h2, hw0]
     rw [hcompl (fun σ => SamePartition κ σ), hclass κ hκB] at hF
     linarith
+
+open Classical in
+/-- The other half of `rt:map-optimal` for one graph `G`: a labelling `κ` of largest likelihood among
+the balanced ones is the estimate of largest posterior weight. An estimate `τ` recovers the
+partition for the labellings `τ` and `τ̄` only, of total weight at most `2 w(κ)`, and `κ` recovers
+it on exactly that weight. -/
+theorem dis_map_optimal_graph {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)
+    (G : SimpleGraph (Fin n)) {κ : Fin n → Bool} (hκ : κ ∈ balancedLabellings n)
+    (hmax : ∀ ρ ∈ balancedLabellings n, graphProb p q ρ G ≤ graphProb p q κ G)
+    (τ : Fin n → Bool) :
+    (∑ σ ∈ balancedLabellings n, if SamePartition σ τ then graphProb p q σ G else 0) ≤
+      ∑ σ ∈ balancedLabellings n, if SamePartition σ κ then graphProb p q σ G else 0 := by
+  rcases Nat.eq_zero_or_pos n with hn | hn
+  · subst hn
+    rw [Subsingleton.elim τ κ]
+  have hne : κ ≠ fun v => !κ v := by
+    intro h
+    have := congrFun h ⟨0, hn⟩
+    simp at this
+  have hκc : (fun v => !κ v) ∈ balancedLabellings n := dis_compl_mem_balanced hκ
+  have hsub : (balancedLabellings n).filter (fun σ => SamePartition σ τ) ⊆ {τ, fun v => !τ v} := by
+    intro σ hσ
+    rw [mem_filter] at hσ
+    simp only [SamePartition] at hσ
+    simp only [mem_insert, mem_singleton]
+    rcases hσ.2 with h | h
+    · exact Or.inl h.symm
+    · right; rw [h]; funext v; simp
+  have hcard : (#((balancedLabellings n).filter (fun σ => SamePartition σ τ)) : ℝ) ≤ 2 := by
+    exact_mod_cast (card_le_card hsub).trans card_le_two
+  calc (∑ σ ∈ balancedLabellings n, if SamePartition σ τ then graphProb p q σ G else 0)
+      = ∑ σ ∈ balancedLabellings n with SamePartition σ τ, graphProb p q σ G := by
+        rw [sum_filter]
+    _ ≤ ∑ σ ∈ balancedLabellings n with SamePartition σ τ, graphProb p q κ G :=
+        sum_le_sum fun σ hσ => hmax σ (mem_filter.1 hσ).1
+    _ ≤ 2 * graphProb p q κ G := by
+        rw [sum_const, nsmul_eq_mul]
+        exact mul_le_mul_of_nonneg_right hcard (graphProb_nonneg hp hq κ G)
+    _ = ∑ σ ∈ {κ, fun v => !κ v}, graphProb p q σ G := by
+        rw [sum_pair hne, graphProb_compl]; ring
+    _ ≤ ∑ σ ∈ balancedLabellings n with SamePartition σ κ, graphProb p q σ G := by
+        refine sum_le_sum_of_subset_of_nonneg ?_ fun σ _ _ => graphProb_nonneg hp hq σ G
+        intro σ hσ
+        simp only [mem_insert, mem_singleton] at hσ
+        rw [mem_filter]
+        rcases hσ with h | h
+        · exact ⟨h ▸ hκ, Or.inl h.symm⟩
+        · exact ⟨h ▸ hκc, Or.inr (by rw [h]; funext v; simp)⟩
+    _ = _ := by rw [sum_filter]
 
 end MAP
 
@@ -1574,9 +1623,28 @@ theorem dis_samePartition_of_connected {σ τ : Fin n → Bool} {G : SimpleGraph
 
 end Connectivity
 
-/-- **Maximum a posteriori decoding is optimal** (`rt:map-optimal`, Section III): every estimator
-of the partition fails with probability at least half the probability that maximum likelihood
-fails. -/
+/-- **Maximum a posteriori decoding is optimal** (`rt:map-optimal`, Section III): an estimator that
+returns, for every graph, a balanced labelling of largest likelihood maximises the probability of
+recovering the partition. The labelling being uniform among the balanced ones, the likelihood
+`graphProb p q σ G` is proportional to the posterior probability of `σ` given `G`: maximum a
+posteriori decoding is maximum likelihood decoding. -/
+theorem sbmProb_samePartition_le_map (n : ℕ) {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
+    (hq : q ∈ Set.Icc (0 : ℝ) 1) (ml : SimpleGraph (Fin n) → Fin n → Bool)
+    (hml : ∀ G, ml G ∈ balancedLabellings n ∧
+      ∀ τ ∈ balancedLabellings n, graphProb p q τ G ≤ graphProb p q (ml G) G)
+    (est : SimpleGraph (Fin n) → Fin n → Bool) :
+    sbmProb n p q (fun σ G => SamePartition σ (est G)) ≤
+      sbmProb n p q (fun σ G => SamePartition σ (ml G)) := by
+  classical
+  unfold sbmProb
+  refine div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg _)
+  rw [sum_comm (s := balancedLabellings n), sum_comm (s := balancedLabellings n)]
+  refine sum_le_sum fun G _ => ?_
+  convert dis_map_optimal_graph hp hq G (hml G).1 (hml G).2 (est G)
+
+/-- **No algorithm succeeds when maximum likelihood fails** (`rt:map-optimal`, Section III): every
+estimator of the partition fails with probability at least half the probability that maximum
+likelihood fails. -/
 theorem sbmProb_not_samePartition_ge (n : ℕ) {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) (est : SimpleGraph (Fin n) → Fin n → Bool) :
     sbmProb n p q (MLFails p q) / 2 ≤ sbmProb n p q (fun σ G => ¬ SamePartition σ (est G)) := by
@@ -1869,9 +1937,9 @@ theorem dis_sbmProb_connected_beta_zero {α : ℝ} (hα : 0 ≤ α) {m : ℕ} (h
   rw [h0, h1] at this
   exact Bool.noConfusion this
 
-/-- **Counterexample** to the second half of `connectivity_threshold` as stated (with `β ≥ 0`):
-at `α = 3`, `β = 0`, where `(α + β)/2 > 1`, the graph is connected with probability `0` for every
-`m ≥ 1`. The paper's sentence is about `α, β > 0`. -/
+/-- The second half of `connectivity_threshold` fails at `β = 0`: at `α = 3`, `β = 0`, where
+`(α + β)/2 > 1`, the graph is connected with probability `0` for every `m ≥ 1`. The paper's sentence
+is about `α, β > 0`. -/
 theorem dis_not_connected_alpha_three_beta_zero :
     ¬ Tendsto (fun m : ℕ => sbmProb (2 * m) (edgeProb 3 (2 * m)) (edgeProb 0 (2 * m))
       fun _ G => G.Connected) atTop (𝓝 1) := by
@@ -1937,7 +2005,8 @@ theorem p_eq_q_impossible (m : ℕ) {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
 
 /-- "In this regime, exact recovery is not possible, since the graph is, with high probability, not
 connected" (`rt:sparse-impossible`, Section I): for `p = a/n` and `q = b/n`, maximum likelihood fails
-with high probability. -/
+with high probability, so that every estimator fails with probability at least `1/2 - o(1)`
+(`sbmProb_not_samePartition_ge`). -/
 theorem sparse_impossible {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
     Tendsto (fun m : ℕ => sbmProb (2 * m) (min 1 (a / (2 * m))) (min 1 (b / (2 * m)))
         (MLFails (min 1 (a / (2 * m))) (min 1 (b / (2 * m))))) atTop (𝓝 1) := by

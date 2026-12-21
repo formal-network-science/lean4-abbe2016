@@ -8,8 +8,9 @@ public import Abbe2016.External.FeigeOfek2005.SpectralNorm
 
 For `α > β ≥ 0` with `f(α, β) > 1`, condition (21) holds with high probability
 (`sharp_certificate`): the certificate matrix `2 L_SBM + 11ᵀ` of Lemma 6 is positive semidefinite
-with a positive second smallest eigenvalue, up to the information-theoretic threshold. The argument
-is that of Hajek, Wu and Xu (2016) and of Bandeira (2018), cited at the theorem:
+with a positive second smallest eigenvalue, up to the information-theoretic threshold. The result is
+Theorem 2 of Hajek, Wu and Xu (2016) and Corollary 3.15 of Bandeira (2018), cited at the theorem; the
+argument is that of Hajek, Wu and Xu, with Feige and Ofek's theorem in place of their Theorem 5:
 
 - the quadratic form of `2 L_SBM + 11ᵀ` on the orthogonal complement of `g` is bounded below by
   `2 (min_i δ_i - ‖A - E A‖) |v|²`, where `δ_i = (D⁺)_{ii} - (D⁻)_{ii}`
@@ -114,6 +115,41 @@ theorem l11_certMatrix_transpose (σ : Fin n → Bool) (G : SimpleGraph (Fin n))
   rw [l11_certMatrix_eq, Matrix.transpose_add, Matrix.transpose_sub, Matrix.transpose_smul,
     Matrix.transpose_smul, diagonal_transpose, hA, transpose_vecMulVec]
 
+/-- Condition (21) is the positivity of the quadratic form of `C - Γ = 2 L_SBM + 11ᵀ` on the nonzero
+vectors orthogonal to `g`: since `(2 L_SBM + 11ᵀ) g = 0`, the form takes the same value at `x` and at
+its projection on the orthogonal complement of `g`. -/
+theorem l11_condition21_of_pos (σ : Fin n → Bool) (hσ : σ ∈ balancedLabellings n) (hn : 0 < n)
+    (p q : ℝ) (G : SimpleGraph (Fin n))
+    (h : ∀ x : Fin n → ℝ, x ≠ 0 → signVector σ ⬝ᵥ x = 0 → 0 < x ⬝ᵥ (certMatrix σ G *ᵥ x)) :
+    Condition21 σ p q G := by
+  have hCG : cMatrix σ p q - gammaMatrix σ p q G = certMatrix σ G := by
+    rw [gammaMatrix, sub_sub_cancel]
+  unfold Condition21
+  rw [hCG]
+  refine ⟨.of_dotProduct_mulVec_nonneg ?_ fun x => ?_, h⟩
+  · rw [Matrix.IsHermitian, conjTranspose_eq_transpose_of_trivial]
+    exact l11_certMatrix_transpose σ G
+  set M := certMatrix σ G with hM
+  set g := signVector σ with hg
+  have hMt : M.IsSymm := l11_certMatrix_transpose σ G
+  have hMg : M *ᵥ g = 0 := sdp_certMatrix_mulVec_signVector σ hσ G
+  have hgg : g ⬝ᵥ g = n := by simp [hg, dotProduct, sdp_signVector_mul_self]
+  have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
+  -- `x = y + t g` with `y` orthogonal to `g`, and `xᵀ M x = yᵀ M y`
+  set t := (g ⬝ᵥ x) / n with ht
+  set y := x - t • g with hy
+  have hgy : g ⬝ᵥ y = 0 := by
+    rw [hy, dotProduct_sub, dotProduct_smul, hgg, smul_eq_mul, ht, div_mul_cancel₀ _ hn', sub_self]
+  have hMy : M *ᵥ y = M *ᵥ x := by
+    rw [hy, Matrix.mulVec_sub, Matrix.mulVec_smul, hMg, smul_zero, sub_zero]
+  have hq : y ⬝ᵥ (M *ᵥ y) = x ⬝ᵥ (M *ᵥ x) := by
+    rw [hMy, hy, sub_dotProduct, smul_dotProduct, hMt.dotProduct_mulVec_comm, hMg, dotProduct_zero,
+      smul_zero, sub_zero]
+  rw [star_trivial, ← hq]
+  rcases eq_or_ne y 0 with hy0 | hy0
+  · rw [hy0, zero_dotProduct]
+  · exact (h y hy0 hgy).le
+
 open scoped Matrix.Norms.L2Operator in
 /-- The deterministic part of the certificate: for a balanced labelling, `0 ≤ p`, `p + q ≤ 1`, if
 `δ_i ≥ c` for every vertex `i` and `‖A - E A‖ < c`, then condition (21) holds. For `v` orthogonal
@@ -124,61 +160,26 @@ theorem l11_condition21_of_bounds (σ : Fin n → Bool) (hσ : σ ∈ balancedLa
     {p q c : ℝ} (hp : 0 ≤ p) (hpq : p + q ≤ 1) (G : SimpleGraph (Fin n))
     (hδ : ∀ i, c ≤ degPlus σ G i i - degMinus σ G i i)
     (hA : ‖adjMatrix G - l11_meanAdj σ p q‖ < c) : Condition21 σ p q G := by
-  classical
-  have hCG : cMatrix σ p q - gammaMatrix σ p q G = certMatrix σ G := by
-    rw [gammaMatrix, sub_sub_cancel]
-  unfold Condition21
-  rw [hCG]
-  set M := certMatrix σ G with hM
-  set g := signVector σ with hg
-  have hMg : M *ᵥ g = 0 := sdp_certMatrix_mulVec_signVector σ hσ G
-  have hgg : g ⬝ᵥ g = n := by simp [hg, dotProduct, sdp_signVector_mul_self]
-  have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
-  -- the lower bound on the orthogonal complement of `g`
-  have key : ∀ x : Fin n → ℝ, g ⬝ᵥ x = 0 →
-      2 * (c - ‖adjMatrix G - l11_meanAdj σ p q‖) * (x ⬝ᵥ x) ≤ x ⬝ᵥ (M *ᵥ x) := by
-    intro x hgx
-    have h1 := l11_quad_certMatrix σ G x
-    have h2 := l11_quad_meanAdj σ p q x
-    have h3 := (le_abs_self _).trans (l11_abs_quad_le (adjMatrix G - l11_meanAdj σ p q) x)
-    rw [Matrix.sub_mulVec, dotProduct_sub] at h3
-    rw [← hg, hgx] at h2
-    have h4 : c * (x ⬝ᵥ x) ≤ ∑ i, (degPlus σ G i i - degMinus σ G i i) * x i ^ 2 := by
-      rw [dotProduct, mul_sum]
-      refine sum_le_sum fun i _ => ?_
-      rw [← sq]
-      exact mul_le_mul_of_nonneg_right (hδ i) (sq_nonneg _)
-    have h5 : 0 ≤ p * (x ⬝ᵥ x) :=
-      mul_nonneg hp (sum_nonneg fun i _ => mul_self_nonneg (x i))
-    have h6 : 0 ≤ (1 - (p + q)) * (∑ i, x i) ^ 2 := mul_nonneg (by linarith) (sq_nonneg _)
-    rw [h1]
-    nlinarith
-  refine ⟨.of_dotProduct_mulVec_nonneg ?_ fun x => ?_, fun x hx0 hgx => ?_⟩
-  · rw [Matrix.IsHermitian, conjTranspose_eq_transpose_of_trivial]
-    exact l11_certMatrix_transpose σ G
-  · -- `x = y + t g` with `y` orthogonal to `g`, and `xᵀ M x = yᵀ M y`
-    set t := (g ⬝ᵥ x) / n with ht
-    set y := x - t • g with hy
-    have hgy : g ⬝ᵥ y = 0 := by
-      rw [hy, dotProduct_sub, dotProduct_smul, hgg, smul_eq_mul, ht, div_mul_cancel₀ _ hn',
-        sub_self]
-    have hMy : M *ᵥ y = M *ᵥ x := by
-      rw [hy, Matrix.mulVec_sub, Matrix.mulVec_smul, hMg, smul_zero, sub_zero]
-    have hgM : ∀ z, g ⬝ᵥ (M *ᵥ z) = 0 := by
-      intro z
-      rw [dotProduct_mulVec, ← mulVec_transpose, hM, l11_certMatrix_transpose, ← hM, hMg,
-        zero_dotProduct]
-    have hq : y ⬝ᵥ (M *ᵥ y) = x ⬝ᵥ (M *ᵥ x) := by
-      rw [hMy, hy, sub_dotProduct, smul_dotProduct, hgM, smul_zero, sub_zero]
-    have h := key y hgy
-    have h0 : 0 ≤ y ⬝ᵥ y := sum_nonneg fun i _ => mul_self_nonneg (y i)
-    simp only [star_trivial]
-    rw [← hq]
-    exact le_trans (mul_nonneg (by linarith) h0) h
-  · have hpos : 0 < x ⬝ᵥ x := by
-      have := dotProduct_star_self_pos_iff.2 hx0
-      simpa using this
-    exact lt_of_lt_of_le (mul_pos (by linarith) hpos) (key x hgx)
+  refine l11_condition21_of_pos σ hσ hn p q G fun x hx0 hgx => ?_
+  have hpos : 0 < x ⬝ᵥ x := by
+    have := dotProduct_star_self_pos_iff.2 hx0
+    simpa using this
+  have h1 := l11_quad_certMatrix σ G x
+  have h2 := l11_quad_meanAdj σ p q x
+  have h3 := (le_abs_self _).trans (l11_abs_quad_le (adjMatrix G - l11_meanAdj σ p q) x)
+  rw [Matrix.sub_mulVec, dotProduct_sub] at h3
+  rw [hgx] at h2
+  have h4 : c * (x ⬝ᵥ x) ≤ ∑ i, (degPlus σ G i i - degMinus σ G i i) * x i ^ 2 := by
+    rw [dotProduct, mul_sum]
+    refine sum_le_sum fun i _ => ?_
+    rw [← sq]
+    exact mul_le_mul_of_nonneg_right (hδ i) (sq_nonneg _)
+  have h5 : 0 ≤ p * (x ⬝ᵥ x) := mul_nonneg hp hpos.le
+  have h6 : 0 ≤ (1 - (p + q)) * (∑ i, x i) ^ 2 := mul_nonneg (by linarith) (sq_nonneg _)
+  have h7 : 0 < (c - ‖adjMatrix G - l11_meanAdj σ p q‖) * (x ⬝ᵥ x) :=
+    mul_pos (by linarith) hpos
+  rw [h1]
+  nlinarith
 
 /-! ### Chernoff's bound for the degrees of a vertex -/
 
@@ -535,10 +536,11 @@ theorem l11_opNorm_sub_le {r K : ℝ} (hr : 0 < r) (hK : 0 < K) :
 open scoped Matrix.Norms.L2Operator in
 /-- **The dual certificate is sharp**: for `α > β ≥ 0` with `f(α, β) > 1`, condition (21) holds with
 high probability, that is, `2 L_SBM + 11ᵀ ⪰ 0` with a positive second smallest eigenvalue. The
-argument is that of B. Hajek, Y. Wu, J. Xu, *Achieving exact cluster recovery threshold via
-semidefinite programming*, IEEE Trans. Inf. Theory 62(5), 2788-2797 (2016), proof of Theorem 2, and
-of A. S. Bandeira, *Random Laplacian matrices and convex relaxations*, Found. Comput. Math. 18,
-345-379 (2018), Theorem 3.13.
+result is Theorem 2 of B. Hajek, Y. Wu, J. Xu, *Achieving exact cluster recovery threshold via
+semidefinite programming*, IEEE Trans. Inf. Theory 62(5), 2788-2797 (2016), and Corollary 3.15 of
+A. S. Bandeira, *Random Laplacian matrices and convex relaxations*, Found. Comput. Math. 18, 345-379
+(2018); the argument is that of Hajek, Wu and Xu, with Feige and Ofek's theorem in place of their
+Theorem 5.
 
 With `δ_i = (D⁺)_{ii} - (D⁻)_{ii}`, the quadratic form of `2 L_SBM + 11ᵀ` on the orthogonal
 complement of `g` is at least `2 (min_i δ_i - ‖A - E A‖) |v|²` once `p + q ≤ 1`

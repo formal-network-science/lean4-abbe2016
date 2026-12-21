@@ -466,7 +466,8 @@ theorem eq13 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β ≤ α) (m k : ℕ) (hk 
 ("It can be shown that", without a proof in the paper).
 
 The lower bound: `T ≥ T*` (Eq. (45)) and Eq. (30) of Lemma 7 with `m = n/2` and `ε = 0`. The upper
-bound: the Chernoff bound of Eq. (13) with `M = n/2`. -/
+bound: the Chernoff bound of Eq. (13) with `M = n/2`. The paper says that Chernoff bounds do not
+give this exponent; they do for the upper bound, with the parameter `e^t = √(p/q)`. -/
 theorem eq27 {α β : ℝ} (hβ : 0 < β) (hβα : β < α) {η : ℝ} (hη : 0 < η) :
     ∀ᶠ m : ℕ in atTop,
       exp (-(thresholdF α β + η) * log (2 * m)) ≤
@@ -768,7 +769,8 @@ theorem eq51 {α β : ℝ} (hβ : 0 < β) (hβα : β < α) :
 /-- Eqs. (53) and (54) (`Bst2`, `Bst3`) of the proof of Lemma 8: when `m < n log log n`,
 `P(Bin(m, γ log n / n) ≥ log² n) ≤ exp(-Ω(1) log² n / log log n)`, by Bernstein's inequality as
 in Eq. (51), with `L = ⌊log² n⌋`: for the centred variables `X_i - g`, `g = γ log n / n`, and
-`t = L - m g ≥ log² n / 2` for `n` large, the variance sum `m g(1 - g) ≤ γ log n log log n` is at
+`t = L - m g ≥ log² n / 2` for `n` large (Eq. (53) prints the threshold as `log² n + m g`, a wrong
+sign), the variance sum `m g(1 - g) ≤ γ log n log log n` is at
 most `t`, and the exponent is at least `3t/8 ≥ (3/16) log² n`. -/
 theorem l8_bst {γ : ℝ} (hγ : 0 ≤ γ) :
     ∃ κ > 0, ∀ᶠ n : ℕ in atTop, ∀ M : ℕ, (M : ℝ) < n * log (log n) →
@@ -882,7 +884,9 @@ If `M ≥ n log log n`: `T ≤ M² T*` (Eq. (48)), `T* ≤ exp(-r x (2f - η))` 
 `T = P(0 ≤ Z - W ≤ L) + P(Z - W ≥ L + 1)` with `L = ⌊log² n⌋`; the first term is bounded by
 Eq. (52), with `T*` bounded by Eq. (29) and `P(Z ≥ L)`, `P(W ≥ L)` by Eqs. (53), (54)
 (`l8_bst`), the second by Eq. (51); the three error terms are each at most a third of
-`exp(-r x (2f - 2η))`, since `log² n / log log n` grows faster than `log n log log n ≥ r x`. -/
+`exp(-r x (2f - 2η))`, since `log² n / log log n` grows faster than `log n log log n ≥ r x`. The
+paper compares them with `e^{log n}` instead, which is not enough: the main term can be as small as
+`e^{-2f log n log log n}`. -/
 theorem lemma8 {α β : ℝ} (hβ : 0 < β) (hβα : β < α) {η : ℝ} (hη : 0 < η) :
     ∀ᶠ m : ℕ in atTop, ∀ k : ℕ, 1 ≤ k → 4 * k ≤ 2 * m →
       tailT (2 * k * (m - k)) (edgeProb α (2 * m)) (edgeProb β (2 * m)) 0 ≤

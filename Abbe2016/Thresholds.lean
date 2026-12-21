@@ -6,8 +6,8 @@ public import Abbe2016.Tail.Defs
 
 The arithmetic claims about the thresholds: the forms of the condition `f(α, β) > 1` of
 Theorem 2 and of `f(α, β) < 1` of Theorem 1, Eq. (1), the properties of `f` that Section III asks
-of a threshold, the detection threshold of Massoulié and Mossel, Neeman, Sly, and the comparisons
-of the SDP's condition (Theorem 3) with the optimal one.
+of a threshold, the detection threshold of Massoulié and Mossel, Neeman, Sly, the comparisons of the
+SDP's condition (Theorem 3) with the optimal one, and the curves of Fig. 4.
 
 Section III says that the SDP's condition `(α - β)² > 8(α + β) + (8/3)(α - β)` "is implied by
 `(α - β)² > 31/3 (α + β)`": false (`not_sdp_condition_of_thirtyOne`, `α = 10.5`, `β = 0.01`). The

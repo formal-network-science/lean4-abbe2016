@@ -22,7 +22,8 @@ from its reference [28]), and `log k! ≤ (k + 1) log((k + 1)/e)` for `k ≥ 6` 
 The proof of Eq. (29) bounds every term `V(k, l)` by `exp(-L h(k/L, (l - k)/L) + k p + l q)`, with
 `L = (m/n) log n`, and minimises `h` over `τ`. The term `k p + l q`, which Eq. (31) counts in the
 `o((m/n) log n)`, is small against `L` only for bounded `τ = k/L`, while the maximum defining `T*`
-runs over all `k ≤ m`; it is absorbed uniformly in `τ` by `l7_gFun_sub_le`. The proof of Eq. (30)
+runs over all `k ≤ m`; it is absorbed uniformly in `τ` by `l7_gFun_sub_le`. Eqs. (29) and (30)
+print `g(m, n, ε)` for `g(α, β, ε)`, and Eq. (39) has the factor `τ` for `τ + ε`. The proof of Eq. (30)
 takes the binomial index `k = ⌊τ* L⌋` and `l = k + d`, at which the errors of Eqs. (35)-(39) are
 `O(log L)`. -/
 
@@ -339,7 +340,11 @@ private theorem l7_hFun_le {α β L a ε τ : ℝ} (hα : 0 < α) (hβ : 0 < β)
 
 /-- **Lemma 7**, Eq. (29) (`lemma:result1`, in Lemma 7, `lemma1`): for every `m`,
 `-log T*(m, p, q, ε) ≥ (m/n) log n · g(α, β, ε) - o((m/n) log n)`, uniformly in `m` and in the
-bounded `ε`. -/
+bounded `ε`.
+
+Departure from the paper: Eq. (31) puts the term `k p + l q` in the `o((m/n) log n)`, which holds for
+bounded `τ = k/((m/n) log n)` only, while the maximum in `T*` runs over all `k ≤ m`. Here the term
+is kept, and absorbed for every `τ` by the growth of `h(α, β, τ, ε)` in `τ` (`l7_gFun_sub_le`). -/
 theorem lemma7_lower {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) (E : ℝ) {η : ℝ} (hη : 0 < η) :
     ∀ᶠ n : ℕ in atTop, ∀ m : ℕ, ∀ d : ℤ, |(d : ℝ)| ≤ E * (m / n * log n) →
       dominantT m (edgeProb α n) (edgeProb β n) d ≤

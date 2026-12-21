@@ -1,6 +1,7 @@
 # label	environment	proved	cited statements (from route_check.py extract, corrected by hand)
 # The TeX attributes the proof of Theorem 1 to "Theorem~\ref{lemma-conv}" (published: "Proof of Theorem 4"); it is the proof of theorem:mainlowerbound.
 # Labels starting with rt: are claims of the running text, eq: equations without a TeX label; lem:ml-swap is Lemma 5 and thm:full-recovery Theorem 4, unlabelled in the TeX.
+# eq:lemma10-rate is the displayed bound inside the proof of lemma:delta910 (Lemma 10).
 # Lemma 7 (lemma1) is two results, its equations lemma:result1 (29) and lemma:result2 (30).
 theorem:mainlowerbound	theorem	1	lemma:controlrhoisenough,lemma-conv,eq:7,eq:8,rt:beta0-isolated
 lemma_FAF	lemma	1	
@@ -39,7 +40,7 @@ lemma:pnk_fromCLT_ITub	lemma	1	lemma:result1,eq:48,Bst1,smallsum
 eq:48	equation	1	
 Bst1	equation	1	
 failupperbound	lemma	1	lemma:result1,Bst1,smallsum
-lemma:delta910	lemma	1	
+lemma:delta910	lemma	1	eq:lemma10-rate
 eq:1	equation	0	
 rt:ml-rewrite	claim	0	
 rt:thm1-equiv	claim	0	
@@ -58,7 +59,7 @@ rt:threshold-possible	claim	0
 fail:last	equation	1	looseprobfail
 rt:partial-recovery	claim	0	
 start	equation	1	eq:44
-smallsum	equation	1	eq:48
+smallsum	equation	1	
 eq:lemma10-rate	equation	1	
 rt:fig4	claim	0	
 rt:beta0-needs-2	claim	0	

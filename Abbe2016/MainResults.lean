@@ -2,6 +2,7 @@ module
 
 public import Abbe2016.UpperBound.Theorem2
 public import Abbe2016.SDP.Theorem3
+public import Abbe2016.FullRecovery.PartialRecovery
 public import Abbe2016.FullRecovery.Theorem4
 public import Abbe2016.Discussion
 public import Abbe2016.Thresholds
@@ -61,7 +62,9 @@ theorem sbmProb_mlFails (α β : ℝ) (m : ℕ) :
         (MLFails (edgeProb α (2 * m)) (edgeProb β (2 * m))) = stdProb α β m (EventF α β m) :=
   sbmProb_eq_condProb_std m _ _ _ fun ς σ G => mlFails_perm _ _ ς σ G
 
-/-- **Theorem 1** (`theorem:mainlowerbound`). -/
+/-- **Theorem 1** (`theorem:mainlowerbound`): for `α > β ≥ 0` with `f(α, β) < 1`, maximum likelihood
+fails with probability bounded away from zero. A tie counts as a failure (`MLFails`);
+`theorem1_estimator` is the bound for every estimator, whatever it does with ties. -/
 theorem theorem1 (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) (h : (α + β) / 2 - √(α * β) < 1) :
     ∃ c > 0, ∀ᶠ m : ℕ in atTop,
       c ≤ sbmProb (2 * m) (edgeProb α (2 * m)) (edgeProb β (2 * m))
@@ -93,7 +96,10 @@ theorem theorem2 (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) (h : 1 < (α +
   simp_rw [sbmProb_mlFails]
   exact theorem2_std hβ hβα h
 
-/-- **Theorem 3** (`theorem:main_SDP_provenintheappendix`). -/
+/-- **Theorem 3** (`theorem:main_SDP_provenintheappendix`): under the condition
+`(α - β)² > 8(α + β) + (8/3)(α - β)`, the unique solution of the SDP (17) is `g gᵀ` with high
+probability, so that solving it recovers the communities. The statement is about the SDP's solution,
+not about the time that computing it takes. -/
 theorem theorem3 (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α)
     (h : 8 * (α + β) + 8 / 3 * (α - β) < (α - β) ^ 2) :
     Tendsto (fun m : ℕ => sbmProb (2 * m) (edgeProb α (2 * m)) (edgeProb β (2 * m))
@@ -104,9 +110,12 @@ theorem theorem3 (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α)
     (fun σ G => SDPUniqueSolution (sdpMatrix G) (vecMulVec (signVector σ) (signVector σ)))
     fun e σ G => sdp_sdpUnique_perm e σ G).symm
 
-/-- **Theorem 4** (`thm:full-recovery`): for `α > β ≥ 0` with `f(α, β) > 1` and a partial recovery
-procedure with the guarantee of Section VII-B, there is `C` such that the algorithm of Section VII-B
-recovers the communities with high probability. -/
+/-- **Theorem 4** (`thm:full-recovery`), for any partial recovery: for `α > β ≥ 0` with
+`f(α, β) > 1` and a partial recovery procedure with the guarantee of Section VII-B, there is `C` such
+that the algorithm of Section VII-B recovers the communities with high probability. The guarantee
+asks for a balanced partition, which the paper does not say and the balance rule of the algorithm
+needs. Here `C` may depend on the procedure; in `theorem4_spectralPartition` it depends only on
+`α` and `β`, as in the paper. -/
 theorem theorem4 (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) (h : 1 < (α + β) / 2 - √(α * β))
     (PR : ℝ → (n : ℕ) → SimpleGraph (Fin n) → Fin n → Bool)
     (hPR : PartialRecoveryGuarantee α β PR) :
@@ -116,6 +125,20 @@ theorem theorem4 (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α) (h : 1 < (α +
           (fun σ G H₁ => SamePartition σ (twoStageAlgorithm (PR C (2 * m)) G H₁)))
       atTop (𝓝 1) :=
   fr_theorem4 α β hβ hβα h PR hPR
+
+/-- **Theorem 4** (`thm:full-recovery`): for `α > β ≥ 0` with `f(α, β) > 1` there is `C`, depending
+only on `α` and `β`, such that the algorithm of Section VII-B, with the trimmed spectral partition
+of the sparse graph `G₁` as its partial recovery (`partialRecovery_exists`), recovers the
+communities with high probability. -/
+theorem theorem4_spectralPartition (α β : ℝ) (hβ : 0 ≤ β) (hβα : β < α)
+    (h : 1 < (α + β) / 2 - √(α * β)) :
+    ∃ C > 0, Tendsto (fun m : ℕ =>
+        sbmERProb (2 * m) (edgeProb α (2 * m)) (edgeProb β (2 * m))
+          (min 1 (C / Real.log (2 * m)))
+          (fun σ G H₁ => SamePartition σ
+            (twoStageAlgorithm (spectralPartition ⌊C * (α + β) / 2⌋₊ ⌈20 * C * α⌉₊ (2 * m)) G H₁)))
+      atTop (𝓝 1) :=
+  theorem4 α β hβ hβα h _ (spectralPartition_guarantee hβ hβα)
 
 /-- The model is a probability distribution. -/
 theorem sbmProb_true (m : ℕ) (p q : ℝ) (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1) :
