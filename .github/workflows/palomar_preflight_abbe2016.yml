@@ -1,0 +1,25 @@
+name: Palomar preflight (Abbe2016)
+
+# Runs Palomar's complete mechanical verification of the submission of Abbe, Bandeira and Hall 2016
+# on this commit, as the registry does after a submission, and publishes its report as an artifact.
+# The verifier fetches the repository anonymously, so the repository must be public. A run can take
+# hours, so it only runs on demand. `options` names the paper's Comparator configuration and
+# metadata, in palomar/Abbe2016/. `uses` and `pipeline_commit` pin the same PalomarSubmission
+# commit.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  palomar-preflight:
+    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@d066dabad07f4926a9cc6e51c0a69424d3305af0
+    with:
+      repository: ${{ github.repository }}
+      commit: ${{ github.sha }}
+      pipeline_commit: d066dabad07f4926a9cc6e51c0a69424d3305af0
+      request_id: abbe2016pf01
+      mode: full
+      execution_profile: palomar-standard-v1
+      options: '{"comparator_config_path":"palomar/Abbe2016/comparator.json","formalization_metadata_path":"palomar/Abbe2016/formalization.yaml","authorization_relationship":"I am a responsible author or maintainer"}'
