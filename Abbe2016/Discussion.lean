@@ -1,6 +1,7 @@
 module
 
 public import Abbe2016.UpperBound.Theorem2
+public import Abbe2016.UpperBound.Threshold
 
 /-! # The claims of Sections III and V about the model
 
@@ -1687,8 +1688,8 @@ Section III, stated without proof): for `α > β > 0` with `f(α, β) = 1`, maxi
 recovers the communities with high probability. -/
 theorem recovery_at_threshold {α β : ℝ} (hβ : 0 < β) (hβα : β < α) (h : thresholdF α β = 1) :
     Tendsto (fun m : ℕ => sbmProb (2 * m) (edgeProb α (2 * m)) (edgeProb β (2 * m))
-        (MLFails (edgeProb α (2 * m)) (edgeProb β (2 * m)))) atTop (𝓝 0) := by
-  sorry
+        (MLFails (edgeProb α (2 * m)) (edgeProb β (2 * m)))) atTop (𝓝 0) :=
+  thr_recovery hβ hβα h
 
 /-- "For `β = 0`, one needs `α > 2` in order to recover the clusters" (`rt:beta0-needs-2`,
 Section III): at `α = 2` and `β = 0`, maximum likelihood fails with probability bounded away from

@@ -1,0 +1,13 @@
+# Feige and Ofek (2005): the spectral norm of a sparse random graph
+
+**Source.** U. Feige, E. Ofek, *Spectral techniques applied to sparse random graphs*, Random
+Structures & Algorithms 27(2), 251–275 (2005), [doi:10.1002/rsa.20089](https://doi.org/10.1002/rsa.20089),
+in the form, for edges of different probabilities and vertices of bounded degree, of P. Chin, A.
+Rao, V. Vu, *Stochastic block model and community detection in sparse graphs: a spectral algorithm
+with optimal rate of recovery*, COLT 2015, [arXiv:1501.05021](https://arxiv.org/abs/1501.05021).
+
+**Statement.** [`External.FeigeOfek2005.opNorm_restrict_sub_le`](SpectralNorm.lean).
+
+**Use.** The paper does not cite it. Lemma 11 uses it to control the cross terms that the paper's
+proof leaves out, and the partial recovery algorithm of Section VII-B uses it for the spectral
+partition of the first graph.
