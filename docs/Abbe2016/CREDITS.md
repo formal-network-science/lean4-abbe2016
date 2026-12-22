@@ -70,3 +70,35 @@ work stopped, at the maintainer's request, from 2026-12-19 21:22 PST to 2026-12-
 The figures include the work on the two packages, the search of the literature and the checks of the
 report. They leave out the commits after the one that completes [`REPORT.md`](REPORT.md), which add this file and
 the metadata, and the runs of the final checks.
+
+## Merging of repeated code (2026-12-21)
+
+The maintainer asked for the code that the library repeats to be merged, with no change to a statement
+of the paper, to `Defs.lean` or to the Challenge.
+
+How it was made:
+
+- The main session searched the library for repeated proofs and for declarations that no result uses,
+  and gave one module to each piece of mathematics that several proofs had developed separately: the
+  graphs as sets of pairs of vertices (`Basic/GraphPairs`), the binomial variables with their Chernoff
+  bound (`Model/Binomial`), the likelihood as a function of the cut (`Model/Likelihood`) and the
+  communities as Erdős–Rényi graphs (`Model/Communities`). It merged smaller repeats in the lower
+  bound, the semidefinite program, the discussion and the polynomial-time algorithms. The change
+  removes 1,251 lines, net.
+- A search by type for lemmas that repeat Mathlib or the required libraries stopped at its time limit;
+  it found none in the part that it covered.
+- The main session ran the build, the audit of the axioms, the route check, the comparison of the
+  statements with those before the round, the checks of the documents and Comparator. Another session
+  of Claude Code reviewed the result and ran the checks again.
+
+Figures, from 2026-12-21 15:57 PST to 2026-12-21 16:28 PST, when Comparator accepted the result:
+
+| | 2026-12-21 |
+| --- | --- |
+| Elapsed time | 0.5 h |
+| Sub-agents launched | 0 |
+| Tool calls, main session | 98 |
+| Tokens, main session | 0.12M output, 0.74M input, 11M cache reads |
+| Model calls | Claude Opus 5.6: 60 |
+
+The figures leave out the review by the other session and the commit that adds this section.
