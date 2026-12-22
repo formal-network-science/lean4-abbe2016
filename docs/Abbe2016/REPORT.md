@@ -53,8 +53,8 @@ balanced partition, which the paper does not ask for (E11).
 
 | Result | Where the paper uses it | Source | Theorem | Argument |
 | --- | --- | --- | --- | --- |
-| Isolated vertices of `G(N, p)` below the connectivity threshold | Theorem 1 for `β = 0` | Erdős and Rényi (1959, 1960), the paper's [17], [18] | [`External.ErdosRenyi1959.tendsto_erProb_exists_isolated`](../../Abbe2016/External/ErdosRenyi1959/Isolated.lean#L656) | second moment method |
-| Connectivity of `G(N, p)` above the threshold | Theorem 2 for `β = 0`; Section III | the same | [`External.ErdosRenyi1959.tendsto_erProb_connected`](../../Abbe2016/External/ErdosRenyi1959/Isolated.lean#L763) | union bound over the cuts |
+| Isolated vertices of `G(N, p)` below the connectivity threshold | Theorem 1 for `β = 0` | Erdős and Rényi (1959, 1960), the paper's [17], [18] | [`External.ErdosRenyi1959.tendsto_erProb_exists_isolated`](../../Abbe2016/External/ErdosRenyi1959/Isolated.lean#L581) | second moment method |
+| Connectivity of `G(N, p)` above the threshold | Theorem 2 for `β = 0`; Section III | the same | [`External.ErdosRenyi1959.tendsto_erProb_connected`](../../Abbe2016/External/ErdosRenyi1959/Isolated.lean#L688) | union bound over the cuts |
 | Matrix Bernstein inequality (Theorem 5) | Lemmas 12, 13 | Tropp (2012), the paper's [36], Theorem 1.4 | [`External.Tropp2012.matrixBernstein`](../../Abbe2016/External/Tropp2012/MatrixBernstein.lean#L39) | Tropp's: Lieb's concavity theorem, the master tail bound and the bound on the matrix moment generating function; from lean4-matrix-concentration |
 | Bernstein inequality | Lemmas 8, 9 | no reference in the paper; Tropp (2012), Theorem 1.4 in dimension `1` | [`External.Tropp2012.bernstein`](../../Abbe2016/External/Tropp2012/Bernstein.lean#L139) | Chernoff's method |
 | Multiplicative Chernoff bound | Lemmas 9, 10, 14 | no reference in the paper; Mitzenmacher and Upfal (2005), Theorem 4.4 | [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28) | the source's |
@@ -68,7 +68,7 @@ Other results from the literature are proved as claims about the paper's own obj
 - [`maximumLikelihood_npHard`](../../Abbe2016/PolynomialTime/MaximumLikelihood.lean#L115) is the NP-hardness of maximum likelihood, "well-known" in Section III.
   It follows from the NP-completeness of minimum bisection (Garey, Johnson and Stockmeyer 1976), which
   lean4-complexity proves.
-- [`sdpEstimator_polyTime`](../../Abbe2016/PolynomialTime/Sdp.lean#L98) replaces the sentence that "any SDP can be solved in polynomial time"
+- [`sdpEstimator_polyTime`](../../Abbe2016/PolynomialTime/Sdp.lean#L95) replaces the sentence that "any SDP can be solved in polynomial time"
   (E5). The program (17) is solved by the interior point method that lean4-complexity
   formalizes.
 
@@ -79,7 +79,7 @@ Other results from the literature are proved as claims about the paper's own obj
 | `C(n, k) ≤ (n e/k)^k` | Eqs. (14), (32), (33) | [`Nat.choose_le_mul_exp_div_pow`](../../Abbe2016/Basic/Binomial.lean#L24) |
 | `log C(N, k) ≥ k log N - log k! - log 4` for `k ≤ √N` (from a blog, the paper's [28]) | Lemma 7 | [`Nat.log_choose_ge`](../../Abbe2016/Basic/Binomial.lean#L143) |
 | `log k! ≤ (k + 1) log((k + 1)/e)` | Lemma 7 | [`Nat.log_factorial_le_of_six_le`](../../Abbe2016/Basic/Binomial.lean#L183), for `k ≥ 6` (E14) |
-| Maximum a posteriori decoding is optimal | Section III | [`sbmProb_samePartition_le_map`](../../Abbe2016/Discussion.lean#L1059) |
+| Maximum a posteriori decoding is optimal | Section III | [`sbmProb_samePartition_le_map`](../../Abbe2016/Discussion.lean#L916) |
 | Weak duality and complementary slackness for (17), (19) | Lemma 6 | proved for this program, in [`lemma6`](../../Abbe2016/SDP/Lemma6.lean#L332) |
 
 ### Does the paper use each cited result correctly?
@@ -103,10 +103,10 @@ censored block model, and the work on more general models.
 
 "Similarly, if `α = 0` and `β > 0`, the graph consists of a bipartite Erdős-Rényi graph, and
 connectivity is ensured as long as `β > 0`, hence recovery." For `0 < β < 2` the bipartite graph has
-isolated vertices with high probability, and maximum likelihood fails ([`alpha_zero_failure`](../../Abbe2016/Discussion.lean#L1140)). The next
+isolated vertices with high probability, and maximum likelihood fails ([`alpha_zero_failure`](../../Abbe2016/Discussion.lean#L997)). The next
 sentence of the paper says so too: "if `α = 0` or `β = 0`, `(α + β)/2 < 1` prohibits recovery". The
 parallel sentence for `β = 0` has the condition `α > 2`, and `β > 2` is meant here. In Lean:
-[`alpha_zero_recovery`](../../Abbe2016/Discussion.lean#L1150), for `β > 2`.
+[`alpha_zero_recovery`](../../Abbe2016/Discussion.lean#L1007), for `β > 2`.
 
 ### E2. Section III: two claims without proof
 
@@ -121,7 +121,7 @@ Lean: [`theorem1_whp`](../../Abbe2016/MainResults.lean#L47).
 
 "For `α, β > 0`, recovery is still possible at the threshold" has no proof in the paper. The claim is
 true. The bound of Eq. (13) is not enough at `f(α, β) = 1`, where the first terms of the union bound
-stay of order one: a factor that tends to `0` is needed. In Lean, [`thr_recovery`](../../Abbe2016/UpperBound/Threshold.lean#L532) proves it for
+stay of order one: a factor that tends to `0` is needed. In Lean, [`thr_recovery`](../../Abbe2016/UpperBound/Threshold.lean#L506) proves it for
 `α > β > 0`: the Chernoff bound is sharpened by a factor from the anticoncentration of the tilted law,
 and the rest is the union bound of Section VI. Mossel, Neeman and Sly (2016) prove a sharper
 statement.
@@ -152,7 +152,7 @@ with no error term and for every `n`: with `e^t = √(p/q)`,
 
 `P(∑_{i ≤ M} (Z_i - W_i) ≥ 0) ≤ E e^{t ∑(Z_i - W_i)} ≤ exp(-M (√p - √q)²)`,
 
-and `(√p - √q)² = 2 f(α, β) log n / n` ([`l8_chernoff`](../../Abbe2016/Tail/Lemma8.lean#L326)). This is Eq. (13), and the upper half of
+and `(√p - √q)² = 2 f(α, β) log n / n` ([`l8_chernoff`](../../Abbe2016/Tail/Lemma8.lean#L296)). This is Eq. (13), and the upper half of
 Eq. (27). The lower bound of Theorem 1 needs an estimate from below, which Chernoff's bound does
 not give; the paper takes it from Lemma 7. The remark does not enter any proof.
 
@@ -168,9 +168,9 @@ feasible set; an exact solution may be irrational. The conclusion that the paper
 - when the condition of Lemma 6 holds, an additive error `1/k(n)`, for an integer `k(n)` with
   polynomially many digits, is small enough to read the communities off the first row of the
   approximate solution, because the matrix of the condition has integer entries
-  ([`samePartition_sdpEstimator`](../../Abbe2016/PolynomialTime/Sdp.lean#L319)).
+  ([`samePartition_sdpEstimator`](../../Abbe2016/PolynomialTime/Sdp.lean#L316)).
 
-In Lean: [`sdpEstimator_polyTime`](../../Abbe2016/PolynomialTime/Sdp.lean#L98), [`theorem3_polyTime`](../../Abbe2016/PolynomialTime/Theorem3.lean#L122).
+In Lean: [`sdpEstimator_polyTime`](../../Abbe2016/PolynomialTime/Sdp.lean#L95), [`theorem3_polyTime`](../../Abbe2016/PolynomialTime/Theorem3.lean#L122).
 
 ### E6. Section V: isolated vertices for `β = 0`
 
@@ -188,7 +188,7 @@ maximum likelihood fails; with both communities connected, it succeeds.
 The proof needs `(1 - ρ(n))^{n/γ(n)} ≤ 1/10` for `n` large. It shows (lines 507–511) that the limit
 is at most `1/10`, which does not bound the terms, and says that the bound is obvious when `ρ(n)` is
 not `o(1)`, which leaves out sequences that tend to `0` along a subsequence. The inequality
-`1 - x ≤ e^{-x}` gives the bound for every `n`: `(1 - ρ)^{n/γ} ≤ e^{-ρ n/γ} < 1/10`. In Lean: [`lemma3`](../../Abbe2016/LowerBound/Events.lean#L1136).
+`1 - x ≤ e^{-x}` gives the bound for every `n`: `(1 - ρ)^{n/γ} ≤ e^{-ρ n/γ} < 1/10`. In Lean: [`lemma3`](../../Abbe2016/LowerBound/Events.lean#L735).
 
 ### E8. Eq. (13) from Lemma 8
 
@@ -196,8 +196,8 @@ The paper says that Lemma 8 shows Eq. (13). Lemma 8 has `f(α, β) + o(1)` in th
 has `f(α, β)`. The difference matters, since the exponent is multiplied by `4k(n/2 - k) log n / n`,
 which is up to `(n/4) log n`. Eq. (13) is true, for every `n`, by Chernoff's bound (E4). For Theorem
 2, Lemma 8 is enough:
-`f(α, β) ≥ 1 + ε` leaves room for the `o(1)`. In Lean: [`eq13`](../../Abbe2016/Tail/Lemma8.lean#L457) and [`eq14`](../../Abbe2016/UpperBound/Theorem2.lean#L683) as printed, by Chernoff's
-bound; Theorem 2 through Lemma 8 ([`eq14_of_lemma8`](../../Abbe2016/UpperBound/Theorem2.lean#L723), [`upperBound_rate`](../../Abbe2016/UpperBound/Theorem2.lean#L753)), as in the paper.
+`f(α, β) ≥ 1 + ε` leaves room for the `o(1)`. In Lean: [`eq13`](../../Abbe2016/Tail/Lemma8.lean#L427) and [`eq14`](../../Abbe2016/UpperBound/Theorem2.lean#L570) as printed, by Chernoff's
+bound; Theorem 2 through Lemma 8 ([`eq14_of_lemma8`](../../Abbe2016/UpperBound/Theorem2.lean#L610), [`upperBound_rate`](../../Abbe2016/UpperBound/Theorem2.lean#L640)), as in the paper.
 
 ### E9. Lemma 6: the matrix
 
@@ -235,14 +235,14 @@ with the guarantee ([`theorem4`](../../Abbe2016/MainResults.lean#L99)), and for 
   answer. The guarantee must therefore include that the partition is balanced, which the paper does
   not say, although Eq. (22) counts the same number of wrong vertices in each community. The proof
   does not mention the rule. In Lean: the second condition of
-  [`PartialRecoveryGuarantee`](../../palomar/Abbe2016/Challenge.lean#L174), and [`localImprovement_eq_of_flipLabel_eq`](../../Abbe2016/FullRecovery/Theorem4.lean#L44).
+  [`PartialRecoveryGuarantee`](../../palomar/Abbe2016/Challenge.lean#L174), and [`localImprovement_eq_of_flipLabel_eq`](../../Abbe2016/FullRecovery/Theorem4.lean#L43).
 - Eq. (22) is an equality for idealized counts: exactly `δ n/2` wrong vertices in each community, and
   a vertex counted among its own neighbours. With "at most" in place of "exactly", Eq. (23) needs
   that the probability is monotone in the numbers of terms and in replacing `Bernoulli(q)` by
-  `Bernoulli(p)` variables ([`eq23`](../../Abbe2016/FullRecovery/Theorem4.lean#L1004)).
+  `Bernoulli(p)` variables ([`eq23`](../../Abbe2016/FullRecovery/Theorem4.lean#L847)).
 - "Using Lemma 14, it can be shown that the degree of any node in `H₂` is at least
   `n(1 - 2C/log n)`" (line 874). Lemma 14 gives one less, `n - 1 - 2Cn/log n`. The argument of the lemma
-  gives the bound ([`degree_compl_ge`](../../Abbe2016/FullRecovery/Theorem4.lean#L451)).
+  gives the bound ([`degree_compl_ge`](../../Abbe2016/FullRecovery/Theorem4.lean#L303)).
 - The clusters are defined up to a global flip, and `δ(C)` may be `0`, where `γ = 1/(δ√(log(1/δ)))` has
   no meaning. The formal proof takes a fixed `δ'` above `δ(C)`.
 
@@ -260,7 +260,7 @@ Eq. (31) replaces `(1 - p)^{m - k}(1 - q)^{m - l}` by `exp(-(m/n)(α + β) log n
 constant, which "will be justified in (42)", where `τ` is the maximizer. This covers Eq. (30), where
 the bound is needed at the maximizer only, and not Eq. (29), where it is needed at every `τ`. For
 Eq. (29) the error has to be kept: it is absorbed by the growth of `h(α, β, τ, ε)` in `τ`
-([`lemma7_lower`](../../Abbe2016/Tail/Lemma7.lean#L349)). The lemma is used with `ε`
+([`lemma7_lower`](../../Abbe2016/Tail/Lemma7.lean#L342)). The lemma is used with `ε`
 depending on `n`, so its `o(·)` must be uniform in bounded `ε` too, which it is.
 
 ### E14. Lemma 7: a bound on `log k!`
@@ -282,10 +282,10 @@ the result is the same.
 - Eq. (48) rests on the remark that every term of the double sum is at most `T*(m, p, q, 0)`, which has
   no argument. It is true for `q ≤ p`: exchanging `k₁ < k₂` in the term does not decrease it, so its
   square is at most the product of the terms at `(k₁, k₁)` and `(k₂, k₂)`
-  ([`l8_term_le_dominantT`](../../Abbe2016/Tail/Lemma8.lean#L102)).
+  ([`l8_term_le_dominantT`](../../Abbe2016/Tail/Lemma8.lean#L72)).
 - Eq. (52) replaces `P(Z = k₁ + k₂)` by `P(Z = k₂)` in each term. This is false term by term when
   `k₁ + k₂` is below the mean of `Z`. It is true for the sums over `k₂`: `P(Z - W = d) ≤ P(Z - W = 0)`
-  for `d ≥ 0` and `q ≤ p` ([`l8_diff_le_diff_zero`](../../Abbe2016/Tail/Lemma8.lean#L200), [`eq52`](../../Abbe2016/Tail/Lemma8.lean#L245)).
+  for `d ≥ 0` and `q ≤ p` ([`l8_diff_le_diff_zero`](../../Abbe2016/Tail/Lemma8.lean#L170), [`eq52`](../../Abbe2016/Tail/Lemma8.lean#L215)).
 - The sums of Eq. (52) over `0 ≤ k₁ ≤ log² n` have `L + 1` terms, for `L = ⌊log² n⌋`, so the factors
   are `(L + 1)²` and `L + 1`, for `log⁴ n` and `log² n`.
 - Eq. (53) has `log² n + mβ log n / n` where the event `Z ≥ log² n` gives `log² n - mβ log n / n`. The
@@ -310,7 +310,7 @@ the result is the same.
   `-γδ log n`. This needs the offset to be above the mean, `γδ < (α - β)/2`, which holds for `δ`
   small. The proof asks for `δ` small, for another reason; the statement does not (Section 4).
 
-In Lean: [`lemma9`](../../Abbe2016/Tail/Lemma9.lean#L729), `l9_eq56`.
+In Lean: [`lemma9`](../../Abbe2016/Tail/Lemma9.lean#L554), [`l9_eq56`](../../Abbe2016/Tail/Lemma9.lean#L62).
 
 ### E18. Lemma 11: the cross terms
 
@@ -332,7 +332,7 @@ The lemma, a statement about probabilities, is true as printed:
   more neighbours across than inside (for `β = 0`, some vertex is isolated), by the estimates of
   Section V.
 
-In Lean: [`lemma11`](../../Abbe2016/SDP/Lemma11.lean#L691), by this argument, and [`lemma11_margin`](../../Abbe2016/SDP/Lemma11.lean#L588), by the paper's. The second has a margin
+In Lean: [`lemma11`](../../Abbe2016/SDP/Lemma11.lean#L678), by this argument, and [`lemma11_margin`](../../Abbe2016/SDP/Lemma11.lean#L575), by the paper's. The second has a margin
 `1 - η` in the two hypotheses, which absorbs the cross terms, since `|deg⁻|² = O(n log² n)`. Lemmas 12
 and 13 hold with a margin, so the paper's proof of Theorem 3 is sound with this form of the lemma.
 
@@ -374,9 +374,9 @@ Misprints of the arXiv version that the published article corrects are not liste
 
 | Where | Missing hypothesis | Counterexample without it | In the formalization |
 | --- | --- | --- | --- |
-| Lemma 1 | `n ≥ 4` | `n = 2`: exchanging the two vertices gives the same partition. With `q ≥ 2/3`, `P(F_A) = q` and `P(F) = 0` | `2 ≤ m` in [`lemma1`](../../Abbe2016/LowerBound/Events.lean#L355), for `n = 2m` |
-| Lemma 2, Lemma 10 | `n` large | Lemma 10 is false at `α = 1000`, `n = 10⁵`: the mean degree inside `H` is about `7.5`, and `δ(n)` is about `4.7`. Lemma 2 rests on Lemma 10 | "for `n` large" in [`lemma2`](../../Abbe2016/LowerBound/Events.lean#L852), [`lemma10`](../../Abbe2016/LowerBound/Events.lean#L836) |
-| Lemma 9 | `δ` small enough | `δ = 1/2`, `α = 10`, `β = 1`: the two sides of the event have the same law up to the terms from the `2Cn/log n` neighbours, so the probability does not tend to `0`, while the bound does | `∃ δ₀ > 0, ∀ δ ∈ (0, δ₀)` in [`lemma9`](../../Abbe2016/Tail/Lemma9.lean#L729) |
+| Lemma 1 | `n ≥ 4` | `n = 2`: exchanging the two vertices gives the same partition. With `q ≥ 2/3`, `P(F_A) = q` and `P(F) = 0` | `2 ≤ m` in [`lemma1`](../../Abbe2016/LowerBound/Events.lean#L293), for `n = 2m` |
+| Lemma 2, Lemma 10 | `n` large | Lemma 10 is false at `α = 1000`, `n = 10⁵`: the mean degree inside `H` is about `7.5`, and `δ(n)` is about `4.7`. Lemma 2 rests on Lemma 10 | "for `n` large" in [`lemma2`](../../Abbe2016/LowerBound/Events.lean#L626), [`lemma10`](../../Abbe2016/LowerBound/Events.lean#L610) |
+| Lemma 9 | `δ` small enough | `δ = 1/2`, `α = 10`, `β = 1`: the two sides of the event have the same law up to the terms from the `2Cn/log n` neighbours, so the probability does not tend to `0`, while the bound does | `∃ δ₀ > 0, ∀ δ ∈ (0, δ₀)` in [`lemma9`](../../Abbe2016/Tail/Lemma9.lean#L554) |
 | Theorem 4, the partial recovery | the partition returned is balanced | E11 | [`PartialRecoveryGuarantee`](../../palomar/Abbe2016/Challenge.lean#L174) |
 
 ## 5. Redundant hypotheses
@@ -384,7 +384,7 @@ Misprints of the arXiv version that the published article corrects are not liste
 | Result | Hypothesis that is not needed | Lean |
 | --- | --- | --- |
 | Lemma 11 | the first one, on `λ_max(Γ^1)`: it always holds, by Lemma 12 | kept, as in the paper |
-| Lemma 11 for `f(α, β) > 1` | both (E18) | kept; [`sharp_certificate`](../../Abbe2016/SDP/SharpCertificate.lean#L550) has neither |
+| Lemma 11 for `f(α, β) > 1` | both (E18) | kept; [`sharp_certificate`](../../Abbe2016/SDP/SharpCertificate.lean#L534) has neither |
 | Eq. (13) | `n` large, and `k ≤ n/4` | dropped: every `n` with `α log n / n ≤ 1`, every `k ≤ n/2` |
 | Eqs. (7), (11) | `α, β ≥ 0` | dropped |
 | Section III, `(α - β)² > (32/3)(α + β)` | `α ≥ β` | dropped |
@@ -402,7 +402,7 @@ Representation choices:
   probabilities. `Model/Measure.lean` proves that this is the product measure of independent
   edges.
 - **The edge probabilities** are `min(1, c log n / n)`, equal to `c log n / n` for `n` large
-  ([`edgeProb_eventually_eq`](../../Abbe2016/Model/Basic.lean#L480)).
+  ([`edgeProb_eventually_eq`](../../Abbe2016/Model/Basic.lean#L539)).
 - **"Up to a global flip".** `SamePartition σ τ` says that `τ` is `σ` or its complement.
 - **"Maximum likelihood fails"** when some balanced labelling of another partition has a likelihood at
   least that of the truth. Ties count as failures. This is the reading under which the proof of Lemma 1 is
@@ -468,88 +468,88 @@ claims of the running text; they are listed in [`paper_routes.tsv`](paper_routes
 
 | Result | Lean | Results from prior work used |
 | --- | --- | --- |
-| Theorem 1 | [`theorem1`](../../Abbe2016/MainResults.lean#L35) | [`External.ErdosRenyi1959.tendsto_erProb_exists_isolated`](../../Abbe2016/External/ErdosRenyi1959/Isolated.lean#L656), [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28) |
-| Lemma 1 | [`lemma1`](../../Abbe2016/LowerBound/Events.lean#L355) | none |
-| Lemma 2 | [`lemma2`](../../Abbe2016/LowerBound/Events.lean#L852) | [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28) |
-| Lemma 3 | [`lemma3`](../../Abbe2016/LowerBound/Events.lean#L1136) | [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28) |
-| Lemma 4 | [`lemma4`](../../Abbe2016/Tail/Lemma4.lean#L116) | none |
+| Theorem 1 | [`theorem1`](../../Abbe2016/MainResults.lean#L35) | [`External.ErdosRenyi1959.tendsto_erProb_exists_isolated`](../../Abbe2016/External/ErdosRenyi1959/Isolated.lean#L581), [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28) |
+| Lemma 1 | [`lemma1`](../../Abbe2016/LowerBound/Events.lean#L293) | none |
+| Lemma 2 | [`lemma2`](../../Abbe2016/LowerBound/Events.lean#L626) | [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28) |
+| Lemma 3 | [`lemma3`](../../Abbe2016/LowerBound/Events.lean#L735) | [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28) |
+| Lemma 4 | [`lemma4`](../../Abbe2016/Tail/Lemma4.lean#L106) | none |
 | Eq. (7) | `eq7` | none |
 | Eq. (8) | `eq8` | none |
-| Eq. (44) | [`eq44`](../../Abbe2016/Tail/Lemma4.lean#L79) | none |
-| `rt:beta0-isolated` | [`mlFails_of_isolated`](../../Abbe2016/LowerBound/Events.lean#L1329) | none |
-| Theorem 2 | [`theorem2`](../../Abbe2016/MainResults.lean#L72) | [`External.ErdosRenyi1959.tendsto_erProb_connected`](../../Abbe2016/External/ErdosRenyi1959/Isolated.lean#L763), [`External.Tropp2012.bernstein`](../../Abbe2016/External/Tropp2012/Bernstein.lean#L139) |
-| Lemma 5 | [`lemma5`](../../Abbe2016/UpperBound/Theorem2.lean#L196) | none |
-| Eq. (11) | [`eq11`](../../Abbe2016/UpperBound/Theorem2.lean#L461) | none |
-| Eq. (12) | [`eq12`](../../Abbe2016/UpperBound/Theorem2.lean#L548) | none |
-| Eq. (13) | [`eq13`](../../Abbe2016/Tail/Lemma8.lean#L457) | none |
-| Eq. (14) | [`eq14`](../../Abbe2016/UpperBound/Theorem2.lean#L683) | none |
-| Eq. (14), through Lemma 8 | [`eq14_of_lemma8`](../../Abbe2016/UpperBound/Theorem2.lean#L723) | [`External.Tropp2012.bernstein`](../../Abbe2016/External/Tropp2012/Bernstein.lean#L139) |
-| Proof of Theorem 2, the rate of `P(F)` | [`upperBound_rate`](../../Abbe2016/UpperBound/Theorem2.lean#L753) | [`External.Tropp2012.bernstein`](../../Abbe2016/External/Tropp2012/Bernstein.lean#L139) |
+| Eq. (44) | [`eq44`](../../Abbe2016/Tail/Lemma4.lean#L69) | none |
+| `rt:beta0-isolated` | [`mlFails_of_isolated`](../../Abbe2016/LowerBound/Events.lean#L827) | none |
+| Theorem 2 | [`theorem2`](../../Abbe2016/MainResults.lean#L72) | [`External.ErdosRenyi1959.tendsto_erProb_connected`](../../Abbe2016/External/ErdosRenyi1959/Isolated.lean#L688), [`External.Tropp2012.bernstein`](../../Abbe2016/External/Tropp2012/Bernstein.lean#L139) |
+| Lemma 5 | [`lemma5`](../../Abbe2016/UpperBound/Theorem2.lean#L169) | none |
+| Eq. (11) | [`eq11`](../../Abbe2016/UpperBound/Theorem2.lean#L348) | none |
+| Eq. (12) | [`eq12`](../../Abbe2016/UpperBound/Theorem2.lean#L435) | none |
+| Eq. (13) | [`eq13`](../../Abbe2016/Tail/Lemma8.lean#L427) | none |
+| Eq. (14) | [`eq14`](../../Abbe2016/UpperBound/Theorem2.lean#L570) | none |
+| Eq. (14), through Lemma 8 | [`eq14_of_lemma8`](../../Abbe2016/UpperBound/Theorem2.lean#L610) | [`External.Tropp2012.bernstein`](../../Abbe2016/External/Tropp2012/Bernstein.lean#L139) |
+| Proof of Theorem 2, the rate of `P(F)` | [`upperBound_rate`](../../Abbe2016/UpperBound/Theorem2.lean#L640) | [`External.Tropp2012.bernstein`](../../Abbe2016/External/Tropp2012/Bernstein.lean#L139) |
 | Theorem 3 | [`theorem3`](../../Abbe2016/MainResults.lean#L83) | [`External.Tropp2012.matrixBernstein`](../../Abbe2016/External/Tropp2012/MatrixBernstein.lean#L39) |
 | Theorem 3 | [`theorem3_polyTime`](../../Abbe2016/PolynomialTime/Theorem3.lean#L122) | [`External.Tropp2012.matrixBernstein`](../../Abbe2016/External/Tropp2012/MatrixBernstein.lean#L39) |
 | Lemma 6 | [`lemma6`](../../Abbe2016/SDP/Lemma6.lean#L332) | none |
 | Eq. (20) | [`eq20`](../../Abbe2016/SDP/Lemma6.lean#L124) | none |
 | `rt:sdp-relaxation` | [`sdp_relaxation`](../../Abbe2016/SDP/Lemma6.lean#L81) | none |
-| Lemma 11 | [`lemma11_margin`](../../Abbe2016/SDP/Lemma11.lean#L588) | none |
-| Lemma 11 | [`lemma11`](../../Abbe2016/SDP/Lemma11.lean#L691) | [`External.FeigeOfek2005.opNorm_restrict_sub_le`](../../Abbe2016/External/FeigeOfek2005/SpectralNorm.lean#L31), [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28) |
+| Lemma 11 | [`lemma11_margin`](../../Abbe2016/SDP/Lemma11.lean#L575) | none |
+| Lemma 11 | [`lemma11`](../../Abbe2016/SDP/Lemma11.lean#L678) | [`External.FeigeOfek2005.opNorm_restrict_sub_le`](../../Abbe2016/External/FeigeOfek2005/SpectralNorm.lean#L31), [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28) |
 | Theorem 5 | [`External.Tropp2012.matrixBernstein`](../../Abbe2016/External/Tropp2012/MatrixBernstein.lean#L39) | none |
-| Lemma 12 | [`lemma12_margin`](../../Abbe2016/SDP/Theorem3.lean#L634) | [`External.Tropp2012.matrixBernstein`](../../Abbe2016/External/Tropp2012/MatrixBernstein.lean#L39) |
-| Lemma 12 | [`lemma12`](../../Abbe2016/SDP/Theorem3.lean#L716) | [`External.Tropp2012.matrixBernstein`](../../Abbe2016/External/Tropp2012/MatrixBernstein.lean#L39) |
-| Lemma 13 | [`lemma13_margin`](../../Abbe2016/SDP/Theorem3.lean#L732) | [`External.Tropp2012.matrixBernstein`](../../Abbe2016/External/Tropp2012/MatrixBernstein.lean#L39) |
-| Lemma 13 | [`lemma13`](../../Abbe2016/SDP/Theorem3.lean#L813) | [`External.Tropp2012.matrixBernstein`](../../Abbe2016/External/Tropp2012/MatrixBernstein.lean#L39) |
+| Lemma 12 | [`lemma12_margin`](../../Abbe2016/SDP/Theorem3.lean#L618) | [`External.Tropp2012.matrixBernstein`](../../Abbe2016/External/Tropp2012/MatrixBernstein.lean#L39) |
+| Lemma 12 | [`lemma12`](../../Abbe2016/SDP/Theorem3.lean#L700) | [`External.Tropp2012.matrixBernstein`](../../Abbe2016/External/Tropp2012/MatrixBernstein.lean#L39) |
+| Lemma 13 | [`lemma13_margin`](../../Abbe2016/SDP/Theorem3.lean#L716) | [`External.Tropp2012.matrixBernstein`](../../Abbe2016/External/Tropp2012/MatrixBernstein.lean#L39) |
+| Lemma 13 | [`lemma13`](../../Abbe2016/SDP/Theorem3.lean#L797) | [`External.Tropp2012.matrixBernstein`](../../Abbe2016/External/Tropp2012/MatrixBernstein.lean#L39) |
 | Theorem 4 | [`theorem4`](../../Abbe2016/MainResults.lean#L99) | [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28), [`External.Tropp2012.bernstein`](../../Abbe2016/External/Tropp2012/Bernstein.lean#L139) |
 | Theorem 4 | [`theorem4_spectralPartition`](../../Abbe2016/MainResults.lean#L113) | [`External.FeigeOfek2005.opNorm_restrict_sub_le`](../../Abbe2016/External/FeigeOfek2005/SpectralNorm.lean#L31), [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28), [`External.Tropp2012.bernstein`](../../Abbe2016/External/Tropp2012/Bernstein.lean#L139) |
 | Theorem 4 | [`theorem4_polyTime`](../../Abbe2016/PolynomialTime/TwoStage.lean#L196) | [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28), [`External.Tropp2012.bernstein`](../../Abbe2016/External/Tropp2012/Bernstein.lean#L139) |
-| Eq. (23) | [`eq23`](../../Abbe2016/FullRecovery/Theorem4.lean#L1004) | none |
-| `rt:degH2` | [`degree_compl_ge`](../../Abbe2016/FullRecovery/Theorem4.lean#L451) | [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28) |
-| `rt:g1-sbm` | [`condProb_inf`](../../Abbe2016/FullRecovery/Theorem4.lean#L563) | none |
-| `rt:g-continuity` | [`tendsto_gFun4`](../../Abbe2016/FullRecovery/Theorem4.lean#L1213) | none |
-| Lemma 14 | [`lemma14`](../../Abbe2016/FullRecovery/Theorem4.lean#L391) | [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28) |
-| Eq. (27) | [`eq27`](../../Abbe2016/Tail/Lemma8.lean#L472) | none |
-| Lemma 7 | [`lemma7_lower`](../../Abbe2016/Tail/Lemma7.lean#L349) | none |
-| Lemma 7 | [`lemma7_upper`](../../Abbe2016/Tail/Lemma7.lean#L555) | none |
-| Lemma 8 | [`lemma8`](../../Abbe2016/Tail/Lemma8.lean#L887) | [`External.Tropp2012.bernstein`](../../Abbe2016/External/Tropp2012/Bernstein.lean#L139) |
-| Eq. (48) | [`eq48`](../../Abbe2016/Tail/Lemma8.lean#L153) | none |
-| Eq. (51) | [`eq51`](../../Abbe2016/Tail/Lemma8.lean#L704) | [`External.Tropp2012.bernstein`](../../Abbe2016/External/Tropp2012/Bernstein.lean#L139) |
-| Lemma 9 | [`lemma9`](../../Abbe2016/Tail/Lemma9.lean#L729) | [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28), [`External.Tropp2012.bernstein`](../../Abbe2016/External/Tropp2012/Bernstein.lean#L139) |
-| Lemma 10 | [`lemma10`](../../Abbe2016/LowerBound/Events.lean#L836) | [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28) |
+| Eq. (23) | [`eq23`](../../Abbe2016/FullRecovery/Theorem4.lean#L847) | none |
+| `rt:degH2` | [`degree_compl_ge`](../../Abbe2016/FullRecovery/Theorem4.lean#L303) | [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28) |
+| `rt:g1-sbm` | [`condProb_inf`](../../Abbe2016/FullRecovery/Theorem4.lean#L415) | none |
+| `rt:g-continuity` | [`tendsto_gFun4`](../../Abbe2016/FullRecovery/Theorem4.lean#L1055) | none |
+| Lemma 14 | [`lemma14`](../../Abbe2016/FullRecovery/Theorem4.lean#L243) | [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28) |
+| Eq. (27) | [`eq27`](../../Abbe2016/Tail/Lemma8.lean#L442) | none |
+| Lemma 7 | [`lemma7_lower`](../../Abbe2016/Tail/Lemma7.lean#L342) | none |
+| Lemma 7 | [`lemma7_upper`](../../Abbe2016/Tail/Lemma7.lean#L548) | none |
+| Lemma 8 | [`lemma8`](../../Abbe2016/Tail/Lemma8.lean#L845) | [`External.Tropp2012.bernstein`](../../Abbe2016/External/Tropp2012/Bernstein.lean#L139) |
+| Eq. (48) | [`eq48`](../../Abbe2016/Tail/Lemma8.lean#L123) | none |
+| Eq. (51) | [`eq51`](../../Abbe2016/Tail/Lemma8.lean#L662) | [`External.Tropp2012.bernstein`](../../Abbe2016/External/Tropp2012/Bernstein.lean#L139) |
+| Lemma 9 | [`lemma9`](../../Abbe2016/Tail/Lemma9.lean#L554) | [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28), [`External.Tropp2012.bernstein`](../../Abbe2016/External/Tropp2012/Bernstein.lean#L139) |
+| Lemma 10 | [`lemma10`](../../Abbe2016/LowerBound/Events.lean#L610) | [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28) |
 | Eq. (1) | `eq1` | none |
 | `rt:ml-rewrite` | [`one_lt_thresholdF_iff`](../../Abbe2016/Thresholds.lean#L32) | none |
 | `rt:thm1-equiv` | [`thresholdF_lt_one_iff`](../../Abbe2016/Thresholds.lean#L75) | none |
 | `rt:f-properties` | [`thresholdF_properties`](../../Abbe2016/Thresholds.lean#L108) | none |
 | `rt:detection-equiv` | [`detection_iff`](../../Abbe2016/Thresholds.lean#L117) | none |
 | `rt:channel-code` | [`channel_rate`](../../Abbe2016/Thresholds.lean#L132) | none |
-| `rt:map-optimal` | [`dis_map_optimal_graph`](../../Abbe2016/Discussion.lean#L292) | none |
-| `rt:map-optimal` | [`sbmProb_samePartition_le_map`](../../Abbe2016/Discussion.lean#L1059) | none |
-| `rt:map-optimal` | [`sbmProb_not_samePartition_ge`](../../Abbe2016/Discussion.lean#L1077) | none |
-| `rt:map-optimal` | [`theorem1_estimator`](../../Abbe2016/MainResults.lean#L58) | [`External.ErdosRenyi1959.tendsto_erProb_exists_isolated`](../../Abbe2016/External/ErdosRenyi1959/Isolated.lean#L656), [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28) |
+| `rt:map-optimal` | [`dis_map_optimal_graph`](../../Abbe2016/Discussion.lean#L242) | none |
+| `rt:map-optimal` | [`sbmProb_samePartition_le_map`](../../Abbe2016/Discussion.lean#L916) | none |
+| `rt:map-optimal` | [`sbmProb_not_samePartition_ge`](../../Abbe2016/Discussion.lean#L934) | none |
+| `rt:map-optimal` | [`theorem1_estimator`](../../Abbe2016/MainResults.lean#L58) | [`External.ErdosRenyi1959.tendsto_erProb_exists_isolated`](../../Abbe2016/External/ErdosRenyi1959/Isolated.lean#L581), [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28) |
 | `rt:ml-min-bisection` | [`mlFails_iff_cut`](../../Abbe2016/MainResults.lean#L138) | none |
 | `rt:sdp-looser` | [`one_lt_thresholdF_of_sdp`](../../Abbe2016/Thresholds.lean#L141) | none |
 | `rt:sdp-31-3` | [`sdp_condition_of_thirtyTwo`](../../Abbe2016/Thresholds.lean#L164) | none |
 | `rt:sdp-factor-2` | [`sdp_factor_two`](../../Abbe2016/Thresholds.lean#L185) | none |
-| `rt:beta0-connected` | [`beta_zero_connected`](../../Abbe2016/Discussion.lean#L1097) | [`External.ErdosRenyi1959.tendsto_erProb_connected`](../../Abbe2016/External/ErdosRenyi1959/Isolated.lean#L763) |
-| `rt:zero-prohibits` | [`beta_zero_failure`](../../Abbe2016/Discussion.lean#L1131) | none |
-| `rt:zero-prohibits` | [`alpha_zero_failure`](../../Abbe2016/Discussion.lean#L1140) | none |
-| `rt:alpha0-bipartite` | [`alpha_zero_recovery`](../../Abbe2016/Discussion.lean#L1150) | none |
-| `rt:threshold-possible` | [`recovery_at_threshold`](../../Abbe2016/Discussion.lean#L1186) | none |
-| Eq. (25) | [`eq25`](../../Abbe2016/FullRecovery/Theorem4.lean#L1308) | none |
-| Eq. (25) | [`eq25_rate`](../../Abbe2016/FullRecovery/Theorem4.lean#L1356) | [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28), [`External.Tropp2012.bernstein`](../../Abbe2016/External/Tropp2012/Bernstein.lean#L139) |
+| `rt:beta0-connected` | [`beta_zero_connected`](../../Abbe2016/Discussion.lean#L954) | [`External.ErdosRenyi1959.tendsto_erProb_connected`](../../Abbe2016/External/ErdosRenyi1959/Isolated.lean#L688) |
+| `rt:zero-prohibits` | [`beta_zero_failure`](../../Abbe2016/Discussion.lean#L988) | none |
+| `rt:zero-prohibits` | [`alpha_zero_failure`](../../Abbe2016/Discussion.lean#L997) | none |
+| `rt:alpha0-bipartite` | [`alpha_zero_recovery`](../../Abbe2016/Discussion.lean#L1007) | none |
+| `rt:threshold-possible` | [`recovery_at_threshold`](../../Abbe2016/Discussion.lean#L1043) | none |
+| Eq. (25) | [`eq25`](../../Abbe2016/FullRecovery/Theorem4.lean#L1143) | none |
+| Eq. (25) | [`eq25_rate`](../../Abbe2016/FullRecovery/Theorem4.lean#L1191) | [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28), [`External.Tropp2012.bernstein`](../../Abbe2016/External/Tropp2012/Bernstein.lean#L139) |
 | `rt:partial-recovery` | [`spectralPartition_guarantee`](../../Abbe2016/FullRecovery/PartialRecovery.lean#L452) | [`External.FeigeOfek2005.opNorm_restrict_sub_le`](../../Abbe2016/External/FeigeOfek2005/SpectralNorm.lean#L31) |
 | `rt:partial-recovery` | [`partialRecovery_exists`](../../Abbe2016/FullRecovery/PartialRecovery.lean#L547) | [`External.FeigeOfek2005.opNorm_restrict_sub_le`](../../Abbe2016/External/FeigeOfek2005/SpectralNorm.lean#L31) |
 | `rt:partial-recovery` | [`partialRecovery_polyTime`](../../Abbe2016/PolynomialTime/TwoStage.lean#L186) | [`External.FeigeOfek2005.opNorm_restrict_sub_le`](../../Abbe2016/External/FeigeOfek2005/SpectralNorm.lean#L31) |
-| Eq. (45) | [`eq45`](../../Abbe2016/Tail/Lemma4.lean#L110) | none |
-| Eq. (52) | [`eq52`](../../Abbe2016/Tail/Lemma8.lean#L245) | none |
-| Proof of Lemma 10, the rate | [`lemma10_rate`](../../Abbe2016/LowerBound/Events.lean#L723) | [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28) |
+| Eq. (45) | [`eq45`](../../Abbe2016/Tail/Lemma4.lean#L100) | none |
+| Eq. (52) | [`eq52`](../../Abbe2016/Tail/Lemma8.lean#L215) | none |
+| Proof of Lemma 10, the rate | [`lemma10_rate`](../../Abbe2016/LowerBound/Events.lean#L501) | [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28) |
 | `rt:fig4` | [`thresholdF_eq_one_iff`](../../Abbe2016/Thresholds.lean#L202) | none |
 | `rt:sdp-not-necessary` | [`condition21_not_necessary`](../../Abbe2016/SDP/Decomposition.lean#L411) | none |
 | `rt:ml-fails-whp` | [`theorem1_whp`](../../Abbe2016/MainResults.lean#L47) | [`External.MitzenmacherUpfal2005.chernoff_binomial`](../../Abbe2016/External/MitzenmacherUpfal2005/Chernoff.lean#L28) |
-| `rt:beta0-needs-2` | [`beta_zero_at_two`](../../Abbe2016/Discussion.lean#L1194) | none |
-| `rt:connectivity-threshold` | [`connectivity_threshold`](../../Abbe2016/Discussion.lean#L1391) | none |
-| `rt:p-eq-q` | [`p_eq_q_impossible`](../../Abbe2016/Discussion.lean#L1400) | none |
-| `rt:sparse-impossible` | [`sparse_impossible`](../../Abbe2016/Discussion.lean#L1440) | none |
+| `rt:beta0-needs-2` | [`beta_zero_at_two`](../../Abbe2016/Discussion.lean#L1051) | none |
+| `rt:connectivity-threshold` | [`connectivity_threshold`](../../Abbe2016/Discussion.lean#L1225) | none |
+| `rt:p-eq-q` | [`p_eq_q_impossible`](../../Abbe2016/Discussion.lean#L1234) | none |
+| `rt:sparse-impossible` | [`sparse_impossible`](../../Abbe2016/Discussion.lean#L1265) | none |
 | `rt:objective` | [`objective_eq`](../../Abbe2016/SDP/Lemma6.lean#L464) | none |
 | `rt:ml-np-hard` | [`maximumLikelihood_npHard`](../../Abbe2016/PolynomialTime/MaximumLikelihood.lean#L115) | none |
-| `rt:sdp-polytime` | [`sdpEstimator_polyTime`](../../Abbe2016/PolynomialTime/Sdp.lean#L98) | none |
+| `rt:sdp-polytime` | [`sdpEstimator_polyTime`](../../Abbe2016/PolynomialTime/Sdp.lean#L95) | none |
 
 The route check ([`scripts/route_check.py`](../../scripts/route_check.py)) compares the results of the
 paper that each proof uses with those that the paper's proof cites. They agree, except for the
@@ -952,8 +952,8 @@ Extensions that the paper does not treat:
   over the exchanges.
 - **The precision that the semidefinite program needs.** The estimator of Theorem 3 solves the program
   to an additive error with polynomially many digits (E5). By the argument of
-  [`samePartition_sdpEstimator`](../../Abbe2016/PolynomialTime/Sdp.lean#L319), an additive error below `λ₂(2 L_SBM + 11ᵀ)/n` is enough, and by the proof
-  of [`sharp_certificate`](../../Abbe2016/SDP/SharpCertificate.lean#L550) this eigenvalue is at least `c log n` with high probability, for some `c > 0`,
+  [`samePartition_sdpEstimator`](../../Abbe2016/PolynomialTime/Sdp.lean#L316), an additive error below `λ₂(2 L_SBM + 11ᵀ)/n` is enough, and by the proof
+  of [`sharp_certificate`](../../Abbe2016/SDP/SharpCertificate.lean#L534) this eigenvalue is at least `c log n` with high probability, for some `c > 0`,
   whenever `f(α, β) > 1`. So an error of order `log n / n`, with `O(log n)` digits, is enough. This form is
   not stated in Lean.
 - **Denser graphs, and `p < q`.** The paper takes `p = α log n / n`, and `α > β` "to simplify the
@@ -969,7 +969,7 @@ Extensions that the paper does not treat:
   Chernoff's bound with `e^t = √(p/q)` gives Eq. (13) in three lines, for every `n` (for `β = 0` the
   probability is at most `(1 - p)^M ≤ e^{-pM}`, with `M` terms of each kind), and the paper's union
   bound, Eqs. (14) and (15), does the rest. Eqs. (13) and (14) are proved this way in Lean
-  ([`eq13`](../../Abbe2016/Tail/Lemma8.lean#L457), [`eq14`](../../Abbe2016/UpperBound/Theorem2.lean#L683)). The lower bound of Theorem 1 and that of Eq. (27) would still need
+  ([`eq13`](../../Abbe2016/Tail/Lemma8.lean#L427), [`eq14`](../../Abbe2016/UpperBound/Theorem2.lean#L570)). The lower bound of Theorem 1 and that of Eq. (27) would still need
   Lemma 7.
 - **Theorem 4, without Lemma 9.** Let `s = √(α/β)`, and let a fraction `δ` of each community be
   wrongly labelled after the partial recovery. For a given vertex, Markov's inequality for `s` to the
@@ -986,11 +986,11 @@ Extensions that the paper does not treat:
 - **Lemma 13, the variance.** `Δ⁻_{ij} = -(e_i + e_j)(e_i + e_j)ᵀ` has rank one, so
   `(P Δ⁻_{ij} P)² = -(2 - 4/n) P Δ⁻_{ij} P`, an identity where the paper has a bound. Checked on paper.
 - **Lemma 3.** The inequality `1 - x ≤ e^{-x}` replaces the limit of `(1 - ρ(n))^{n/γ(n)}` (E7). This is
-  the proof of [`lemma3`](../../Abbe2016/LowerBound/Events.lean#L1136).
+  the proof of [`lemma3`](../../Abbe2016/LowerBound/Events.lean#L735).
 - **Theorem 3, down to the threshold.** The dual certificate of Hajek, Wu and Xu (Section 10) gives
   condition (21) for all `f(α, β) > 1` from the degrees of the vertices and one bound on the spectral
   norm of the centred adjacency matrix. With Lemma 6 it proves more than Theorem 3, without Lemmas 11 to
-  13 and without the matrix Bernstein inequality. In Lean: [`sharp_certificate`](../../Abbe2016/SDP/SharpCertificate.lean#L550) and
+  13 and without the matrix Bernstein inequality. In Lean: [`sharp_certificate`](../../Abbe2016/SDP/SharpCertificate.lean#L534) and
   [`sdpEstimator_recovery_of_threshold`](../../Abbe2016/PolynomialTime/Theorem3.lean#L133).
 
 ### The formalization

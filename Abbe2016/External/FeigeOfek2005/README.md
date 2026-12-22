@@ -9,7 +9,7 @@ with optimal rate of recovery*, COLT 2015, [arXiv:1501.05021](https://arxiv.org/
 **Statement.** [`External.FeigeOfek2005.opNorm_restrict_sub_le`](SpectralNorm.lean).
 
 **Use.** The paper does not cite it. It bounds the spectral norm `‖A - E A‖` of the centred
-adjacency matrix in the sharp dual certificate ([`Abbe2016.sharp_certificate`](../../SDP/SharpCertificate.lean#L550)), which proves Lemma 11
+adjacency matrix in the sharp dual certificate ([`Abbe2016.sharp_certificate`](../../SDP/SharpCertificate.lean#L534)), which proves Lemma 11
 when `f(α, β) > 1`, and the partial recovery algorithm of Section VII-B uses it for the spectral
 partition of the first graph.
 

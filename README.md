@@ -50,19 +50,19 @@ The theorems marked ★ are in the Challenge,
 | Section III | [`theorem1_estimator`](Abbe2016/MainResults.lean#L58) ★ | if `f(α, β) < 1`, so does every estimator |
 | Theorem 2 | [`theorem2`](Abbe2016/MainResults.lean#L72) ★ | if `f(α, β) > 1`, maximum likelihood recovers the communities with high probability |
 | Section III | [`theorem1_whp`](Abbe2016/MainResults.lean#L47) | if `f(α, β) < 1`, the probability that maximum likelihood fails tends to `1` |
-| Section III | [`recovery_at_threshold`](Abbe2016/Discussion.lean#L1186) | for `α > β > 0`, it also does when `f(α, β) = 1` |
+| Section III | [`recovery_at_threshold`](Abbe2016/Discussion.lean#L1043) | for `α > β > 0`, it also does when `f(α, β) = 1` |
 | Theorem 3 | [`theorem3`](Abbe2016/MainResults.lean#L83) ★ | if `(α - β)² > 8(α + β) + (8/3)(α - β)`, the semidefinite program (17) has the unique solution `g gᵀ` with high probability |
 | Theorem 3, last sentence | [`theorem3_polyTime`](Abbe2016/PolynomialTime/Theorem3.lean#L122) ★ | one estimator, computed in polynomial time, recovers the communities under the same condition |
 | Theorem 4 | [`theorem4`](Abbe2016/MainResults.lean#L99) ★ | if `f(α, β) > 1`, the two-stage algorithm recovers the communities with high probability, for every partial recovery with the guarantee of Section VII-B |
 | Section VII-B | [`partialRecovery_exists`](Abbe2016/FullRecovery/PartialRecovery.lean#L547) ★, [`theorem4_polyTime`](Abbe2016/PolynomialTime/TwoStage.lean#L196) ★ | a partial recovery with this guarantee exists, computed in polynomial time, and then so is the two-stage algorithm |
 | Lemma 6 | [`lemma6`](Abbe2016/SDP/Lemma6.lean#L332) | if `2 L_SBM + 11ᵀ ⪰ 0` with a positive second eigenvalue, `g gᵀ` is the unique solution of (17) |
 | Theorem 5 | [`External.Tropp2012.matrixBernstein`](Abbe2016/External/Tropp2012/MatrixBernstein.lean#L39) | Tropp's matrix Bernstein inequality |
-| Eq. (13) | [`eq13`](Abbe2016/Tail/Lemma8.lean#L457) | a given exchange of `k` vertices of each community does not increase the cut with probability at most `exp(-4k(n/2 - k) f(α, β) log n / n)`, for every `n` |
-| Lemma 7, Eq. (27) | [`lemma7_lower`](Abbe2016/Tail/Lemma7.lean#L349), [`lemma7_upper`](Abbe2016/Tail/Lemma7.lean#L555), [`eq27`](Abbe2016/Tail/Lemma8.lean#L472) | the exponent of the largest term, and of the tail of a difference of binomial variables |
-| Lemma 11 | [`lemma11`](Abbe2016/SDP/Lemma11.lean#L691), [`lemma11_margin`](Abbe2016/SDP/Lemma11.lean#L588) | condition (21) from the bounds on the projections of `Γ` |
+| Eq. (13) | [`eq13`](Abbe2016/Tail/Lemma8.lean#L427) | a given exchange of `k` vertices of each community does not increase the cut with probability at most `exp(-4k(n/2 - k) f(α, β) log n / n)`, for every `n` |
+| Lemma 7, Eq. (27) | [`lemma7_lower`](Abbe2016/Tail/Lemma7.lean#L342), [`lemma7_upper`](Abbe2016/Tail/Lemma7.lean#L548), [`eq27`](Abbe2016/Tail/Lemma8.lean#L442) | the exponent of the largest term, and of the tail of a difference of binomial variables |
+| Lemma 11 | [`lemma11`](Abbe2016/SDP/Lemma11.lean#L678), [`lemma11_margin`](Abbe2016/SDP/Lemma11.lean#L575) | condition (21) from the bounds on the projections of `Γ` |
 | Section III | [`maximumLikelihood_npHard`](Abbe2016/PolynomialTime/MaximumLikelihood.lean#L115) | every problem in NP reduces in polynomial time to finding a labelling of largest likelihood |
 | Beyond the paper | [`sdpEstimator_recovery_of_threshold`](Abbe2016/PolynomialTime/Theorem3.lean#L133) | the semidefinite program succeeds down to the threshold `f(α, β) > 1` (Hajek, Wu and Xu 2016; Bandeira 2018) |
-| Compared theorems | [`sbmProb_true`](Abbe2016/MainResults.lean#L124) ★, [`edgeProb_eventually_eq`](Abbe2016/Model/Basic.lean#L480) ★, [`mlFails_iff_cut`](Abbe2016/MainResults.lean#L138) ★, [`threshold_iff`](palomar/Abbe2016/Challenge.lean#L346) ★ | the model is a probability distribution; the edge probabilities; maximum likelihood is the minimum bisection; `f(α, β) > 1` in the form `(α - β)² > 4(α + β) - 4`, `α + β > 2` |
+| Compared theorems | [`sbmProb_true`](Abbe2016/MainResults.lean#L124) ★, [`edgeProb_eventually_eq`](Abbe2016/Model/Basic.lean#L539) ★, [`mlFails_iff_cut`](Abbe2016/MainResults.lean#L138) ★, [`threshold_iff`](palomar/Abbe2016/Challenge.lean#L346) ★ | the model is a probability distribution; the edge probabilities; maximum likelihood is the minimum bisection; `f(α, β) > 1` in the form `(α - β)² > 4(α + β) - 4`, `α + β > 2` |
 
 The claims in running text are named by the labels of
 [`paper_routes.tsv`](docs/Abbe2016/paper_routes.tsv), and every result with its dependencies is in
