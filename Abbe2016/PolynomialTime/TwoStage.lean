@@ -62,7 +62,7 @@ theorem pt_label_ofFn (σ : Fin n → Bool) (i : Fin n) : pt_label (List.ofFn σ
 theorem pt_inter_graphRows (G H : SimpleGraph (Fin n)) :
     pt_inter (graphRows G) (graphRows H) = graphRows (G ⊓ H) := by
   classical
-  rw [pt_inter, pt_length_graphRows]
+  rw [pt_inter, length_graphRows]
   refine pt_tab_eq_graphRows fun i j => ?_
   rw [pt_adj_graphRows, pt_adj_graphRows, Bool.and_eq_true, decide_eq_true_eq, decide_eq_true_eq,
     SimpleGraph.inf_adj]
@@ -70,7 +70,7 @@ theorem pt_inter_graphRows (G H : SimpleGraph (Fin n)) :
 theorem pt_diff_graphRows (G H : SimpleGraph (Fin n)) :
     pt_diff (graphRows G) (graphRows H) = graphRows (G \ H) := by
   classical
-  rw [pt_diff, pt_length_graphRows]
+  rw [pt_diff, length_graphRows]
   refine pt_tab_eq_graphRows fun i j => ?_
   rw [pt_adj_graphRows, pt_adj_graphRows, Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq,
     decide_eq_false_iff_not, SimpleGraph.sdiff_adj]
@@ -88,7 +88,7 @@ theorem pt_flips_graphRows (G : SimpleGraph (Fin n)) (σ : Fin n → Bool) (v : 
     pt_count_eq fun u => by
       rw [pt_adj_graphRows, pt_label_ofFn, pt_label_ofFn]
       simp
-  rw [pt_flips, pt_length_graphRows, h1, h2, decide_eq_true_eq, flippedVertices, mem_filter]
+  rw [pt_flips, length_graphRows, h1, h2, decide_eq_true_eq, flippedVertices, mem_filter]
   simp only [mem_univ, true_and]
 
 /-- On the rows of a graph and the values of a labelling, `pt_improve` is the local improvement. -/
@@ -109,7 +109,7 @@ theorem pt_improve_graphRows (G : SimpleGraph (Fin n)) (σ : Fin n → Bool) :
     congr 1
     ext v
     simp
-  rw [pt_improve, pt_length_graphRows, h1, h2, localImprovement]
+  rw [pt_improve, length_graphRows, h1, h2, localImprovement]
   split_ifs
   · refine pt_map_range_eq_ofFn fun v => ?_
     simp only [pt_flips_graphRows, pt_label_ofFn]

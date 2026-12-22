@@ -77,9 +77,6 @@ theorem pt_count_eq {n : ℕ} {p : ℕ → Bool} {P : Fin n → Prop} [Decidable
     rw [List.range_succ, List.countP_append, ih, sum_range_succ]
     simp [List.countP_cons]
 
-theorem pt_length_graphRows {n : ℕ} (G : SimpleGraph (Fin n)) : (graphRows G).length = n := by
-  simp [graphRows]
-
 open Classical in
 theorem pt_adj_graphRows {n : ℕ} (G : SimpleGraph (Fin n)) (i j : Fin n) :
     pt_adj (graphRows G) i j = decide (G.Adj i j) := by
@@ -147,9 +144,9 @@ theorem pt_ent_matrix (a D : ℕ) (G : SimpleGraph (Fin n)) (i j : Fin n) :
     pt_ent (pt_matrix a D (graphRows G)) i j = spectralMatrix a D G i j := by
   classical
   have hdeg : ∀ i : Fin n, pt_degree (graphRows G) i = #{u | G.Adj i u} := fun i => by
-    rw [pt_degree, pt_length_graphRows]
+    rw [pt_degree, length_graphRows]
     exact pt_count_eq fun u => by rw [pt_adj_graphRows, decide_eq_true_eq]
-  rw [pt_matrix, pt_length_graphRows, pt_ent_tab i.2 j.2, hdeg, hdeg, pt_adj_graphRows,
+  rw [pt_matrix, length_graphRows, pt_ent_tab i.2 j.2, hdeg, hdeg, pt_adj_graphRows,
     spectralMatrix]
   simp only [decide_eq_true_eq]
 
@@ -193,7 +190,7 @@ theorem pt_topHalf_eq {L : List (List ℤ)} {W : Matrix (Fin n) (Fin n) ℤ}
 /-- On the rows of a graph, the algorithm returns the values of `spectralPartition`. -/
 theorem pt_partition_graphRows (a D : ℕ) (G : SimpleGraph (Fin n)) :
     pt_partition a D (graphRows G) = List.ofFn (spectralPartition a D n G) := by
-  rw [pt_partition, pt_length_graphRows, pt_round]
+  rw [pt_partition, length_graphRows, pt_round]
   have h := pt_ent_power (pt_ent_matrix a D G) (2 * n)
   refine pt_map_range_eq_ofFn fun v => ?_
   rw [spectralPartition, Bool.eq_iff_iff, decide_eq_true_eq, List.any_eq_true]

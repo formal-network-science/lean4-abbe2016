@@ -25,4 +25,7 @@ theorem polyTime_iff {X Y : Type} {f : X → Y} {encIn : X ↪ List Bool} {encOu
     PolyTime f encIn encOut ↔ Turing.MultiTapeTM.ComputableInPolyTime f encIn encOut :=
   Turing.MultiTapeTM.computableInPolyTime_def.symm
 
+theorem length_graphRows {n : ℕ} (G : SimpleGraph (Fin n)) : (graphRows G).length = n := by
+  simp [graphRows]
+
 end Abbe2016

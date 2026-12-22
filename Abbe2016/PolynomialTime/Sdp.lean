@@ -89,9 +89,6 @@ theorem computableInPolyTime_sdpLabels : ComputableInPolyTime sdpLabels encRows 
       (List.range A.length).map fun i => decide (0 < ElliptopeSDP.ent X.1 0 i))
     computableInPolyTime_sdpSolution h
 
-theorem length_graphRows {n : ℕ} (G : SimpleGraph (Fin n)) : (graphRows G).length = n := by
-  simp [graphRows]
-
 /-- **The estimator is computed in polynomial time** (`rt:sdp-polytime`, Section VII-A: "any SDP can
 be solved in polynomial time using methods such as the Interior Point Method"): the program (17) is
 solved to within `1 / sdpPrecision n` by the interior point method. -/
