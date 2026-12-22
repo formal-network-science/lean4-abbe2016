@@ -131,6 +131,17 @@ theorem condProb_eq_edgeMeasure {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
   simp only [Equiv.coe_fn_mk]
   rw [edgeMeasure_real_singleton hp hq, graphOfFun_funOfGraph]
 
+/-- The expectation of a function of the state of one pair. -/
+theorem integral_edgeMeasure_eval {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
+    (hq : q ∈ Set.Icc (0 : ℝ) 1) (σ : Fin n → Bool) (x : PairIdx n) (f : Bool → ℝ) :
+    ∫ ω, f (ω x) ∂(edgeMeasure p q σ) =
+      pairWeight p q σ x.1 * f true + (1 - pairWeight p q σ x.1) * f false := by
+  unfold edgeMeasure
+  rw [integral_comp_eval (μ := pairBernoulli p q σ) (i := x) (f := f)
+      (measurable_of_finite f).aestronglyMeasurable,
+    integral_fintype (Integrable.of_finite)]
+  simp [pairBernoulli_real_singleton hp hq]
+
 /-- The edge indicators are independent. -/
 theorem iIndepFun_eval (p q : ℝ) (σ : Fin n → Bool) :
     iIndepFun (fun (x : PairIdx n) (ω : PairIdx n → Bool) => ω x) (edgeMeasure p q σ) := by

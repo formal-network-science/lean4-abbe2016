@@ -67,23 +67,18 @@ def l11_meanAdj (σ : Fin n → Bool) (p q : ℝ) : Matrix (Fin n) (Fin n) ℝ :
 theorem l11_quad_meanAdj (σ : Fin n → Bool) (p q : ℝ) (x : Fin n → ℝ) :
     x ⬝ᵥ (l11_meanAdj σ p q *ᵥ x) = (p + q) / 2 * (∑ i, x i) ^ 2 +
       (p - q) / 2 * (signVector σ ⬝ᵥ x) ^ 2 - p * (x ⬝ᵥ x) := by
-  have hE : l11_meanAdj σ p q = ((p + q) / 2) • vecMulVec (fun _ => 1) (fun _ => 1) +
-      ((p - q) / 2) • vecMulVec (signVector σ) (signVector σ) -
-        p • (1 : Matrix (Fin n) (Fin n) ℝ) := by
+  have hE : l11_meanAdj σ p q = (-p) • (1 : Matrix (Fin n) (Fin n) ℝ) +
+      ((p + q) / 2) • vecMulVec (fun _ => 1) (fun _ => 1) +
+        ((p - q) / 2) • vecMulVec (signVector σ) (signVector σ) := by
     ext i j
-    simp only [l11_meanAdj, Matrix.of_apply, pairWeight, Matrix.sub_apply, Matrix.add_apply,
+    simp only [l11_meanAdj, Matrix.of_apply, pairWeight, Matrix.add_apply,
       Matrix.smul_apply, vecMulVec_apply, Matrix.one_apply, smul_eq_mul, signVector]
     by_cases hij : i = j
     · subst hij
       cases σ i <;> simp <;> ring
     · cases hi : σ i <;> cases hj : σ j <;> simp [hij] <;> ring
   have h1 : (fun _ : Fin n => (1 : ℝ)) ⬝ᵥ x = ∑ i, x i := by simp [dotProduct]
-  rw [hE, Matrix.sub_mulVec, Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.smul_mulVec,
-    Matrix.smul_mulVec, Matrix.one_mulVec, vecMulVec_mulVec, vecMulVec_mulVec, op_smul_eq_smul,
-    op_smul_eq_smul, dotProduct_sub, dotProduct_add, dotProduct_smul, dotProduct_smul,
-    dotProduct_smul, dotProduct_smul, dotProduct_smul, dotProduct_comm x (fun _ => 1),
-    dotProduct_comm x (signVector σ), h1]
-  simp only [smul_eq_mul]
+  rw [hE, Matrix.dotProduct_mulVec_smul_one_add, h1]
   ring
 
 open scoped Matrix.Norms.L2Operator in
@@ -445,18 +440,6 @@ theorem l11_sum_adjMatrix (σ : Fin n → Bool) (G : SimpleGraph (Fin n)) (i : F
   by_cases h1 : G.Adj i j <;> by_cases h2 : σ i = σ j <;> simp [h1, h2]
 
 open MeasureTheory ProbabilityTheory in
-/-- The law of an entry of the adjacency matrix above the diagonal: the expectation of a function
-of the state of the pair. -/
-theorem l11_integral_pair {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)
-    (σ : Fin n → Bool) (x : PairIdx n) (f : Bool → ℝ) :
-    ∫ ω, f (ω x) ∂(edgeMeasure p q σ) =
-      pairWeight p q σ x.1 * f true + (1 - pairWeight p q σ x.1) * f false := by
-  unfold edgeMeasure
-  rw [integral_comp_eval (μ := pairBernoulli p q σ) (i := x) (f := f)
-      (measurable_of_finite f).aestronglyMeasurable, integral_fintype (Integrable.of_finite)]
-  simp [pairBernoulli_real_singleton hp hq]
-
-open MeasureTheory ProbabilityTheory in
 /-- The expectation of the adjacency matrix is `l11_meanAdj`. -/
 theorem l11_integral_adjMatrix {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) (σ : Fin n → Bool) (i j : Fin n) :
@@ -465,7 +448,8 @@ theorem l11_integral_adjMatrix {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
   have hlt : ∀ i j : Fin n, i < j →
       ∫ ω, adjMatrix (graphOfFun ω) i j ∂(edgeMeasure p q σ) = pairWeight p q σ (i, j) := by
     intro i j hij
-    have h := l11_integral_pair hp hq σ ⟨(i, j), hij⟩ (fun b => if b = true then (1 : ℝ) else 0)
+    have h := integral_edgeMeasure_eval hp hq σ ⟨(i, j), hij⟩
+      (fun b => if b = true then (1 : ℝ) else 0)
     simp only [ite_true, Bool.false_eq_true, ite_false, mul_one, mul_zero, add_zero] at h
     rw [← h]
     exact integral_congr_ae (Eventually.of_forall fun ω =>

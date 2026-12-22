@@ -72,17 +72,6 @@ private lemma sdp2_proj_gammaMatrix (σ : Fin n → Bool) (hσ : σ ∈ balanced
   rw [sdp2_gammaMatrix_eq σ hσ, Matrix.mul_sum, Matrix.sum_mul]
   exact sum_congr rfl fun x _ => by rw [Matrix.mul_smul, Matrix.smul_mul]
 
-/-- The expectation of a function of the state of one pair. -/
-private lemma sdp2_integral {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)
-    (σ : Fin n → Bool) (x : PairIdx n) (f : Bool → ℝ) :
-    ∫ ω, f (ω x) ∂(edgeMeasure p q σ) =
-      pairWeight p q σ x.1 * f true + (1 - pairWeight p q σ x.1) * f false := by
-  unfold edgeMeasure
-  rw [MeasureTheory.integral_comp_eval (μ := pairBernoulli p q σ) (i := x) (f := f)
-      (measurable_of_finite f).aestronglyMeasurable,
-    MeasureTheory.integral_fintype (MeasureTheory.Integrable.of_finite)]
-  simp [pairBernoulli_real_singleton hp hq]
-
 /-- `E[2w - 1 - α] = 0`. -/
 private lemma sdp2_coef_mean (w : ℝ) :
     w * sdp2_coef w true + (1 - w) * sdp2_coef w false = 0 := by
@@ -139,7 +128,7 @@ private lemma sdp2_bernstein {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : 
         Matrix.transpose_smul, hDt])
     (fun k i j => Integrable.of_finite) (fun k i j => Integrable.of_finite)
     (fun k i j => by
-      rw [sdp2_integral hp hq σ (e k) (fun b => Y (e k) b i j)]
+      rw [integral_edgeMeasure_eval hp hq σ (e k) (fun b => Y (e k) b i j)]
       have := sdp2_coef_mean (pairWeight p q σ (e k).1)
       simp only [hY, Matrix.smul_apply, smul_eq_mul]
       linear_combination D (e k) i j * this)
@@ -151,7 +140,7 @@ private lemma sdp2_bernstein {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : 
     ext i j
     rw [Matrix.of_apply, Matrix.sum_apply, ← Equiv.sum_comp e]
     refine sum_congr rfl fun k _ => ?_
-    rw [sdp2_integral hp hq σ (e k) (fun b => (Y (e k) b * Y (e k) b) i j)]
+    rw [integral_edgeMeasure_eval hp hq σ (e k) (fun b => (Y (e k) b * Y (e k) b) i j)]
     simp only [hYY, Matrix.smul_apply, smul_eq_mul]
     linear_combination (D (e k) * D (e k)) i j * sdp2_coef_var (pairWeight p q σ (e k).1)
   rw [hvar] at hB
@@ -378,22 +367,17 @@ private lemma sdp2_quad_cMatrix (σ : Fin n → Bool) (hσ : σ ∈ balancedLabe
       (p - q) * (signVector σ ⬝ᵥ x) ^ 2 := by
   classical
   have hC : cMatrix σ p q = (n * (p - q)) • (1 : Matrix (Fin n) (Fin n) ℝ) +
-      (1 - p - q) • vecMulVec (fun _ => 1) (fun _ => 1) -
-        (p - q) • vecMulVec (signVector σ) (signVector σ) := by
+      (1 - p - q) • vecMulVec (fun _ => 1) (fun _ => 1) +
+        (-(p - q)) • vecMulVec (signVector σ) (signVector σ) := by
     ext i j
-    simp only [cMatrix_apply σ hσ, Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply,
+    simp only [cMatrix_apply σ hσ, Matrix.add_apply, Matrix.smul_apply,
       vecMulVec_apply, Matrix.one_apply, smul_eq_mul, signVector]
     by_cases hij : i = j
     · subst hij
       cases σ i <;> simp <;> ring
     · cases hi : σ i <;> cases hj : σ j <;> simp [hij] <;> ring
   have h1 : (fun _ : Fin n => (1 : ℝ)) ⬝ᵥ x = ∑ i, x i := by simp [dotProduct]
-  rw [hC, Matrix.sub_mulVec, Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.smul_mulVec,
-    Matrix.smul_mulVec, Matrix.one_mulVec, vecMulVec_mulVec, vecMulVec_mulVec, op_smul_eq_smul,
-    op_smul_eq_smul, dotProduct_sub, dotProduct_add, dotProduct_smul, dotProduct_smul,
-    dotProduct_smul, dotProduct_smul, dotProduct_smul, dotProduct_comm x (fun _ => 1),
-    dotProduct_comm x (signVector σ), h1]
-  simp only [smul_eq_mul]
+  rw [hC, Matrix.dotProduct_mulVec_smul_one_add, h1]
   ring
 
 /-- `C` as a sum over the type of the pairs. -/

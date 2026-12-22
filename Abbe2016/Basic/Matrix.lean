@@ -93,4 +93,12 @@ theorem PosSemidef.l2_opNorm_le {A : Matrix n n ℝ} (hA : A.PosSemidef) {c : �
     abs_of_nonneg (div_nonneg h0 (by rw [← hx]; positivity))]
   exact div_le_of_le_mul₀ (by rw [← hx]; positivity) hc (h _)
 
+/-- The quadratic form of `a I + b u uᵀ + c v vᵀ`. -/
+theorem dotProduct_mulVec_smul_one_add (a b c : ℝ) (u v x : n → ℝ) :
+    x ⬝ᵥ ((a • (1 : Matrix n n ℝ) + b • vecMulVec u u + c • vecMulVec v v) *ᵥ x) =
+      a * (x ⬝ᵥ x) + b * (u ⬝ᵥ x) ^ 2 + c * (v ⬝ᵥ x) ^ 2 := by
+  simp only [add_mulVec, smul_mulVec, one_mulVec, vecMulVec_mulVec, op_smul_eq_smul, dotProduct_add,
+    dotProduct_smul, dotProduct_comm x u, dotProduct_comm x v, smul_eq_mul]
+  ring
+
 end Matrix
