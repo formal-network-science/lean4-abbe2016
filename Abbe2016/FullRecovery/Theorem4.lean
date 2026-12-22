@@ -2,7 +2,6 @@ module
 
 public import Abbe2016.Tail.Lemma9
 public import Abbe2016.LowerBound.Events
-public import Abbe2016.External.MitzenmacherUpfal2005.Chernoff
 
 /-! # Section VII-B: exact recovery from partial recovery
 
@@ -101,142 +100,15 @@ open Classical in
 noncomputable def degreeIn {n : ℕ} (H : SimpleGraph (Fin n)) (v : Fin n) : ℕ :=
   #{u | H.Adj v u}
 
-/-! ### Binomial variables
-
-The expectation `E g(X)` of a binomial variable `X ∼ Bin(N, r)`, as a finite sum, and the facts
-that the proofs of Lemma 14 and of Eq. (23) use: `Bin(N + 1, r)` is `Bin(N, r)` plus an independent
-`Bernoulli(r)`, so that `E g(X)` grows with `N` for `g` nondecreasing. -/
-
-/-- The expectation `E g(X)` of `X ∼ Bin(N, r)`. -/
-private noncomputable def fr_E (N : ℕ) (r : ℝ) (g : ℕ → ℝ) : ℝ :=
-  ∑ i ∈ range (N + 1), binPMF N r i * g i
-
-private theorem fr_binPMF_nonneg {r : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1) (N k : ℕ) :
-    0 ≤ binPMF N r k := by
-  unfold binPMF
-  have h1 : 0 ≤ 1 - r := by linarith [hr.2]
-  have h0 := hr.1
-  positivity
-
-/-- Pascal's rule for the binomial probabilities. -/
-private theorem fr_binPMF_succ_succ (N j : ℕ) (r : ℝ) :
-    binPMF (N + 1) r (j + 1) = r * binPMF N r j + (1 - r) * binPMF N r (j + 1) := by
-  unfold binPMF
-  rw [Nat.choose_succ_succ, Nat.cast_add, Nat.succ_sub_succ]
-  rcases lt_or_ge j N with h | h
-  · have e : N - j = (N - (j + 1)) + 1 := by omega
-    rw [e]; ring
-  · rw [Nat.choose_eq_zero_of_lt (by omega : N < j + 1)]; ring
-
-private theorem fr_E_eq_range {N : ℕ} (r : ℝ) (g : ℕ → ℝ) {M : ℕ} (hM : N + 1 ≤ M) :
-    fr_E N r g = ∑ i ∈ range M, binPMF N r i * g i := by
-  unfold fr_E
-  refine sum_subset (range_subset_range.2 hM) fun i hi hi' => ?_
-  simp only [mem_range, not_lt] at hi'
-  simp [binPMF, Nat.choose_eq_zero_of_lt (by omega : N < i)]
-
-/-- A binomial variable with one more trial: `Bin(N + 1, r) = Bin(N, r) + Bernoulli(r)`. -/
-private theorem fr_E_succ (N : ℕ) (r : ℝ) (g : ℕ → ℝ) :
-    fr_E (N + 1) r g = (1 - r) * fr_E N r g + r * fr_E N r (fun i => g (i + 1)) := by
-  have h1 : fr_E (N + 1) r g = ∑ j ∈ range (N + 1), binPMF (N + 1) r (j + 1) * g (j + 1) +
-      binPMF (N + 1) r 0 * g 0 := by
-    unfold fr_E; rw [sum_range_succ']
-  have h2 : fr_E N r g = ∑ j ∈ range (N + 1), binPMF N r (j + 1) * g (j + 1) +
-      binPMF N r 0 * g 0 := by
-    rw [fr_E_eq_range r g (Nat.le_succ (N + 1)), sum_range_succ']
-  have h3 : ∑ j ∈ range (N + 1), binPMF (N + 1) r (j + 1) * g (j + 1) =
-      r * fr_E N r (fun i => g (i + 1)) +
-        (1 - r) * ∑ j ∈ range (N + 1), binPMF N r (j + 1) * g (j + 1) := by
-    unfold fr_E
-    rw [mul_sum, mul_sum, ← sum_add_distrib]
-    refine sum_congr rfl fun j _ => ?_
-    rw [fr_binPMF_succ_succ]; ring
-  have h4 : binPMF (N + 1) r 0 = (1 - r) * binPMF N r 0 := by
-    simp only [binPMF, Nat.choose_zero_right, pow_zero, Nat.sub_zero, pow_succ]; ring
-  rw [h1, h2, h3, h4]
-  ring
-
-private theorem fr_E_mono {N : ℕ} {r : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1) {g g' : ℕ → ℝ}
-    (h : ∀ i, g i ≤ g' i) : fr_E N r g ≤ fr_E N r g' := by
-  unfold fr_E
-  exact sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (h i) (fr_binPMF_nonneg hr N i)
-
-private theorem fr_E_lin (N : ℕ) (r a b : ℝ) (g h : ℕ → ℝ) :
-    fr_E N r (fun i => a * g i + b * h i) = a * fr_E N r g + b * fr_E N r h := by
-  unfold fr_E
-  rw [mul_sum, mul_sum, ← sum_add_distrib]
-  exact sum_congr rfl fun i _ => by ring
-
-/-- `E g(Bin(N, r)) ≤ E g(Bin(N + 1, r))` for `g` nondecreasing. -/
-private theorem fr_E_le_succ {N : ℕ} {r : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1) {g : ℕ → ℝ}
-    (hg : ∀ i, g i ≤ g (i + 1)) : fr_E N r g ≤ fr_E (N + 1) r g := by
-  rw [fr_E_succ]
-  have := fr_E_mono (N := N) hr hg
-  nlinarith [hr.1]
-
-/-- `E g(Bin(N + 1, r)) ≤ E g(Bin(N, r))` for `g` nonincreasing. -/
-private theorem fr_E_succ_le {N : ℕ} {r : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1) {g : ℕ → ℝ}
-    (hg : ∀ i, g (i + 1) ≤ g i) : fr_E (N + 1) r g ≤ fr_E N r g := by
-  rw [fr_E_succ]
-  have := fr_E_mono (N := N) hr hg
-  nlinarith [hr.1]
-
-private theorem fr_E_le_of_le {N N' : ℕ} {r : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1) {g : ℕ → ℝ}
-    (hg : ∀ i, g i ≤ g (i + 1)) (hN : N ≤ N') : fr_E N r g ≤ fr_E N' r g := by
-  induction N', hN using Nat.le_induction with
-  | base => exact le_rfl
-  | succ k _ ih => exact ih.trans (fr_E_le_succ hr hg)
-
-private theorem fr_E_ge_of_le {N N' : ℕ} {r : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1) {g : ℕ → ℝ}
-    (hg : ∀ i, g (i + 1) ≤ g i) (hN : N ≤ N') : fr_E N' r g ≤ fr_E N r g := by
-  induction N', hN using Nat.le_induction with
-  | base => exact le_rfl
-  | succ k _ ih => exact (fr_E_succ_le hr hg).trans ih
-
 /-! ### Lemma 14 and the degrees of `H₂` -/
-
-open MeasureTheory ProbabilityTheory unitInterval in
-/-- The multiplicative Chernoff bound with `t = x/μ`, `μ = N r < x`: `(e^{t - 1}/t^t)^μ` is
-`exp(x - μ - x log(x/μ))`. -/
-private theorem fr_chernoff_exp {N : ℕ} {r : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1) {x : ℝ}
-    (hμ : 0 < N * r) (hx : N * r < x) :
-    fr_E N r (fun k => if x ≤ k then 1 else 0) ≤ exp (x - N * r - x * log (x / (N * r))) := by
-  set μ := (N : ℝ) * r with hμdef
-  set t := x / μ with ht
-  have ht1 : 1 < t := by rw [ht, lt_div_iff₀ hμ]; linarith
-  have htμ : t * μ = x := by rw [ht]; field_simp
-  set P : I := ⟨r, hr⟩
-  have hsum : fr_E N r (fun k => if x ≤ k then 1 else 0) ≤
-      (binomial N P).real {k : ℕ | t * (N * (P : ℝ)) ≤ k} := by
-    unfold fr_E
-    have e1 : ∑ i ∈ range (N + 1), binPMF N r i * (if x ≤ (i : ℝ) then 1 else 0) =
-        ∑ i ∈ (range (N + 1)).filter (fun i : ℕ => x ≤ (i : ℝ)), (binomial N P).real {i} := by
-      rw [sum_filter]
-      refine sum_congr rfl fun i _ => ?_
-      rw [binomial_real_singleton]
-      split_ifs <;> simp [binPMF, P]
-    rw [e1, sum_measureReal_singleton]
-    refine measureReal_mono ?_
-    intro k hk
-    simp only [coe_filter, mem_range, Set.mem_ofPred_eq] at hk ⊢
-    change t * μ ≤ k
-    rw [htμ]; exact hk.2
-  refine hsum.trans ((External.MitzenmacherUpfal2005.chernoff_binomial N P ht1).trans ?_)
-  change (exp (t - 1) / t ^ t) ^ μ ≤ _
-  have htpos : 0 < t := by linarith
-  have hbase : 0 < exp (t - 1) / t ^ t := by positivity
-  rw [rpow_def_of_pos hbase, log_div (exp_pos _).ne' (rpow_pos_of_pos htpos t).ne', log_exp,
-    log_rpow htpos]
-  refine exp_le_exp.2 (le_of_eq ?_)
-  rw [← htμ]; ring
 
 /-- The multiplicative Chernoff bound with `t = x/μ`, in the form
 `P(Bin(N, r) ≥ x) ≤ exp(μ - x log 2)`, `μ = N r < x`: `t - 1 - t log t ≤ 1 - t log 2`, from
 `log(t/2) ≥ 1 - 2/t`. -/
 private theorem fr_chernoff {N : ℕ} {r : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1) {x : ℝ} (hμ : 0 < N * r)
     (hx : N * r < x) :
-    fr_E N r (fun k => if x ≤ k then 1 else 0) ≤ exp (N * r - x * log 2) := by
-  refine (fr_chernoff_exp hr hμ hx).trans (exp_le_exp.2 ?_)
+    binExp N r (fun k => if x ≤ k then 1 else 0) ≤ exp (N * r - x * log 2) := by
+  refine (binExp_tail_le hr hμ hx).trans (exp_le_exp.2 ?_)
   set μ := (N : ℝ) * r
   have hx0 : 0 < x := hμ.trans hx
   have hlog := one_sub_inv_le_log_of_pos (show 0 < x / μ / 2 by positivity)
@@ -252,40 +124,26 @@ open Classical in
 private theorem fr_condProb_degree {n : ℕ} {r : ℝ} (σ : Fin n → Bool)
     (v : Fin n) (x : ℝ) :
     condProb r r σ (fun H => x ≤ (degreeIn H v : ℝ)) =
-      fr_E (n - 1) r (fun k => if x ≤ k then 1 else 0) := by
+      binExp (n - 1) r (fun k => if x ≤ k then 1 else 0) := by
   have hσ : ∀ H, graphProb r r σ H = graphProb r r (fun _ => true) H := by
-    intro H; unfold graphProb
-    refine prod_congr rfl fun u _ => prod_congr rfl fun w _ => ?_
-    split_ifs <;> rfl
+    intro H; rw [← erGraphProb_eq_graphProb, ← erGraphProb_eq_graphProb]
   have hdeg : ∀ H : SimpleGraph (Fin n), degreeIn H v = #{u ∈ univ.erase v | H.Adj v u} := by
     intro H; unfold degreeIn; congr 1; ext u
     simp only [mem_filter, mem_univ, true_and, mem_erase, and_true]
     exact ⟨fun h => ⟨(H.ne_of_adj h).symm, h⟩, fun h => h.2⟩
-  have key := condProb_nbrs (p := r) (q := r) (fun _ => true) v (univ.erase v) ∅
-    (notMem_erase v univ) (fun _ _ => rfl) (fun _ h => absurd h (notMem_empty _))
-    (fun k _ => x ≤ (k : ℝ))
   have h1 : condProb r r σ (fun H => x ≤ (degreeIn H v : ℝ)) =
       condProb r r (fun _ => true)
         (fun H => x ≤ (#{u ∈ univ.erase v | H.Adj v u} : ℝ)) := by
     unfold condProb
     refine sum_congr rfl fun H _ => ?_
     simp only [hσ, hdeg]
-  rw [h1]
-  have h2 : (fun H : SimpleGraph (Fin n) => x ≤ (#{u ∈ univ.erase v | H.Adj v u} : ℝ)) =
-      fun H => (fun k (_ : ℕ) => x ≤ (k : ℝ)) #{u ∈ univ.erase v | H.Adj v u}
-        #{u ∈ (∅ : Finset (Fin n)) | H.Adj v u} := rfl
-  rw [h2, key]
-  rw [card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fin, card_empty]
-  unfold fr_E
-  refine sum_congr rfl fun k _ => ?_
-  simp only [zero_add, range_one, sum_singleton, binPMF, Nat.choose_zero_right, pow_zero,
-    Nat.sub_zero, Nat.cast_one, mul_one]
-  split_ifs <;> simp
+  rw [h1, condProb_card_nbrs r r (fun _ => true) (notMem_erase v univ) (fun _ _ => rfl)
+    fun k => x ≤ (k : ℝ), card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fin]
 
 open Classical in
 /-- The union bound over the vertices with the comparison of the degree, `Bin(n - 1, r)`, with
 `Y ∼ Bin(n, r)` and the Chernoff bound (proof of Lemma 14). -/
-private theorem fr_degree_bad {m : ℕ} (hm : 0 < m) {r : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1)
+private theorem fr_degree_bad {m : ℕ} {r : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1)
     (σ : Fin (2 * m) → Bool) {x : ℝ} (hμ : 0 < 2 * m * r) (hx : 2 * m * r < x) :
     condProb r r σ (fun H => ∃ v, x ≤ (degreeIn H v : ℝ)) ≤
       2 * m * exp (2 * m * r - x * log 2) := by
@@ -294,19 +152,13 @@ private theorem fr_degree_bad {m : ℕ} (hm : 0 < m) {r : ℝ} (hr : r ∈ Set.I
     funext H; simp
   rw [hev]
   refine (condProb_exists_le hr hr σ univ _).trans ?_
-  have hmono : ∀ i : ℕ,
-      (if x ≤ (i : ℝ) then (1 : ℝ) else 0) ≤ if x ≤ ((i + 1 : ℕ) : ℝ) then 1 else 0 := by
-    intro i
-    split_ifs with h1 h2 <;> first | exact le_rfl | norm_num
-    push_cast at h2; linarith
   have hv : ∀ v : Fin (2 * m), condProb r r σ (fun H => x ≤ (degreeIn H v : ℝ)) ≤
       exp (2 * m * r - x * log 2) := by
     intro v
     rw [fr_condProb_degree σ v x]
-    have h2m : 2 * m - 1 + 1 = 2 * m := by omega
-    calc fr_E (2 * m - 1) r (fun k => if x ≤ k then 1 else 0)
-        ≤ fr_E (2 * m - 1 + 1) r (fun k => if x ≤ k then 1 else 0) := fr_E_le_succ hr hmono
-      _ = fr_E (2 * m) r (fun k => if x ≤ k then 1 else 0) := by rw [h2m]
+    calc binExp (2 * m - 1) r (fun k => if x ≤ k then 1 else 0)
+        ≤ binExp (2 * m) r (fun k => if x ≤ k then 1 else 0) :=
+          binExp_le_of_le hr (monotone_ite_le x) (Nat.sub_le _ _)
       _ ≤ exp (((2 * m : ℕ) : ℝ) * r - x * log 2) := fr_chernoff hr (by push_cast; exact hμ)
           (by push_cast; exact hx)
       _ = exp (2 * m * r - x * log 2) := by push_cast; ring_nf
@@ -410,7 +262,7 @@ theorem lemma14 {C : ℝ} (hC : 0 < C) :
       set μ := 2 * m * (C / log (2 * m)) with hμ
       have hx : 2 * C * (2 * m) / log (2 * m) = 2 * μ := by rw [hμ]; ring
       refine (condProb_mono hr hr _ fun H h => ?_).trans
-        ((fr_degree_bad hm hr (stdLabelling m) (x := 2 * C * (2 * m) / log (2 * m))
+        ((fr_degree_bad hr (stdLabelling m) (x := 2 * C * (2 * m) / log (2 * m))
           (by linarith) (by rw [hx]; linarith)).trans ?_)
       · push Not at h
         obtain ⟨v, hv⟩ := h
@@ -470,7 +322,7 @@ theorem degree_compl_ge {C : ℝ} (hC : 0 < C) :
       set μ := 2 * m * (C / log (2 * m)) with hμ
       have hx : 2 * m * (1 - 2 * C / log (2 * m)) = 2 * m - 2 * μ := by rw [hμ]; ring
       refine (condProb_mono hr hr _ fun H h => ?_).trans
-        ((fr_degree_bad hm hr (stdLabelling m) (x := 2 * μ - 1) (by linarith)
+        ((fr_degree_bad hr (stdLabelling m) (x := 2 * μ - 1) (by linarith)
           (by linarith)).trans ?_)
       · push Not at h
         obtain ⟨v, hv⟩ := h
@@ -616,25 +468,13 @@ theorem condProb_inf {n : ℕ} {p q r : ℝ}
 
 /-- The inner part of `tail4`: `P(∑_{i ≤ c} W'_i + ∑_{i ≤ d} Z'_i ≤ t)`. -/
 private noncomputable def fr_h (c d : ℕ) (p q : ℝ) (t : ℕ) : ℝ :=
-  fr_E c p (fun k => fr_E d q (fun l => if k + l ≤ t then 1 else 0))
-
-private theorem fr_tail4_eq (a b c d : ℕ) (p q : ℝ) :
-    tail4 a b c d p q = fr_E a q (fun i => fr_E b p (fun j => fr_h c d p q (i + j))) := by
-  unfold tail4 fr_h fr_E
-  refine sum_congr rfl fun i _ => ?_
-  rw [mul_sum]
-  refine sum_congr rfl fun j _ => ?_
-  rw [mul_sum, mul_sum]
-  refine sum_congr rfl fun k _ => ?_
-  rw [mul_sum, mul_sum, mul_sum]
-  refine sum_congr rfl fun l _ => ?_
-  by_cases h : k + l ≤ i + j <;> simp [h, mul_assoc]
+  binExp c p (fun k => binExp d q (fun l => if k + l ≤ t then 1 else 0))
 
 private theorem fr_h_mono {c d : ℕ} {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
     (hq : q ∈ Set.Icc (0 : ℝ) 1)
     (t : ℕ) : fr_h c d p q t ≤ fr_h c d p q (t + 1) := by
   unfold fr_h
-  refine fr_E_mono hp fun k => fr_E_mono hq fun l => ?_
+  refine binExp_mono hp fun k => binExp_mono hq fun l => ?_
   split_ifs with h1 h2 <;> first | exact le_rfl | (exfalso; omega) | norm_num
 
 /-- Replacing a `Bernoulli(p)` on the right by a `Bernoulli(q)`, `q ≤ p`, makes the right side
@@ -642,29 +482,31 @@ smaller. -/
 private theorem fr_h_swap {c d : ℕ} {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
     (hq : q ∈ Set.Icc (0 : ℝ) 1)
     (hqp : q ≤ p) (t : ℕ) : fr_h (c + 1) d p q t ≤ fr_h c (d + 1) p q t := by
-  set ψ : ℕ → ℝ := fun k => fr_E d q (fun l => if k + l ≤ t then 1 else 0) with hψ
-  have hψa : ∀ k, ψ (k + 1) ≤ ψ k := fun k => fr_E_mono hq fun l => by
+  set ψ : ℕ → ℝ := fun k => binExp d q (fun l => if k + l ≤ t then 1 else 0) with hψ
+  have hψa : ∀ k, ψ (k + 1) ≤ ψ k := fun k => binExp_mono hq fun l => by
     split_ifs with h1 h2 <;> first | exact le_rfl | (exfalso; omega) | norm_num
-  have hL : fr_h (c + 1) d p q t = (1 - p) * fr_E c p ψ + p * fr_E c p (fun k => ψ (k + 1)) := by
-    unfold fr_h; rw [fr_E_succ]
-  have hR : fr_h c (d + 1) p q t = (1 - q) * fr_E c p ψ + q * fr_E c p (fun k => ψ (k + 1)) := by
+  have hL : fr_h (c + 1) d p q t =
+      (1 - p) * binExp c p ψ + p * binExp c p (fun k => ψ (k + 1)) := by
+    unfold fr_h; rw [binExp_succ]
+  have hR : fr_h c (d + 1) p q t =
+      (1 - q) * binExp c p ψ + q * binExp c p (fun k => ψ (k + 1)) := by
     unfold fr_h
-    rw [← fr_E_lin]
+    rw [← binExp_lin]
     congr 1; funext k
-    rw [fr_E_succ]
+    rw [binExp_succ]
     have e : (fun l => if k + (l + 1) ≤ t then (1 : ℝ) else 0) =
         fun l => if k + 1 + l ≤ t then 1 else 0 := by
       funext l; rw [show k + (l + 1) = k + 1 + l by omega]
     rw [e]
   rw [hL, hR]
-  have := fr_E_mono (N := c) hp hψa
+  have := binExp_mono (N := c) hp hψa
   nlinarith
 
 private theorem fr_h_anti_d {c d : ℕ} {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
     (hq : q ∈ Set.Icc (0 : ℝ) 1)
     {d' : ℕ} (hd : d ≤ d') (t : ℕ) : fr_h c d' p q t ≤ fr_h c d p q t := by
   unfold fr_h
-  refine fr_E_mono hp fun k => fr_E_ge_of_le hq (fun l => ?_) hd
+  refine binExp_mono hp fun k => binExp_le_of_ge hq (antitone_nat_of_succ_le fun l => ?_) hd
   split_ifs with h1 h2 <;> first | exact le_rfl | (exfalso; omega) | norm_num
 
 private theorem fr_h_le {c d c' d' : ℕ} {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
@@ -687,40 +529,41 @@ private theorem fr_h_le {c d c' d' : ℕ} {p q : ℝ} (hp : p ∈ Set.Icc (0 : �
 private theorem fr_left_le {a b a' b' : ℕ} {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) (hqp : q ≤ p) {φ : ℕ → ℝ} (hφ : ∀ t, φ t ≤ φ (t + 1))
     (h1 : a ≤ a') (h2 : a' + b' ≤ a + b) :
-    fr_E a' q (fun i => fr_E b' p (fun j => φ (i + j))) ≤
-      fr_E a q (fun i => fr_E b p (fun j => φ (i + j))) := by
-  have hΦ : ∀ (b : ℕ) i, fr_E b p (fun j => φ (i + j)) ≤ fr_E b p (fun j => φ (i + 1 + j)) :=
-    fun b i => fr_E_mono hp fun j => by rw [Nat.add_right_comm]; exact hφ _
-  have swap : ∀ a b, fr_E (a + 1) q (fun i => fr_E b p (fun j => φ (i + j))) ≤
-      fr_E a q (fun i => fr_E (b + 1) p (fun j => φ (i + j))) := by
+    binExp a' q (fun i => binExp b' p (fun j => φ (i + j))) ≤
+      binExp a q (fun i => binExp b p (fun j => φ (i + j))) := by
+  have hΦ : ∀ (b : ℕ) i, binExp b p (fun j => φ (i + j)) ≤ binExp b p (fun j => φ (i + 1 + j)) :=
+    fun b i => binExp_mono hp fun j => by rw [Nat.add_right_comm]; exact hφ _
+  have swap : ∀ a b, binExp (a + 1) q (fun i => binExp b p (fun j => φ (i + j))) ≤
+      binExp a q (fun i => binExp (b + 1) p (fun j => φ (i + j))) := by
     intro a b
-    rw [fr_E_succ]
-    have hR : fr_E a q (fun i => fr_E (b + 1) p (fun j => φ (i + j))) =
-        fr_E a q (fun i => (1 - p) * fr_E b p (fun j => φ (i + j)) +
-          p * fr_E b p (fun j => φ (i + 1 + j))) := by
-      congr 1; funext i; rw [fr_E_succ]
+    rw [binExp_succ]
+    have hR : binExp a q (fun i => binExp (b + 1) p (fun j => φ (i + j))) =
+        binExp a q (fun i => (1 - p) * binExp b p (fun j => φ (i + j)) +
+          p * binExp b p (fun j => φ (i + 1 + j))) := by
+      congr 1; funext i; rw [binExp_succ]
       have e : (fun j => φ (i + (j + 1))) = fun j => φ (i + 1 + j) := by
         funext j; rw [show i + (j + 1) = i + 1 + j by omega]
       rw [e]
-    rw [hR, fr_E_lin]
-    have := fr_E_mono (N := a) hq fun i => hΦ b i
+    rw [hR, binExp_lin]
+    have := binExp_mono (N := a) hq fun i => hΦ b i
     nlinarith
   obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le h1
-  have key : ∀ e b', fr_E (a + e) q (fun i => fr_E b' p (fun j => φ (i + j))) ≤
-      fr_E a q (fun i => fr_E (b' + e) p (fun j => φ (i + j))) := by
+  have key : ∀ e b', binExp (a + e) q (fun i => binExp b' p (fun j => φ (i + j))) ≤
+      binExp a q (fun i => binExp (b' + e) p (fun j => φ (i + j))) := by
     intro e
     induction e with
     | zero => intro b'; simp
     | succ e ih =>
       intro b'
-      calc fr_E (a + (e + 1)) q (fun i => fr_E b' p (fun j => φ (i + j)))
-          = fr_E ((a + e) + 1) q (fun i => fr_E b' p (fun j => φ (i + j))) := by
+      calc binExp (a + (e + 1)) q (fun i => binExp b' p (fun j => φ (i + j)))
+          = binExp ((a + e) + 1) q (fun i => binExp b' p (fun j => φ (i + j))) := by
             rw [Nat.add_succ]
-        _ ≤ fr_E (a + e) q (fun i => fr_E (b' + 1) p (fun j => φ (i + j))) := swap _ _
-        _ ≤ fr_E a q (fun i => fr_E (b' + 1 + e) p (fun j => φ (i + j))) := ih (b' + 1)
-        _ = fr_E a q (fun i => fr_E (b' + (e + 1)) p (fun j => φ (i + j))) := by
+        _ ≤ binExp (a + e) q (fun i => binExp (b' + 1) p (fun j => φ (i + j))) := swap _ _
+        _ ≤ binExp a q (fun i => binExp (b' + 1 + e) p (fun j => φ (i + j))) := ih (b' + 1)
+        _ = binExp a q (fun i => binExp (b' + (e + 1)) p (fun j => φ (i + j))) := by
             rw [Nat.add_right_comm, Nat.add_assoc]
-  refine (key e b').trans (fr_E_mono hq fun i => fr_E_le_of_le hp (fun j => ?_) (by omega))
+  refine (key e b').trans (binExp_mono hq fun i =>
+    binExp_le_of_le hp (monotone_nat_of_le_succ fun j => ?_) (by omega))
   rw [← Nat.add_assoc]; exact hφ _
 
 /-- The monotonicity of `tail4` that Eq. (23) uses: more trials on the left, fewer on the right,
@@ -729,10 +572,10 @@ right by `Bernoulli(q)` ones (`q ≤ p`) make the probability larger. -/
 private theorem fr_tail4_le {a b c d a' b' c' d' : ℕ} {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) (hqp : q ≤ p) (h1 : a ≤ a') (h2 : a' + b' ≤ a + b)
     (h3 : c ≤ c') (h4 : c + d ≤ c' + d') : tail4 a' b' c' d' p q ≤ tail4 a b c d p q := by
-  rw [fr_tail4_eq, fr_tail4_eq]
-  calc fr_E a' q (fun i => fr_E b' p (fun j => fr_h c' d' p q (i + j)))
-      ≤ fr_E a' q (fun i => fr_E b' p (fun j => fr_h c d p q (i + j))) :=
-        fr_E_mono hq fun i => fr_E_mono hp fun j => fr_h_le hp hq hqp h3 h4 _
+  rw [tail4_eq_binExp, tail4_eq_binExp]
+  calc binExp a' q (fun i => binExp b' p (fun j => fr_h c' d' p q (i + j)))
+      ≤ binExp a' q (fun i => binExp b' p (fun j => fr_h c d p q (i + j))) :=
+        binExp_mono hq fun i => binExp_mono hp fun j => fr_h_le hp hq hqp h3 h4 _
     _ ≤ _ := fr_left_le hp hq hqp (fr_h_mono hp hq) h1 h2
 
 /-- Marginalisation and independence of the random subset: for disjoint `A, B ⊆ P`, the parts
@@ -781,10 +624,10 @@ private theorem fr_sum_split {α : Type*} [DecidableEq α] (w : α → ℝ) {P A
 /-- With a constant weight `r` on `A`, the size of the random subset of `A` is `Bin(|A|, r)`. -/
 private theorem fr_sum_card {α : Type*} [DecidableEq α] {w : α → ℝ} {r : ℝ} {A : Finset α}
     (hw : ∀ x ∈ A, w x = r) (g : ℕ → ℝ) :
-    ∑ a ∈ A.powerset, subsetWeight w A a * g #a = fr_E #A r g := by
+    ∑ a ∈ A.powerset, subsetWeight w A a * g #a = binExp #A r g := by
   rw [sum_congr rfl fun a ha => by rw [subsetWeight_const hw (mem_powerset.1 ha)]]
   rw [sum_powerset_apply_card (fun k => r ^ k * (1 - r) ^ (#A - k) * g k)]
-  unfold fr_E binPMF
+  unfold binExp binPMF
   refine sum_congr rfl fun k _ => ?_
   rw [nsmul_eq_mul]
   ring
@@ -796,7 +639,7 @@ private theorem fr_sum_four {α : Type*} [DecidableEq α] {w : α → ℝ} {P P�
     (h₃₄ : Disjoint P₄ P₃) (h₁₂ : Disjoint P₁ P₂) (hAB : Disjoint (P₄ ∪ P₃) (P₁ ∪ P₂))
     (hP : (P₄ ∪ P₃) ∪ (P₁ ∪ P₂) ⊆ P) (Φ : ℕ → ℕ → ℕ → ℕ → ℝ) :
     ∑ s ∈ P.powerset, subsetWeight w P s * Φ #(s ∩ P₄) #(s ∩ P₃) #(s ∩ P₁) #(s ∩ P₂) =
-      fr_E #P₄ r₄ (fun i => fr_E #P₃ r₃ (fun j => fr_E #P₁ r₁ (fun k => fr_E #P₂ r₂
+      binExp #P₄ r₄ (fun i => binExp #P₃ r₃ (fun j => binExp #P₁ r₁ (fun k => binExp #P₂ r₂
         (fun l => Φ i j k l)))) := by
   set A := P₄ ∪ P₃
   set B := P₁ ∪ P₂
@@ -816,7 +659,7 @@ private theorem fr_sum_four {α : Type*} [DecidableEq α] {w : α → ℝ} {P P�
   rw [key]
   -- the inner sum over the subsets of `B`
   have hBsum : ∀ i j, ∑ b ∈ B.powerset, subsetWeight w B b * Φ i j #(b ∩ P₁) #(b ∩ P₂) =
-      fr_E #P₁ r₁ (fun k => fr_E #P₂ r₂ (fun l => Φ i j k l)) := by
+      binExp #P₁ r₁ (fun k => binExp #P₂ r₂ (fun l => Φ i j k l)) := by
     intro i j
     have := fr_sum_split w h₁₂ (subset_refl B |>.trans' subset_union_left)
       subset_union_right (fun x y => Φ i j #x #y)
@@ -824,14 +667,14 @@ private theorem fr_sum_four {α : Type*} [DecidableEq α] {w : α → ℝ} {P P�
     refine sum_congr rfl fun a _ => ?_
     rw [fr_sum_card h₂]
   have hAsum : ∀ (G : ℕ → ℕ → ℝ), ∑ a ∈ A.powerset, subsetWeight w A a * G #(a ∩ P₄) #(a ∩ P₃) =
-      fr_E #P₄ r₄ (fun i => fr_E #P₃ r₃ (fun j => G i j)) := by
+      binExp #P₄ r₄ (fun i => binExp #P₃ r₃ (fun j => G i j)) := by
     intro G
     have := fr_sum_split w h₃₄ (subset_refl A |>.trans' subset_union_left)
       subset_union_right (fun x y => G #x #y)
     rw [this, ← fr_sum_card h₄]
     refine sum_congr rfl fun a _ => ?_
     rw [fr_sum_card h₃]
-  rw [← hAsum (fun i j => fr_E #P₁ r₁ (fun k => fr_E #P₂ r₂ (fun l => Φ i j k l)))]
+  rw [← hAsum (fun i j => binExp #P₁ r₁ (fun k => binExp #P₂ r₂ (fun l => Φ i j k l)))]
   refine sum_congr rfl fun a _ => ?_
   rw [hBsum]
 
@@ -891,7 +734,7 @@ private theorem fr_condProb_four {n : ℕ} (p q : ℝ) (σ : Fin n → Bool) (e 
     [∀ i j k l, Decidable (f i j k l)] :
     condProb p q σ (fun G => f #{u ∈ S₄ | G.Adj e u} #{u ∈ S₃ | G.Adj e u}
         #{u ∈ S₁ | G.Adj e u} #{u ∈ S₂ | G.Adj e u}) =
-      fr_E #S₄ q (fun i => fr_E #S₃ p (fun j => fr_E #S₁ p (fun k => fr_E #S₂ q
+      binExp #S₄ q (fun i => binExp #S₃ p (fun j => binExp #S₁ p (fun k => binExp #S₂ q
         (fun l => if f i j k l then 1 else 0)))) := by
   have he₁ : e ∉ S₁ := fun h => (h₁ e h).1 rfl
   have he₂ : e ∉ S₂ := fun h => h₂ e h rfl
@@ -1065,7 +908,7 @@ theorem eq23 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) {m : ℕ} {δ C : 
   -- the probability of the comparison is `tail4` with the sizes of the four sets
   have hprob : condProb p q σ (fun G => #{u ∈ S₁ | G.Adj e u} + #{u ∈ S₂ | G.Adj e u} ≤
       #{u ∈ S₄ | G.Adj e u} + #{u ∈ S₃ | G.Adj e u}) = tail4 #S₄ #S₃ #S₁ #S₂ p q := by
-    rw [fr_tail4_eq]
+    rw [tail4_eq_binExp]
     have := fr_condProb_four p q σ e (S₁ := S₁) (S₂ := S₂) (S₃ := S₃) (S₄ := S₄)
       (fun u hu => by
         simp only [hS₁, mem_filter, mem_univ, true_and, SimpleGraph.compl_adj] at hu
@@ -1083,7 +926,6 @@ theorem eq23 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) {m : ℕ} {δ C : 
         exact h4.2 h2.2.1)
       (fun i j k l => k + l ≤ i + j)
     rw [this]
-    simp only [fr_h]
   -- the sizes of the four sets
   have hm : 0 < m := by have := e.2; omega
   set k₁₁ := #{u | σ u = s₀ ∧ σ' u = s₀} with hk₁₁
@@ -1242,17 +1084,10 @@ theorem tendsto_gFun4 {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) :
     refine tendsto_inv_atTop_zero.comp ?_
     exact Real.tendsto_sqrt_atTop.comp (Real.tendsto_log_atTop.comp tendsto_inv_nhdsGT_zero)
 
-private theorem fr_sum_binPMF (N : ℕ) (r : ℝ) : ∑ j ∈ range (N + 1), binPMF N r j = 1 := by
-  have h := add_pow r (1 - r) N
-  rw [add_sub_cancel, one_pow] at h
-  rw [h]
-  refine sum_congr rfl fun j _ => ?_
-  unfold binPMF; ring
-
 /-- `P(X ≥ Y) ≥ 1/2` for independent identically distributed `X, Y ∼ Bin(b, p)`. -/
 private theorem fr_tail4_half (b : ℕ) (p q : ℝ) (hp : p ∈ Set.Icc (0 : ℝ) 1) :
     1 ≤ 2 * tail4 0 b b 0 p q := by
-  have hπ := fr_binPMF_nonneg hp b
+  have hπ := binPMF_nonneg (N := b) hp
   have hS : tail4 0 b b 0 p q =
       ∑ j ∈ range (b + 1), ∑ k ∈ range (b + 1),
         if k ≤ j then binPMF b p j * binPMF b p k else 0 := by
@@ -1267,7 +1102,7 @@ private theorem fr_tail4_half (b : ℕ) (p q : ℝ) (hp : p ∈ Set.Icc (0 : ℝ
     refine sum_congr rfl fun j _ => sum_congr rfl fun k _ => ?_
     split_ifs <;> ring
   have hsum : (∑ j ∈ range (b + 1), ∑ k ∈ range (b + 1), binPMF b p j * binPMF b p k) = 1 := by
-    rw [← sum_mul_sum, fr_sum_binPMF, one_mul]
+    rw [← sum_mul_sum, sum_binPMF, one_mul]
   have hle : ∑ j ∈ range (b + 1), ∑ k ∈ range (b + 1), binPMF b p j * binPMF b p k ≤
       ∑ j ∈ range (b + 1), ∑ k ∈ range (b + 1),
         ((if k ≤ j then binPMF b p j * binPMF b p k else 0) +
@@ -1513,9 +1348,7 @@ private theorem fr_Q_of_H {n : ℕ} {p q r : ℝ} (σ τ : Fin n → Bool)
     fr_Q p q r σ (fun _ H => E H) = condProb r r τ E := by
   classical
   have hσ : ∀ H, graphProb r r σ H = graphProb r r τ H := by
-    intro H; unfold graphProb
-    refine prod_congr rfl fun u _ => prod_congr rfl fun w _ => ?_
-    split_ifs <;> rfl
+    intro H; rw [← erGraphProb_eq_graphProb, ← erGraphProb_eq_graphProb]
   unfold fr_Q condProb
   rw [sum_comm]
   refine sum_congr rfl fun H _ => ?_
@@ -1609,8 +1442,8 @@ private theorem fr_tail4_nonneg {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) (a b c d : ℕ) : 0 ≤ tail4 a b c d p q := by
   unfold tail4
   refine sum_nonneg fun i _ => sum_nonneg fun j _ => sum_nonneg fun k _ => sum_nonneg fun l _ => ?_
-  have := mul_nonneg (mul_nonneg (mul_nonneg (fr_binPMF_nonneg hq a i) (fr_binPMF_nonneg hp b j))
-    (fr_binPMF_nonneg hp c k)) (fr_binPMF_nonneg hq d l)
+  have := mul_nonneg (mul_nonneg (mul_nonneg (binPMF_nonneg (N := a) hq i)
+    (binPMF_nonneg (N := b) hp j)) (binPMF_nonneg (N := c) hp k)) (binPMF_nonneg (N := d) hq l)
   split_ifs <;> first | exact this | exact le_rfl
 
 open Classical in
@@ -1811,59 +1644,6 @@ Lemma 9: complete the second sum to `n/2` terms, split at `γ δ log n`, bound t
 terms by the multiplicative Chernoff bound, and the complete sum by the number of its terms times
 the largest one. -/
 
-private theorem fr_E_zero_right (N : ℕ) (g : ℕ → ℝ) : fr_E N 0 g = g 0 := by
-  unfold fr_E
-  rw [sum_eq_single 0]
-  · simp [binPMF]
-  · intro k _ hk; simp [binPMF, hk]
-  · simp
-
-private theorem fr_E_const (N : ℕ) (r a : ℝ) : fr_E N r (fun _ => a) = a := by
-  unfold fr_E; rw [← sum_mul, fr_sum_binPMF, one_mul]
-
-private theorem fr_E_add_fun (N : ℕ) (r : ℝ) (g h : ℕ → ℝ) :
-    fr_E N r (fun i => g i + h i) = fr_E N r g + fr_E N r h := by
-  simpa using fr_E_lin N r 1 1 g h
-
-/-- The sum of independent `Bin(c, r)` and `Bin(e, r)` variables is `Bin(c + e, r)`. -/
-private theorem fr_E_add (c e : ℕ) (r : ℝ) (g : ℕ → ℝ) :
-    fr_E e r (fun i => fr_E c r (fun k => g (k + i))) = fr_E (c + e) r g := by
-  induction e generalizing g with
-  | zero => simp [fr_E, binPMF]
-  | succ e ih =>
-    rw [fr_E_succ, ← Nat.add_assoc, fr_E_succ (c + e), ih, ← ih fun i => g (i + 1)]
-    rfl
-
-/-- The first steps of the proof of Lemma 9 at `β = 0`: with the second sum completed to `m`
-terms, the probability is at most `P(∑_{i ≤ m} W'_i ≤ K) + P(∑ W_i ≥ K)`, the last sum over the
-`b` terms on the left and the `m - c` terms added to the second sum. -/
-private theorem fr_tail4_zero_le (a d : ℕ) {b c m : ℕ} {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
-    (hc : c ≤ m) (K : ℝ) :
-    tail4 a b c d p 0 ≤ fr_E m p (fun k => if (k : ℝ) ≤ K then 1 else 0) +
-      fr_E (b + (m - c)) p (fun k => if K ≤ (k : ℝ) then 1 else 0) := by
-  set e := m - c
-  have hm : c + e = m := by omega
-  have h1 : tail4 a b c d p 0 =
-      fr_E e p (fun _ => fr_E b p (fun j => fr_E c p (fun k => if k ≤ j then 1 else 0))) := by
-    rw [fr_E_const, fr_tail4_eq, fr_E_zero_right]
-    simp only [fr_h, fr_E_zero_right, zero_add, add_zero]
-  have h2 : fr_E m p (fun k => if (k : ℝ) ≤ K then 1 else 0) +
-      fr_E (b + e) p (fun k => if K ≤ (k : ℝ) then 1 else 0) =
-      fr_E e p (fun i => fr_E b p (fun j => fr_E c p (fun k =>
-        (if ((k + i : ℕ) : ℝ) ≤ K then 1 else 0) + if K ≤ ((j + i : ℕ) : ℝ) then 1 else 0))) := by
-    simp only [fr_E_add_fun, fr_E_const]
-    rw [fr_E_add b e p (fun k => if K ≤ (k : ℝ) then 1 else 0),
-      fr_E_add c e p (fun k => if (k : ℝ) ≤ K then 1 else 0), hm]
-  rw [h1, h2]
-  refine fr_E_mono hp fun i => fr_E_mono hp fun j => fr_E_mono hp fun k => ?_
-  by_cases hkj : k ≤ j
-  · have hkj' : ((k + i : ℕ) : ℝ) ≤ ((j + i : ℕ) : ℝ) := by
-      exact_mod_cast (by omega : k + i ≤ j + i)
-    rw [ite_eq_left hkj]
-    split_ifs with h3 h4 h4 <;> first | (exfalso; linarith) | norm_num
-  · rw [ite_eq_right hkj]
-    split_ifs <;> norm_num
-
 /-- The largest term of the lower tail (the bound of Lemma 7 at `q = 0`): for `k ≤ K ≤ μ = m r`,
 `C(m, k) r^k (1 - r)^(m - k) ≤ exp(-(μ - K log(e μ/K)) + r K)`, from `C(m, k) ≤ (m e/k)^k`,
 `1 - r ≤ e^{-r}` and the convexity of `x log(x/e)`. -/
@@ -1912,12 +1692,14 @@ private theorem fr_lower_term {m k : ℕ} {r K : ℝ} (hr : r ∈ Set.Icc (0 : �
       rw [hlogx]
       nlinarith
 
-/-- The lower tail of `Bin(m, r)` is at most the number of its terms times the largest one. -/
+/-- The lower tail `P(Bin(m, r) ≤ K) = T(m, r, 0, -K)` is at most the number of its terms times the
+largest one. -/
 private theorem fr_lower_le {m : ℕ} {r K : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1) (hK : 0 < K)
     (hKμ : K ≤ m * r) :
-    fr_E m r (fun k => if (k : ℝ) ≤ K then 1 else 0) ≤
-      (K + 1) * exp (K + K * log (m * r / K) - m * r + r * K) := by
-  unfold fr_E
+    tailT m r 0 (-K) ≤ (K + 1) * exp (K + K * log (m * r / K) - m * r + r * K) := by
+  rw [tailT, tailTgen_eq_binExp, binExp_zero_right]
+  simp only [Nat.cast_zero, zero_sub, neg_le_neg_iff]
+  unfold binExp
   simp only [mul_ite, mul_one, mul_zero]
   rw [← sum_filter]
   refine (sum_le_card_nsmul _ _ _ fun k hk => fr_lower_term hr hK hKμ (mem_filter.1 hk).2).trans ?_
@@ -1930,22 +1712,6 @@ private theorem fr_lower_le {m : ℕ} {r K : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 
   calc ((#{k ∈ range (m + 1) | ((k : ℕ) : ℝ) ≤ K} : ℕ) : ℝ) ≤ ((⌊K⌋₊ + 1 : ℕ) : ℝ) := by
         exact_mod_cast this
     _ ≤ K + 1 := by push_cast; linarith [Nat.floor_le hK.le]
-
-/-- The multiplicative Chernoff bound for a sum of at most `N'` terms, `N' r ≤ ν < K`:
-`P(Bin(N, r) ≥ K) ≤ (K/(e ν))^{-K}`. -/
-private theorem fr_upper_le {N N' : ℕ} {r K ν : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1) (hN : N ≤ N')
-    (hμ : 0 < N' * r) (hν : N' * r ≤ ν) (hK : ν < K) :
-    fr_E N r (fun k => if K ≤ (k : ℝ) then 1 else 0) ≤ exp (K - K * log (K / ν)) := by
-  have hν0 : 0 < ν := hμ.trans_le hν
-  have hK0 : 0 < K := hν0.trans hK
-  refine (fr_E_le_of_le hr (fun i => ?_) hN).trans
-    ((fr_chernoff_exp hr hμ (hν.trans_lt hK)).trans (exp_le_exp.2 ?_))
-  · split_ifs with h1 h2 <;> first | exact le_rfl | norm_num
-    push_cast at h2; linarith
-  · have h1 : log (K / ν) ≤ log (K / (N' * r)) :=
-      log_le_log (by positivity) (div_le_div_of_nonneg_left hK0.le hμ hν)
-    have := mul_le_mul_of_nonneg_left h1 hK0.le
-    linarith
 
 /-- The choice of `δ` at `β = 0`, with `x = γ δ = 1/√(log(1/δ))`: for `δ` small the exponent
 `α/2 - x log(e α/(2 x))` of the complete sum (the limit of `g(α, β, -x)` as `β → 0`) and the
@@ -2079,9 +1845,10 @@ private theorem fr_tail4_lim_zero {α : ℝ} (h : 1 < α / 2) :
   have hN0 : (1 : ℝ) ≤ (⌊3 * δ * m⌋₊ : ℝ) := by
     exact_mod_cast Nat.le_floor (by push_cast; linarith)
   have hKpos : 0 < x * L := by positivity
-  have hsplit := fr_tail4_zero_le ⌈(1 - δ) * m⌉₊ ⌊δ * m - D⌋₊ (b := b) hpI hcm (x * L)
+  have hsplit := l9_eq56 hpI ⟨le_rfl, zero_le_one⟩ b ⌊δ * m - D⌋₊
+    (Nat.ceil_le.2 (by nlinarith) : ⌈(1 - δ) * m⌉₊ ≤ m) hcm (x * L)
   have hlow := fr_lower_le (m := m) hpI hKpos (by rw [hmp]; gcongr)
-  have hup := fr_upper_le (K := x * L) (ν := 3 * δ * α / 2 * L) hpI hN (by positivity)
+  have hup := binExp_tail_le_of_le (x := x * L) (ν := 3 * δ * α / 2 * L) hpI hN (by positivity)
     (by
       have h1 : (⌊3 * δ * m⌋₊ : ℝ) ≤ 3 * δ * m := Nat.floor_le (by positivity)
       calc (⌊3 * δ * m⌋₊ : ℝ) * p ≤ 3 * δ * m * p := by gcongr

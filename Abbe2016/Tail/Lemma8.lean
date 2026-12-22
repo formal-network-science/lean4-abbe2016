@@ -29,39 +29,6 @@ namespace Abbe2016
 
 open Finset Filter Topology Real
 
-/-- `P(Bin(N, p) = k) ≥ 0` for `p ∈ [0, 1]`. -/
-theorem l8_binPMF_nonneg {N : ℕ} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (k : ℕ) :
-    0 ≤ binPMF N p k := by
-  have : 0 ≤ 1 - p := by linarith
-  unfold binPMF
-  positivity
-
-/-- `P(Bin(N, p) = k) = 0` for `k > N`. -/
-theorem l8_binPMF_of_lt {N : ℕ} {p : ℝ} {k : ℕ} (hk : N < k) : binPMF N p k = 0 := by
-  simp [binPMF, Nat.choose_eq_zero_of_lt hk]
-
-/-- `T(N, p, q, ε) ≥ 0`. -/
-theorem l8_tailT_nonneg {N : ℕ} {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
-    (hq : q ∈ Set.Icc (0 : ℝ) 1) (ε : ℝ) : 0 ≤ tailT N p q ε := by
-  unfold tailT tailTgen
-  refine sum_nonneg fun k _ => sum_nonneg fun l _ => ?_
-  split_ifs
-  · exact mul_nonneg (l8_binPMF_nonneg hp.1 hp.2 k) (l8_binPMF_nonneg hq.1 hq.2 l)
-  · exact le_rfl
-
-/-- `T(N, p, q, ε)` is antitone in `ε`. -/
-theorem l8_tailT_anti {N : ℕ} {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
-    (hq : q ∈ Set.Icc (0 : ℝ) 1) {ε ε' : ℝ} (h : ε ≤ ε') : tailT N p q ε' ≤ tailT N p q ε := by
-  unfold tailT tailTgen
-  refine sum_le_sum fun k _ => sum_le_sum fun l _ => ?_
-  have h0 := mul_nonneg (l8_binPMF_nonneg (N := N) hp.1 hp.2 k)
-    (l8_binPMF_nonneg (N := N) hq.1 hq.2 l)
-  split_ifs with h1 h2 h2
-  · exact le_rfl
-  · exact absurd (h.trans h1) h2
-  · exact h0
-  · exact le_rfl
-
 /-- For `k ≤ l ≤ N` and `q ≤ p`: `P(W = k) P(Z = l) ≤ P(W = l) P(Z = k)`, where
 `W ∼ Bin(N, p)` and `Z ∼ Bin(N, q)`: the ratio of the two sides is
 `((1 - p) q / (p (1 - q)))^(l - k) ≤ 1`. -/
@@ -90,11 +57,14 @@ theorem l8_diag_le_dominantT {m : ℕ} {p q : ℝ} {k : ℕ} (hk : k ≤ m) :
   refine le_trans (le_of_eq ?_) (Finset.le_sup' _ (mem_range.2 (Nat.lt_succ_of_le hk)))
   simp [termV]
 
-/-- `T*(m, p, q, 0) ≥ 0`. -/
-theorem l8_dominantT_nonneg {m : ℕ} {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
-    (hq : q ∈ Set.Icc (0 : ℝ) 1) : 0 ≤ dominantT m p q 0 :=
-  le_trans (mul_nonneg (l8_binPMF_nonneg hp.1 hp.2 0) (l8_binPMF_nonneg hq.1 hq.2 0))
-    (l8_diag_le_dominantT (Nat.zero_le m))
+/-- `T*(m, p, q, d) ≥ 0`. -/
+theorem dominantT_nonneg {m : ℕ} {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
+    (hq : q ∈ Set.Icc (0 : ℝ) 1) (d : ℤ) : 0 ≤ dominantT m p q d := by
+  unfold dominantT
+  refine le_trans ?_ (Finset.le_sup' _ (mem_range.2 (Nat.succ_pos m)))
+  split_ifs
+  · exact mul_nonneg (binPMF_nonneg hp _) (binPMF_nonneg hq _)
+  · exact le_rfl
 
 /-- The dominant-term bound of Eq. (48): for `k ≤ l` and `0 ≤ q ≤ p ≤ 1`,
 `P(W = k) P(Z = l) ≤ T*(m, p, q, 0)`. By `l8_swap`, the square of the term is at most
@@ -103,15 +73,15 @@ theorem l8_term_le_dominantT {m : ℕ} {p q : ℝ} (hq : 0 ≤ q) (hqp : q ≤ p
     {k l : ℕ} (hkl : k ≤ l) : binPMF m p k * binPMF m q l ≤ dominantT m p q 0 := by
   have hp0 : 0 ≤ p := hq.trans hqp
   have hq1 : q ≤ 1 := hqp.trans hp
-  have hD0 : 0 ≤ dominantT m p q 0 := l8_dominantT_nonneg ⟨hp0, hp⟩ ⟨hq, hq1⟩
+  have hD0 : 0 ≤ dominantT m p q 0 := dominantT_nonneg ⟨hp0, hp⟩ ⟨hq, hq1⟩ 0
   by_cases hl : l ≤ m
   · have hs := l8_swap hq hqp hp hkl hl
     have h1 := l8_diag_le_dominantT (p := p) (q := q) (hkl.trans hl)
     have h2 := l8_diag_le_dominantT (p := p) (q := q) hl
     have hx : 0 ≤ binPMF m p k * binPMF m q l :=
-      mul_nonneg (l8_binPMF_nonneg hp0 hp k) (l8_binPMF_nonneg hq hq1 l)
+      mul_nonneg (binPMF_nonneg ⟨hp0, hp⟩ k) (binPMF_nonneg ⟨hq, hq1⟩ l)
     have hl0 : 0 ≤ binPMF m p l * binPMF m q l :=
-      mul_nonneg (l8_binPMF_nonneg hp0 hp l) (l8_binPMF_nonneg hq hq1 l)
+      mul_nonneg (binPMF_nonneg ⟨hp0, hp⟩ l) (binPMF_nonneg ⟨hq, hq1⟩ l)
     have hsq : (binPMF m p k * binPMF m q l) ^ 2 ≤ dominantT m p q 0 ^ 2 := by
       calc (binPMF m p k * binPMF m q l) ^ 2
           ≤ (binPMF m p k * binPMF m q l) * (binPMF m p l * binPMF m q k) := by
@@ -120,7 +90,7 @@ theorem l8_term_le_dominantT {m : ℕ} {p q : ℝ} (hq : 0 ≤ q) (hqp : q ≤ p
         _ ≤ dominantT m p q 0 * dominantT m p q 0 := mul_le_mul h1 h2 hl0 hD0
         _ = _ := (sq _).symm
     exact le_of_pow_le_pow_left₀ two_ne_zero hD0 hsq
-  · rw [l8_binPMF_of_lt (by omega : m < l), mul_zero]
+  · rw [binPMF_of_lt (by omega : m < l), mul_zero]
     exact hD0
 
 /-- The number of pairs `k ≤ l` in `{0, …, m}²`, doubled, is `(m + 1)(m + 2)`. -/
@@ -154,7 +124,7 @@ theorem eq48 {p q : ℝ} (hq : 0 ≤ q) (hqp : q ≤ p) (hp : p ≤ 1) {m : ℕ}
     tailT m p q 0 ≤ (m : ℝ) ^ 2 * dominantT m p q 0 := by
   have hp0 : 0 ≤ p := hq.trans hqp
   have hq1 : q ≤ 1 := hqp.trans hp
-  have hD0 : 0 ≤ dominantT m p q 0 := l8_dominantT_nonneg ⟨hp0, hp⟩ ⟨hq, hq1⟩
+  have hD0 : 0 ≤ dominantT m p q 0 := dominantT_nonneg ⟨hp0, hp⟩ ⟨hq, hq1⟩ 0
   have hT : ∀ k l, k ≤ l → binPMF m p k * binPMF m q l ≤ dominantT m p q 0 :=
     fun k l h => l8_term_le_dominantT hq hqp hp h
   rcases (show m = 3 ∨ 4 ≤ m by omega) with rfl | hm4
@@ -200,8 +170,8 @@ left side is at most the mean of two terms of the right side. -/
 theorem l8_diff_le_diff_zero {p q : ℝ} (hq : 0 ≤ q) (hqp : q ≤ p) (hp : p ≤ 1) (m d : ℕ) :
     ∑ k ∈ range (m + 1), binPMF m p k * binPMF m q (k + d) ≤
       ∑ k ∈ range (m + 1), binPMF m p k * binPMF m q k := by
-  have ha : ∀ k, 0 ≤ binPMF m p k := l8_binPMF_nonneg (hq.trans hqp) hp
-  have hb : ∀ l, 0 ≤ binPMF m q l := l8_binPMF_nonneg hq (hqp.trans hp)
+  have ha : ∀ k, 0 ≤ binPMF m p k := binPMF_nonneg ⟨hq.trans hqp, hp⟩
+  have hb : ∀ l, 0 ≤ binPMF m q l := binPMF_nonneg ⟨hq, hqp.trans hp⟩
   set c : ℕ → ℝ := fun k => binPMF m p k * binPMF m q k with hc
   have hc0 : ∀ k, 0 ≤ c k := fun k => mul_nonneg (ha k) (hb k)
   have hterm : ∀ k, binPMF m p k * binPMF m q (k + d) ≤ (c k + c (k + d)) / 2 := by
@@ -216,11 +186,11 @@ theorem l8_diff_le_diff_zero {p q : ℝ} (hq : 0 ≤ q) (hqp : q ≤ p) (hp : p 
           _ = c k * c (k + d) := by simp only [hc]; ring
       refine abs_le_of_sq_le_sq' ?_ (by linarith [hc0 k, hc0 (k + d)]) |>.2
       nlinarith [sq_nonneg (c k - c (k + d))]
-    · rw [l8_binPMF_of_lt h, mul_zero]
+    · rw [binPMF_of_lt h, mul_zero]
       linarith [hc0 k, hc0 (k + d)]
   have hshift : ∑ k ∈ range (m + 1), c (k + d) ≤ ∑ k ∈ range (m + 1), c k := by
     have h0 : ∀ k, m < k → c k = 0 := fun k hk => by
-      simp only [hc, l8_binPMF_of_lt hk, zero_mul]
+      simp only [hc, binPMF_of_lt hk, zero_mul]
     calc ∑ k ∈ range (m + 1), c (k + d) = ∑ k ∈ Ico d (m + 1 + d), c k := by
           rw [sum_Ico_eq_sum_range]
           simp [add_comm]
@@ -249,9 +219,9 @@ theorem eq52 {p q : ℝ} (hq : 0 ≤ q) (hqp : q ≤ p) (hp : p ≤ 1) (m L : �
   have hp0 : 0 ≤ p := hq.trans hqp
   have hq1 : q ≤ 1 := hqp.trans hp
   set D := dominantT m p q 0 with hD
-  have hD0 : 0 ≤ D := l8_dominantT_nonneg ⟨hp0, hp⟩ ⟨hq, hq1⟩
-  have ha : ∀ k, 0 ≤ binPMF m p k := l8_binPMF_nonneg hp0 hp
-  have hb : ∀ l, 0 ≤ binPMF m q l := l8_binPMF_nonneg hq hq1
+  have hD0 : 0 ≤ D := dominantT_nonneg ⟨hp0, hp⟩ ⟨hq, hq1⟩ 0
+  have ha : ∀ k, 0 ≤ binPMF m p k := binPMF_nonneg ⟨hp0, hp⟩
+  have hb : ∀ l, 0 ≤ binPMF m q l := binPMF_nonneg ⟨hq, hq1⟩
   -- the difference is the sum over `0 ≤ d ≤ L` of `P(Z - W = d)`
   have hdiff : tailT m p q 0 - tailT m p q (L + 1) =
       ∑ d ∈ range (L + 1), ∑ k ∈ range (m + 1), binPMF m p k * binPMF m q (k + d) := by
@@ -281,7 +251,7 @@ theorem eq52 {p q : ℝ} (hq : 0 ≤ q) (hqp : q ≤ p) (hp : p ≤ 1) (m L : �
           have : m < l := by
             by_contra h
             exact hl' (mem_filter.2 ⟨mem_range.2 (by omega), hl⟩)
-          rw [l8_binPMF_of_lt this, mul_zero]
+          rw [binPMF_of_lt this, mul_zero]
       _ = ∑ d ∈ range (L + 1), binPMF m p k * binPMF m q (k + d) := by
           rw [sum_Ico_eq_sum_range]; simp
   -- the sum `P(Z = W)`, split at `k = L`
@@ -373,7 +343,7 @@ theorem l8_chernoff {p q : ℝ} (hq : 0 ≤ q) (hqp : q ≤ p) (hp : p ≤ 1) (M
       unfold tailT tailTgen
       refine sum_le_sum fun k _ => sum_le_sum fun l _ => ?_
       have h0 : 0 ≤ binPMF M p k * binPMF M q l :=
-        mul_nonneg (l8_binPMF_nonneg hp0 hp k) (l8_binPMF_nonneg hq hq1 l)
+        mul_nonneg (binPMF_nonneg ⟨hp0, hp⟩ k) (binPMF_nonneg ⟨hq, hq1⟩ l)
       split_ifs with h
       · have hkl : k ≤ l := by exact_mod_cast sub_nonneg.1 h
         have hge : 1 ≤ r ^ l * r⁻¹ ^ k := by
@@ -516,30 +486,18 @@ theorem l8_thresholdF_nonneg {α β : ℝ} (hβ : 0 ≤ β) (hβα : β ≤ α) 
   simp only [mul_one, one_mul] at h
   nlinarith [sq_nonneg (√α - √β)]
 
-/-- `P(Bin(M, 0) = l)` is `1` at `l = 0` and `0` elsewhere. -/
-theorem l8_binPMF_zero (M l : ℕ) : binPMF M 0 l = if l = 0 then 1 else 0 := by
-  rcases Nat.eq_zero_or_pos l with rfl | hl
-  · simp [binPMF]
-  · simp [binPMF, hl.ne', zero_pow hl.ne']
-
 /-- `P(Bin(M, g) ≥ L) = T(M, 0, g, L)`: with `p = 0` the `W`-sum vanishes. -/
 theorem l8_sum_Icc_eq_tailT (M L : ℕ) (g : ℝ) :
     ∑ l ∈ Icc L M, binPMF M g l = tailT M 0 g L := by
-  unfold tailT tailTgen
-  symm
-  rw [sum_eq_single 0]
-  · simp only [l8_binPMF_zero, ite_true, one_mul, Nat.cast_zero, sub_zero]
-    rw [← sum_filter]
-    congr 1
-    ext l
-    simp only [mem_Icc, mem_filter, mem_range, Nat.cast_le]
-    omega
-  · intro k _ hk
-    refine sum_eq_zero fun l _ => ?_
-    rw [l8_binPMF_zero, ite_eq_right hk, zero_mul]
-    split_ifs <;> rfl
-  · intro h
-    simp at h
+  rw [tailT, tailTgen_eq_binExp]
+  simp only [binExp_zero_right, Nat.cast_zero, sub_zero, Nat.cast_le]
+  unfold binExp
+  simp only [mul_ite, mul_one, mul_zero]
+  rw [← sum_filter]
+  congr 1
+  ext l
+  simp only [mem_Icc, mem_filter, mem_range]
+  omega
 
 open MeasureTheory ProbabilityTheory unitInterval in
 /-- A property that holds at `0` and at `1` holds almost surely under `Ber(1, 0, r)`. -/
@@ -970,7 +928,7 @@ theorem lemma8 {α β : ℝ} (hβ : 0 < β) (hβα : β < α) {η : ℝ} (hη : 
       exact this
     calc tailT M p q 0 ≤ (M : ℝ) ^ 2 * dominantT M p q 0 := h48
       _ ≤ exp (4 * x) * exp (-(r * x * (2 * f - η))) :=
-          mul_le_mul hM2 hD (l8_dominantT_nonneg hp hq) (exp_pos _).le
+          mul_le_mul hM2 hD (dominantT_nonneg hp hq 0) (exp_pos _).le
       _ = exp (4 * x - r * x * (2 * f - η)) := by rw [← exp_add]; ring_nf
       _ ≤ exp (-(r * x * (2 * f - 2 * η))) := by
           apply exp_le_exp.2
@@ -982,7 +940,7 @@ theorem lemma8 {α β : ℝ} (hβ : 0 < β) (hβα : β < α) {η : ℝ} (hη : 
     have hLx : (L : ℝ) + 1 ≤ x ^ 2 + 1 := by
       have := Nat.floor_le (sq_nonneg x); linarith
     have h52 := eq52 hq.1 hqp hp.2 M L
-    have hT2 : tailT M p q (L + 1) ≤ tailT M p q (x ^ 2) := l8_tailT_anti hp hq hL1.le
+    have hT2 : tailT M p q (L + 1) ≤ tailT M p q (x ^ 2) := tailTgen_anti hp hq hL1.le
     have h51' := h51 M hcase
     have hZ' := hZ M hcase
     have hW' := hW M hcase
@@ -1018,7 +976,7 @@ theorem lemma8 {α β : ℝ} (hβ : 0 < β) (hβα : β < α) {η : ℝ} (hη : 
       have hR0 : 0 ≤ R := (exp_pos _).le
       calc ((L : ℝ) + 1) ^ 2 * dominantT M p q 0
           ≤ (x ^ 2 + 1) ^ 2 * exp (-(r * x * (2 * f - η))) :=
-            mul_le_mul (pow_le_pow_left₀ (by positivity) hLx 2) hD (l8_dominantT_nonneg hp hq)
+            mul_le_mul (pow_le_pow_left₀ (by positivity) hLx 2) hD (dominantT_nonneg hp hq 0)
               (by positivity)
         _ = R * ((x ^ 2 + 1) ^ 2 * exp (-(r * x * η))) := by rw [he]; ring
         _ ≤ R * ((x ^ 2 + 1) ^ 2 * exp (-(x * η / 2))) :=
@@ -1029,13 +987,13 @@ theorem lemma8 {α β : ℝ} (hβ : 0 < β) (hβα : β < α) {η : ℝ} (hη : 
         R / 3 := by
       have hZW : (∑ l ∈ Icc L M, binPMF M q l) * (∑ k ∈ Icc L M, binPMF M p k) ≤ E := by
         calc _ ≤ exp (-κZ * x ^ 2 / y) * exp (-κW * x ^ 2 / y) :=
-              mul_le_mul hZ' hW' (sum_nonneg fun k _ => l8_binPMF_nonneg hp.1 hp.2 k)
+              mul_le_mul hZ' hW' (sum_nonneg fun k _ => binPMF_nonneg hp k)
                 (exp_pos _).le
           _ = exp (-(κZ + κW) * x ^ 2 / y) := by rw [← exp_add]; ring_nf
           _ ≤ E := hEκ _ (min_le_right _ _)
       calc _ ≤ (x ^ 2 + 1) * E :=
-            mul_le_mul hLx hZW (mul_nonneg (sum_nonneg fun l _ => l8_binPMF_nonneg hq.1 hq.2 l)
-              (sum_nonneg fun k _ => l8_binPMF_nonneg hp.1 hp.2 k)) (by positivity)
+            mul_le_mul hLx hZW (mul_nonneg (sum_nonneg fun l _ => binPMF_nonneg hq l)
+              (sum_nonneg fun k _ => binPMF_nonneg hp k)) (by positivity)
         _ ≤ exp (-(2 * f * x * y)) / 3 := by linarith
         _ ≤ R / 3 := by linarith
     have t3 : tailT M p q (L + 1) ≤ R / 3 := by

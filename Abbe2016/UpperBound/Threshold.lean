@@ -28,32 +28,6 @@ open Finset Filter Topology Real
 
 section Anticoncentration
 
-/-- `∑_i P(Bin(N, r) = i) = 1`. -/
-private theorem thr_sum_binPMF (N : ℕ) (r : ℝ) : ∑ i ∈ range (N + 1), binPMF N r i = 1 := by
-  have h := add_pow r (1 - r) N
-  rw [add_sub_cancel, one_pow] at h
-  rw [h]
-  refine sum_congr rfl fun j _ => ?_
-  unfold binPMF; ring
-
-/-- The ratio of consecutive atoms of `Bin(N, r)`:
-`P(X = i + 1) (i + 1)(1 - r) = P(X = i) (N - i) r`. -/
-private theorem thr_binPMF_succ {N i : ℕ} (r : ℝ) (hi : i ≤ N) :
-    binPMF N r (i + 1) * ((i + 1) * (1 - r)) = binPMF N r i * ((N - i) * r) := by
-  rcases hi.lt_or_eq with hlt | rfl
-  · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_lt hlt
-    have hC : ((i + d + 1).choose (i + 1) : ℝ) * (i + 1) = (i + d + 1).choose i * (d + 1) := by
-      have h := Nat.choose_succ_right_eq (i + d + 1) i
-      rw [show i + d + 1 - i = d + 1 by omega] at h
-      exact_mod_cast h
-    unfold binPMF
-    rw [show i + d + 1 - (i + 1) = d by omega, show i + d + 1 - i = d + 1 by omega]
-    push_cast
-    calc _ = ((i + d + 1).choose (i + 1) * (i + 1) : ℝ) * (r ^ (i + 1) * (1 - r) ^ (d + 1)) := by
-          ring
-      _ = _ := by rw [hC]; ring
-  · rw [l8_binPMF_of_lt (Nat.lt_succ_self i)]; ring
-
 /-- **Anticoncentration of the binomial law**: for `0 < r ≤ 1/2` and `2J(J + 1) ≤ (N + 1) r`,
 every atom of `Bin(N, r)` is at most `2/(J + 1)`. At a mode `i₀`, `i₀ + 1 ≥ (N + 1) r`, and going
 down from `i₀` the ratio of the atoms at `i₀ - j - 1` and `i₀ - j` is at least
@@ -64,7 +38,7 @@ theorem thr_binPMF_le {N : ℕ} {r : ℝ} (hr0 : 0 < r) (hr : r ≤ 1 / 2) (J : 
     (hJ : 2 * (J * (J + 1) : ℝ) ≤ (N + 1) * r) (i : ℕ) (hi : i ≤ N) :
     binPMF N r i ≤ 2 / (J + 1) := by
   have hr1 : r ≤ 1 := by linarith
-  have hnn : ∀ i, 0 ≤ binPMF N r i := l8_binPMF_nonneg hr0.le hr1
+  have hnn : ∀ i, 0 ≤ binPMF N r i := binPMF_nonneg ⟨hr0.le, hr1⟩
   have hJ0 : (0 : ℝ) ≤ J := Nat.cast_nonneg J
   set μ : ℝ := (N + 1) * r with hμ
   have hμ0 : 0 < μ := by positivity
@@ -77,15 +51,15 @@ theorem thr_binPMF_le {N : ℕ} {r : ℝ} (hr0 : 0 < r) (hr : r ≤ 1 / 2) (J : 
     by_contra h
     have h0 : ∑ i ∈ range (N + 1), binPMF N r i ≤ 0 :=
       sum_nonpos fun j hj => (hmax j hj).trans (not_lt.1 h)
-    rw [thr_sum_binPMF] at h0
+    rw [sum_binPMF] at h0
     linarith
   -- `i₀ + 1 ≥ (N + 1) r`
   have hmode : μ ≤ i₀ + 1 := by
-    have h1 := thr_binPMF_succ r hi₀N
+    have h1 := binPMF_succ_mul N i₀ r
     have h2 : binPMF N r (i₀ + 1) ≤ D := by
       rcases hi₀N.lt_or_eq with hlt | heq
       · exact hmax _ (mem_range.2 (by omega))
-      · rw [l8_binPMF_of_lt (by omega)]; exact hD0.le
+      · rw [binPMF_of_lt (by omega)]; exact hD0.le
     have h3 : D * ((N - i₀) * r) ≤ D * ((i₀ + 1) * (1 - r)) := by
       rw [← h1]
       exact mul_le_mul_of_nonneg_right h2 (mul_nonneg (by positivity) (by linarith))
@@ -109,7 +83,7 @@ theorem thr_binPMF_le {N : ℕ} {r : ℝ} (hr0 : 0 < r) (hr : r ≤ 1 / 2) (J : 
       obtain ⟨i₁, hi₁⟩ : ∃ i₁, i₀ - j = i₁ + 1 := ⟨i₀ - j - 1, by omega⟩
       have hi₁' : i₀ - (j + 1) = i₁ := by omega
       have hi₀' : (i₀ : ℝ) = i₁ + 1 + j := by exact_mod_cast (show i₀ = i₁ + 1 + j by omega)
-      have hstep := thr_binPMF_succ r (show i₁ ≤ N by omega)
+      have hstep := binPMF_succ_mul N i₁ r
       rw [hi₁] at ih'
       rw [hi₁']
       have hjJ : ((j : ℝ) + 1) ≤ J := by exact_mod_cast hj
@@ -163,7 +137,7 @@ theorem thr_binPMF_le {N : ℕ} {r : ℝ} (hr0 : 0 < r) (hr : r ≤ 1 / 2) (J : 
       nlinarith
     nlinarith
   have hsum : ∑ j ∈ range (J + 1), binPMF N r (i₀ - j) ≤ 1 := by
-    rw [← thr_sum_binPMF N r, ← sum_image (f := binPMF N r) (g := fun j => i₀ - j)
+    rw [← sum_binPMF N r, ← sum_image (f := binPMF N r) (g := fun j => i₀ - j)
       (s := range (J + 1))]
     · refine sum_le_sum_of_subset_of_nonneg ?_ fun j _ _ => hnn j
       intro j hj
@@ -236,10 +210,10 @@ theorem thr_tailT_le {p q : ℝ} (hq : 0 < q) (hqp : q < p) (hp : p < 1) (M : �
   have hw₁0 : 0 < w₁ := by rw [hw₁]; linarith
   have hw₂0 : 0 < w₂ := by rw [hw₂]; linarith
   have hD0 : 0 ≤ D := by
-    refine le_trans (l8_binPMF_nonneg (by positivity) ?_ 0) (hD 0 (Nat.zero_le M))
+    refine le_trans (binPMF_nonneg ⟨by positivity, ?_⟩ 0) (hD 0 (Nat.zero_le M))
     rw [div_le_one hw₂0, hw₂]; linarith
   have hpt : ∀ k, 0 ≤ binPMF M (a * b / w₁) k := by
-    refine l8_binPMF_nonneg (by positivity) ?_
+    refine binPMF_nonneg ⟨by positivity, ?_⟩
     rw [div_le_one hw₁0, hw₁]; linarith
   -- the term of `W = k`, `Z = l`, for `k ≤ l`
   have hterm : ∀ k ∈ range (M + 1), ∀ l ∈ range (M + 1),
@@ -292,7 +266,7 @@ theorem thr_tailT_le {p q : ℝ} (hq : 0 < q) (hqp : q < p) (hp : p < 1) (M : �
         exact mul_le_mul_of_nonneg_left (thr_geom_le hρ0 hρ1 M k)
           (mul_nonneg (mul_nonneg (by positivity) (hpt k)) hD0)
     _ = (w₁ * w₂) ^ M * (D * (1 - ρ)⁻¹) := by
-        rw [← sum_mul, ← sum_mul, ← mul_sum, thr_sum_binPMF]; ring
+        rw [← sum_mul, ← sum_mul, ← mul_sum, sum_binPMF]; ring
     _ ≤ exp (-(M * (a - b) ^ 2)) * (D * (1 - ρ)⁻¹) :=
         mul_le_mul_of_nonneg_right hΦ (mul_nonneg hD0 hG0.le)
 

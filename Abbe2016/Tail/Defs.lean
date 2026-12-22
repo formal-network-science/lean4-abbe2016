@@ -1,6 +1,6 @@
 module
 
-public import Abbe2016.Model.Basic
+public import Abbe2016.Model.Binomial
 
 /-! # The tail of a difference of binomial variables (Appendix A)
 
@@ -44,6 +44,16 @@ noncomputable def tailTgen (Nz Nw : ℕ) (p q ε : ℝ) : ℝ :=
 `T(N, p, q, ε) = P(∑_{i = 1}^N (Z_i - W_i) ≥ ε)`, where `W_1, …, W_N` are independent
 `Bernoulli(p)` and `Z_1, …, Z_N` independent `Bernoulli(q)`, independent of the `W_i`. -/
 noncomputable def tailT (N : ℕ) (p q ε : ℝ) : ℝ := tailTgen N N p q ε
+
+/-- `T(N_z, N_w, p, q, ε)` as an iterated expectation. -/
+theorem tailTgen_eq_binExp (Nz Nw : ℕ) (p q ε : ℝ) :
+    tailTgen Nz Nw p q ε =
+      binExp Nz q fun l => binExp Nw p fun k => if ε ≤ (l : ℝ) - k then 1 else 0 := by
+  unfold tailTgen binExp
+  rw [sum_comm]
+  simp only [mul_sum]
+  refine sum_congr rfl fun l _ => sum_congr rfl fun k _ => ?_
+  split_ifs <;> ring
 
 section Measure
 

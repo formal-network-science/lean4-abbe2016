@@ -91,36 +91,54 @@ theorem graphProb_eq_pow (p q : ℝ) (τ : Fin n → Bool) (G : SimpleGraph (Fin
 def orientPair (τ : Fin n → Bool) (x : Fin n × Fin n) : Fin n × Fin n :=
   if τ x.1 then x else (x.2, x.1)
 
-open Classical in
-/-- The pairs across the communities of `τ` are in bijection with `A × B`, so there are
-`|A| |B|` of them. -/
-theorem card_outPairs (τ : Fin n → Bool) :
-    #(outPairs τ) = #{v | τ v = true} * #{v | τ v = false} := by
-  rw [← card_product]
+/-- The cut of `τ`, `E(Z_A, Z_B)`, is the number of edges among the pairs across the communities
+of `τ`. -/
+theorem cutSize_eq_edgesIn (G : SimpleGraph (Fin n)) (τ : Fin n → Bool) :
+    cutSize G τ = edgesIn G (outPairs τ) := by
+  classical
+  unfold cutSize edgesBetween edgesIn
+  symm
   refine card_bij' (fun x _ => orientPair τ x) (fun y _ => sortPair y.1 y.2) ?_ ?_ ?_ ?_
   · intro x hx
     simp only [outPairs, mem_filter, mem_pairs] at hx
-    simp only [mem_product, mem_filter, mem_univ, true_and, orientPair]
+    simp only [mem_filter, mem_product, mem_univ, true_and, orientPair]
     split_ifs with h
-    · exact ⟨h, by cases h1 : τ x.2 <;> simp_all⟩
-    · exact ⟨by cases h1 : τ x.2 <;> simp_all, by simpa using h⟩
+    · exact ⟨⟨h, by cases h1 : τ x.2 <;> simp_all⟩, hx.2⟩
+    · exact ⟨⟨by cases h1 : τ x.2 <;> simp_all, by simpa using h⟩, hx.2.symm⟩
   · intro y hy
-    simp only [mem_product, mem_filter, mem_univ, true_and] at hy
+    simp only [mem_filter, mem_product, mem_univ, true_and] at hy
     have hne : y.1 ≠ y.2 := fun h => by rw [h] at hy; simp_all
     simp only [outPairs, mem_filter]
-    refine ⟨sortPair_mem_pairs hne, ?_⟩
-    unfold sortPair; split_ifs <;> simp [hy.1, hy.2]
+    refine ⟨⟨sortPair_mem_pairs hne, ?_⟩, (adj_sortPair G y.1 y.2).2 hy.2⟩
+    unfold sortPair; split_ifs <;> simp [hy.1.1, hy.1.2]
   · intro x hx
     simp only [outPairs, mem_filter, mem_pairs] at hx
     unfold orientPair
     split_ifs with h
-    · exact sortPair_of_lt hx.1
-    · exact sortPair_of_gt hx.1
+    · exact sortPair_of_lt hx.1.1
+    · exact sortPair_of_gt hx.1.1
   · intro y hy
-    simp only [mem_product, mem_filter, mem_univ, true_and] at hy
+    simp only [mem_filter, mem_product, mem_univ, true_and] at hy
     have hne : y.1 ≠ y.2 := fun h => by rw [h] at hy; simp_all
     unfold orientPair sortPair
     split_ifs with h1 h2 h2 <;> simp_all
+
+/-- There are `|A| |B|` pairs across the communities `A`, `B` of `τ`: it is the cut of the complete
+graph. -/
+theorem card_outPairs (τ : Fin n → Bool) :
+    #(outPairs τ) = #{v | τ v = true} * #{v | τ v = false} := by
+  classical
+  have h := cutSize_eq_edgesIn (⊤ : SimpleGraph (Fin n)) τ
+  have h1 : ∀ x ∈ ({v | τ v = true} : Finset (Fin n)) ×ˢ ({v | τ v = false} : Finset (Fin n)),
+      (⊤ : SimpleGraph (Fin n)).Adj x.1 x.2 := fun x hx he => by
+    simp only [mem_product, mem_filter, mem_univ, true_and, he] at hx
+    simp [hx.1] at hx
+  have h2 : ∀ x ∈ outPairs τ, (⊤ : SimpleGraph (Fin n)).Adj x.1 x.2 := fun x hx he => by
+    simp [outPairs, he] at hx
+  rw [cutSize, edgesBetween, edgesIn,
+    @filter_true_of_mem _ _ (fun _ => Classical.propDecidable _) _ h1,
+    @filter_true_of_mem _ _ (fun _ => Classical.propDecidable _) _ h2, card_product] at h
+  exact h.symm
 
 open Classical in
 /-- The number of pairs inside the communities of `τ`, plus the number across, is the number of
@@ -164,45 +182,70 @@ theorem card_inPairs_of_balanced {σ τ : Fin n → Bool} (hσ : σ ∈ balanced
   have h3 := card_outPairs_of_balanced hσ hτ
   omega
 
+/-- The likelihoods of two balanced labellings whose cuts differ by `d`: up to a common factor, they
+are `((1 - p) q)^d` for the larger cut and `(p (1 - q))^d` for the smaller one. -/
+private theorem graphProb_of_cut_add (p q : ℝ) {σ τ : Fin n → Bool}
+    (hσ : σ ∈ balancedLabellings n) (hτ : τ ∈ balancedLabellings n) (G : SimpleGraph (Fin n))
+    {d : ℕ}
+    (hd : edgesIn G (outPairs σ) = edgesIn G (outPairs τ) + d) :
+    ∃ a b c e : ℕ,
+      graphProb p q σ G = p ^ a * (1 - p) ^ b * q ^ c * (1 - q) ^ e * ((1 - p) * q) ^ d ∧
+      graphProb p q τ G = p ^ a * (1 - p) ^ b * q ^ c * (1 - q) ^ e * (p * (1 - q)) ^ d := by
+  have hE := edgesIn_inPairs_add_outPairs G σ
+  have hE' := edgesIn_inPairs_add_outPairs G τ
+  have hN := edgesIn_le G (inPairs τ)
+  have hX := edgesIn_le G (outPairs σ)
+  have h1 := card_inPairs_of_balanced hσ hτ
+  have h2 := card_outPairs_of_balanced hσ hτ
+  refine ⟨edgesIn G (inPairs σ), #(inPairs τ) - edgesIn G (inPairs τ), edgesIn G (outPairs τ),
+    #(outPairs σ) - edgesIn G (outPairs σ), ?_, ?_⟩
+  · rw [graphProb_eq_pow, show #(inPairs σ) - edgesIn G (inPairs σ) =
+      #(inPairs τ) - edgesIn G (inPairs τ) + d by omega, hd]
+    simp only [mul_pow, pow_add]; ring
+  · rw [graphProb_eq_pow, show #(outPairs τ) - edgesIn G (outPairs τ) =
+      #(outPairs σ) - edgesIn G (outPairs σ) + d by omega,
+      show edgesIn G (inPairs τ) = edgesIn G (inPairs σ) + d by omega]
+    simp only [mul_pow, pow_add]; ring
+
 /-- For balanced labellings and `0 ≤ q ≤ p ≤ 1`, a labelling whose cut is at most another's has a
 likelihood at least as large. -/
 theorem graphProb_le_of_cut_le {p q : ℝ} (hq : 0 ≤ q) (hqp : q ≤ p) (hp : p ≤ 1)
     {σ τ : Fin n → Bool} (hσ : σ ∈ balancedLabellings n) (hτ : τ ∈ balancedLabellings n)
     (G : SimpleGraph (Fin n)) (h : edgesIn G (outPairs τ) ≤ edgesIn G (outPairs σ)) :
     graphProb p q σ G ≤ graphProb p q τ G := by
-  rw [graphProb_eq_pow, graphProb_eq_pow, card_inPairs_of_balanced hσ hτ,
-    card_outPairs_of_balanced hσ hτ]
-  set N := #(inPairs τ)
-  set X := #(outPairs τ)
-  have hE := edgesIn_inPairs_add_outPairs G σ
-  have hE' := edgesIn_inPairs_add_outPairs G τ
-  set aσ := edgesIn G (inPairs σ)
-  set aτ := edgesIn G (inPairs τ)
-  set cσ := edgesIn G (outPairs σ)
-  set cτ := edgesIn G (outPairs τ)
-  have haN : aτ ≤ N := edgesIn_le G _
-  have hcX : cσ ≤ X := by
-    have := edgesIn_le G (outPairs σ)
-    rwa [card_outPairs_of_balanced hσ hτ] at this
   obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le h
-  have haτ : aτ = aσ + d := by omega
-  rw [show N - aσ = (N - aτ) + d by omega, show X - cτ = (X - cσ) + d by omega, hd, haτ,
-    pow_add, pow_add, pow_add, pow_add]
+  obtain ⟨a, b, c, e, h1, h2⟩ := graphProb_of_cut_add p q hσ hτ G hd
   have h1p : 0 ≤ 1 - p := by linarith
   have h1q : 0 ≤ 1 - q := by linarith
-  have hp0 : 0 ≤ p := le_trans hq hqp
-  have key : ((1 - p) * q) ^ d ≤ (p * (1 - q)) ^ d :=
-    pow_le_pow_left₀ (mul_nonneg h1p hq) (by nlinarith) d
-  set e₁ := N - (aσ + d)
-  set e₂ := X - (cτ + d)
-  have hK : 0 ≤ p ^ aσ * (1 - p) ^ e₁ * q ^ cτ * (1 - q) ^ e₂ := by positivity
-  calc p ^ aσ * ((1 - p) ^ e₁ * (1 - p) ^ d) * (q ^ cτ * q ^ d * (1 - q) ^ e₂)
-      = p ^ aσ * (1 - p) ^ e₁ * q ^ cτ * (1 - q) ^ e₂ * ((1 - p) * q) ^ d := by
-        rw [mul_pow]; ring
-    _ ≤ p ^ aσ * (1 - p) ^ e₁ * q ^ cτ * (1 - q) ^ e₂ * (p * (1 - q)) ^ d :=
-        mul_le_mul_of_nonneg_left key hK
-    _ = p ^ aσ * p ^ d * (1 - p) ^ e₁ * (q ^ cτ * ((1 - q) ^ e₂ * (1 - q) ^ d)) := by
-        rw [mul_pow]; ring
+  have hp0 : 0 ≤ p := hq.trans hqp
+  rw [h1, h2]
+  exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) (by nlinarith) d)
+    (by positivity)
+
+/-- The strict form of `graphProb_le_of_cut_le`: for balanced labellings and `0 < q < p < 1`, a
+labelling that cuts strictly more edges than another has a strictly smaller likelihood. -/
+theorem graphProb_lt_of_cut_lt {p q : ℝ} (hq : 0 < q) (hqp : q < p) (hp : p < 1)
+    {σ τ : Fin n → Bool} (hσ : σ ∈ balancedLabellings n) (hτ : τ ∈ balancedLabellings n)
+    (G : SimpleGraph (Fin n)) (h : edgesIn G (outPairs τ) < edgesIn G (outPairs σ)) :
+    graphProb p q σ G < graphProb p q τ G := by
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le h.le
+  obtain ⟨a, b, c, e, h1, h2⟩ := graphProb_of_cut_add p q hσ hτ G hd
+  have h1p : 0 < 1 - p := by linarith
+  have h1q : 0 < 1 - q := by linarith
+  have hp0 : 0 < p := hq.trans hqp
+  rw [h1, h2]
+  exact mul_lt_mul_of_pos_left (pow_lt_pow_left₀ (by nlinarith) (by positivity) (by omega))
+    (by positivity)
+
+/-- The complement of a balanced labelling is balanced. -/
+theorem compl_mem_balanced {τ : Fin n → Bool} (hτ : τ ∈ balancedLabellings n) :
+    (fun v => !τ v) ∈ balancedLabellings n := by
+  classical
+  simp only [balancedLabellings, mem_filter, mem_univ, true_and, Bool.not_eq_true'] at hτ ⊢
+  have hsplit := card_filter_add_card_filter_not (s := (univ : Finset (Fin n)))
+    (fun v => τ v = true)
+  simp only [card_univ, Fintype.card_fin, Bool.not_eq_true] at hsplit
+  omega
 
 /-- Relabelling preserves balance. -/
 theorem comp_symm_mem_balanced {n : ℕ} (ς : Equiv.Perm (Fin n)) {τ : Fin n → Bool} :

@@ -95,6 +95,12 @@ theorem sortPair_mem_pairs {u v : Fin n} (h : u ≠ v) : sortPair u v ∈ pairs 
   · exact mem_pairs.2 huv
   · exact mem_pairs.2 (lt_of_le_of_ne (not_lt.1 huv) (Ne.symm h))
 
+/-- Two sorted pairs are equal only for the same two vertices. -/
+theorem sortPair_eq_sortPair {a b c d : Fin n} (h : sortPair a b = sortPair c d) :
+    (a = c ∧ b = d) ∨ (a = d ∧ b = c) := by
+  unfold sortPair at h
+  split_ifs at h <;> simp only [Prod.mk.injEq] at h <;> tauto
+
 theorem sortPair_of_lt {u v : Fin n} (h : u < v) : sortPair u v = (u, v) := by
   simp [sortPair, h]
 

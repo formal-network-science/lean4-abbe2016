@@ -12,6 +12,7 @@ public meta import Lean.DocString
 -- With several papers (references/multi-paper.md), `find ProjectName` in place of `find Abbe2016`
 -- lists every paper's modules and `Common/`, and the second `find` every paper's Solution.
 import all Abbe2016.Basic.Binomial
+import all Abbe2016.Basic.GraphPairs
 import all Abbe2016.Basic.Matrix
 import all Abbe2016.Defs
 import all Abbe2016.Discussion
@@ -27,6 +28,8 @@ import all Abbe2016.LowerBound.Events
 import all Abbe2016.MainResults
 import all Abbe2016.Model.Asymptotics
 import all Abbe2016.Model.Basic
+import all Abbe2016.Model.Binomial
+import all Abbe2016.Model.Communities
 import all Abbe2016.Model.Isolated
 import all Abbe2016.Model.Likelihood
 import all Abbe2016.Model.Measure

@@ -95,12 +95,6 @@ theorem condProb_second_moment {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq 
       simp only [show ¬ E i G from fun h => hE ⟨i, hi, h⟩, ↓reduceIte]
     simp [this]
 
-/-- Two sorted pairs are equal only for the same two vertices. -/
-theorem sortPair_eq_sortPair {a b c d : Fin n} (h : sortPair a b = sortPair c d) :
-    (a = c ∧ b = d) ∨ (a = d ∧ b = c) := by
-  unfold sortPair at h
-  split_ifs at h <;> simp only [Prod.mk.injEq] at h <;> tauto
-
 open Classical in
 /-- The probability that the vertex `i` has no neighbour in `S ∪ T`, where `S` is in its
 community and `T` in the other one: `(1 - p)^{|S|} (1 - q)^{|T|}`. -/
@@ -337,5 +331,14 @@ theorem isolated_mean_at_two : ∀ᶠ m : ℕ in atTop,
         linarith
     _ ≤ m * (1 - 2 * L / (2 * m)) ^ (m - 1) :=
         mul_le_mul_of_nonneg_left (h2.trans h1) hm0.le
+
+/-- The second moment bound of `condProb_exists_isolated_ge` at `μ ≥ 1/6` and `p ≤ 1/2`: the
+probability is at least `1/18`. -/
+theorem one_div_eighteen_le {μ p P : ℝ} (hμ : 1 / 6 ≤ μ) (hp0 : 0 ≤ p) (hp : p ≤ 1 / 2)
+    (hP : 0 ≤ P) (h : μ * (1 - p) ≤ ((1 - p) + μ) * P) : 1 / 18 ≤ P := by
+  have h1 : μ / 2 ≤ (1 + μ) * P := by nlinarith
+  by_contra hlt
+  push Not at hlt
+  nlinarith [mul_pos (show 0 < 1 + μ by linarith) (show 0 < 1 / 18 - P by linarith)]
 
 end Abbe2016

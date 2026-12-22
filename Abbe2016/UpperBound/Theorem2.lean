@@ -3,8 +3,6 @@ module
 public import Abbe2016.LowerBound.Events
 public import Abbe2016.Tail.Lemma8
 public import Abbe2016.Basic.Binomial
-public import Abbe2016.External.ErdosRenyi1959.Isolated
-public import Abbe2016.Model.Likelihood
 public import Abbe2016.Model.Asymptotics
 
 /-! # Section VI: the information-theoretic upper bound
@@ -73,20 +71,6 @@ theorem ub_edgesBetween_union_union (G : SimpleGraph (Fin n)) {S S' T T' : Finse
 
 end Cuts
 
-/-- The community `A` of the standard labelling has `m` vertices. -/
-theorem ub_card_commA (m : ℕ) : #(commA m) = m := by
-  simp only [commA, stdLabelling, decide_eq_true_eq]
-  rw [Fin.card_filter_val_lt]; omega
-
-/-- The community `B` of the standard labelling has `m` vertices. -/
-theorem ub_card_commB (m : ℕ) : #(commB m) = m := by
-  simp only [commB, stdLabelling, decide_eq_false_iff_not, not_lt]
-  have h := card_filter_add_card_filter_not (s := (univ : Finset (Fin (2 * m))))
-    (fun v : Fin (2 * m) => v.val < m)
-  rw [Fin.card_filter_val_lt, card_univ, Fintype.card_fin] at h
-  simp only [not_lt] at h
-  omega
-
 /-- The number of vertices labelled `true` by a balanced labelling of `Fin (2 m)`. -/
 theorem ub_card_true_of_balanced {m : ℕ} {τ : Fin (2 * m) → Bool}
     (hτ : τ ∈ balancedLabellings (2 * m)) : #{v | τ v = true} = m := by
@@ -138,7 +122,7 @@ theorem ub_lemma5_of_le {m : ℕ} (G : SimpleGraph (Fin (2 * m))) (τ : Fin (2 *
   have hdB : Disjoint (ub_quad τ false true) (ub_quad τ false false) :=
     ub_quad_disjoint τ (Or.inr (by decide))
   have hcA : #(ub_quad τ true true) + #(ub_quad τ true false) = m := by
-    rw [← card_union_of_disjoint hdA, ← hA, ub_card_commA]
+    rw [← card_union_of_disjoint hdA, ← hA, card_commA]
   have hcT : #(ub_quad τ true true) + #(ub_quad τ false true) = m := by
     rw [← card_union_of_disjoint (ub_quad_disjoint τ (Or.inl (by decide))),
       ← ub_filter_tau_eq τ true, ub_card_true_of_balanced hτ]
@@ -171,17 +155,6 @@ theorem ub_lemma5_of_le {m : ℕ} (G : SimpleGraph (Fin (2 * m))) (τ : Fin (2 *
     have c3 := ub_edgesBetween_comm G (ub_quad τ true true) (ub_quad τ false true)
     omega
 
-/-- The labelling with the two communities exchanged is balanced. -/
-theorem ub_flip_mem_balanced {m : ℕ} {τ : Fin (2 * m) → Bool}
-    (hτ : τ ∈ balancedLabellings (2 * m)) : (fun v => !τ v) ∈ balancedLabellings (2 * m) := by
-  have h := ub_card_true_of_balanced hτ
-  have hsplit := card_filter_add_card_filter_not (s := (univ : Finset (Fin (2 * m))))
-    (fun v => τ v = true)
-  simp only [card_univ, Fintype.card_fin, Bool.not_eq_true] at hsplit
-  simp only [balancedLabellings, mem_filter, mem_univ, true_and, Bool.not_eq_eq_eq_not,
-    Bool.not_true]
-  omega
-
 /-- Exchanging the two communities of `τ` does not change its cut. -/
 theorem ub_cutSize_flip {n : ℕ} (G : SimpleGraph (Fin n)) (τ : Fin n → Bool) :
     cutSize G (fun v => !τ v) = cutSize G τ := by
@@ -210,55 +183,14 @@ theorem lemma5 {m : ℕ} (G : SimpleGraph (Fin (2 * m))) (τ : Fin (2 * m) → B
       ext v; simp [ub_quad]
     have hcA : #(ub_quad τ true true) + #(ub_quad τ true false) = m := by
       rw [← card_union_of_disjoint (ub_quad_disjoint τ (Or.inr (by decide))),
-        ← ub_filter_std_eq τ true, ← commA, ub_card_commA]
-    refine ub_lemma5_of_le G _ (ub_flip_mem_balanced hτ) hne' (by rwa [ub_cutSize_flip]) ?_
+        ← ub_filter_std_eq τ true, ← commA, card_commA]
+    refine ub_lemma5_of_le G _ (compl_mem_balanced hτ) hne' (by rwa [ub_cutSize_flip]) ?_
     rw [hq]
     omega
 
 section Likelihood
 
 variable {n : ℕ}
-
-/-- The strict form of `graphProb_le_of_cut_le`: for balanced labellings and `0 < q < p < 1`, a
-labelling that cuts strictly more edges than another has a strictly smaller likelihood. -/
-theorem ub_graphProb_lt_of_cut_lt {p q : ℝ} (hq : 0 < q) (hqp : q < p) (hp : p < 1)
-    {σ τ : Fin n → Bool} (hσ : σ ∈ balancedLabellings n) (hτ : τ ∈ balancedLabellings n)
-    (G : SimpleGraph (Fin n)) (h : edgesIn G (outPairs τ) < edgesIn G (outPairs σ)) :
-    graphProb p q σ G < graphProb p q τ G := by
-  rw [graphProb_eq_pow, graphProb_eq_pow, card_inPairs_of_balanced hσ hτ,
-    card_outPairs_of_balanced hσ hτ]
-  set N := #(inPairs τ)
-  set X := #(outPairs τ)
-  have hE := edgesIn_inPairs_add_outPairs G σ
-  have hE' := edgesIn_inPairs_add_outPairs G τ
-  set aσ := edgesIn G (inPairs σ)
-  set aτ := edgesIn G (inPairs τ)
-  set cσ := edgesIn G (outPairs σ)
-  set cτ := edgesIn G (outPairs τ)
-  have haN : aτ ≤ N := edgesIn_le G _
-  have hcX : cσ ≤ X := by
-    have := edgesIn_le G (outPairs σ)
-    rwa [card_outPairs_of_balanced hσ hτ] at this
-  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le h.le
-  have hd0 : d ≠ 0 := by omega
-  have haτ : aτ = aσ + d := by omega
-  rw [show N - aσ = (N - aτ) + d by omega, show X - cτ = (X - cσ) + d by omega, hd, haτ,
-    pow_add, pow_add, pow_add, pow_add]
-  have h1p : 0 < 1 - p := by linarith
-  have h1q : 0 < 1 - q := by linarith
-  have hp0 : 0 < p := lt_trans hq hqp
-  have key : ((1 - p) * q) ^ d < (p * (1 - q)) ^ d :=
-    pow_lt_pow_left₀ (by nlinarith) (mul_nonneg h1p.le hq.le) hd0
-  set e₁ := N - (aσ + d)
-  set e₂ := X - (cτ + d)
-  have hK : 0 < p ^ aσ * (1 - p) ^ e₁ * q ^ cτ * (1 - q) ^ e₂ := by positivity
-  calc p ^ aσ * ((1 - p) ^ e₁ * (1 - p) ^ d) * (q ^ cτ * q ^ d * (1 - q) ^ e₂)
-      = p ^ aσ * (1 - p) ^ e₁ * q ^ cτ * (1 - q) ^ e₂ * ((1 - p) * q) ^ d := by
-        rw [mul_pow]; ring
-    _ < p ^ aσ * (1 - p) ^ e₁ * q ^ cτ * (1 - q) ^ e₂ * (p * (1 - q)) ^ d :=
-        mul_lt_mul_of_pos_left key hK
-    _ = p ^ aσ * p ^ d * (1 - p) ^ e₁ * (q ^ cτ * ((1 - q) ^ e₂ * (1 - q) ^ d)) := by
-        rw [mul_pow]; ring
 
 /-- Maximum likelihood is the minimum bisection (Section III), with the cut counted on the pairs
 across the communities: for `0 < q < p < 1` and a balanced labelling `σ`, maximum likelihood fails
@@ -271,41 +203,9 @@ theorem ub_mlFails_iff_edgesIn {p q : ℝ} (hq : 0 < q) (hqp : q < p) (hp : p < 
   · rintro ⟨τ, hτ, hne, hle⟩
     refine ⟨τ, hτ, hne, ?_⟩
     by_contra hlt
-    exact absurd hle (not_le.2 (ub_graphProb_lt_of_cut_lt hq hqp hp hτ hσ G (not_le.1 hlt)))
+    exact absurd hle (not_le.2 (graphProb_lt_of_cut_lt hq hqp hp hτ hσ G (not_le.1 hlt)))
   · rintro ⟨τ, hτ, hne, hle⟩
     exact ⟨τ, hτ, hne, graphProb_le_of_cut_le hq.le hqp.le hp.le hσ hτ G hle⟩
-
-/-- The cut of `τ`, `E(Z_A, Z_B)`, is the number of edges among the pairs across the communities
-of `τ`. -/
-theorem ub_cutSize_eq_edgesIn (G : SimpleGraph (Fin n)) (τ : Fin n → Bool) :
-    cutSize G τ = edgesIn G (outPairs τ) := by
-  classical
-  unfold cutSize edgesBetween edgesIn
-  symm
-  refine card_bij' (fun x _ => orientPair τ x) (fun y _ => sortPair y.1 y.2) ?_ ?_ ?_ ?_
-  · intro x hx
-    simp only [outPairs, mem_filter, mem_pairs] at hx
-    simp only [mem_filter, mem_product, mem_univ, true_and, orientPair]
-    split_ifs with h
-    · exact ⟨⟨h, by cases h1 : τ x.2 <;> simp_all⟩, hx.2⟩
-    · exact ⟨⟨by cases h1 : τ x.2 <;> simp_all, by simpa using h⟩, hx.2.symm⟩
-  · intro y hy
-    simp only [mem_filter, mem_product, mem_univ, true_and] at hy
-    have hne : y.1 ≠ y.2 := fun h => by rw [h] at hy; simp_all
-    simp only [outPairs, mem_filter]
-    refine ⟨⟨sortPair_mem_pairs hne, ?_⟩, (adj_sortPair G y.1 y.2).2 hy.2⟩
-    unfold sortPair; split_ifs <;> simp [hy.1.1, hy.1.2]
-  · intro x hx
-    simp only [outPairs, mem_filter, mem_pairs] at hx
-    unfold orientPair
-    split_ifs with h
-    · exact sortPair_of_lt hx.1.1
-    · exact sortPair_of_gt hx.1.1
-  · intro y hy
-    simp only [mem_filter, mem_product, mem_univ, true_and] at hy
-    have hne : y.1 ≠ y.2 := fun h => by rw [h] at hy; simp_all
-    unfold orientPair sortPair
-    split_ifs with h1 h2 h2 <;> simp_all
 
 open Classical in
 /-- The edges of `G` across the communities of `τ`, as a set of edges, are as many as the edges
@@ -350,7 +250,7 @@ theorem mlFails_std_iff {m : ℕ} {p q : ℝ} (hq : 0 < q) (hqp : q < p) (hp : p
     (G : SimpleGraph (Fin (2 * m))) :
     MLFails p q (stdLabelling m) G ↔ ∃ τ ∈ balancedLabellings (2 * m),
       ¬ SamePartition (stdLabelling m) τ ∧ cutSize G τ ≤ cutSize G (stdLabelling m) := by
-  simp only [ub_cutSize_eq_edgesIn]
+  simp only [cutSize_eq_edgesIn]
   exact ub_mlFails_iff_edgesIn hq hqp hp (stdLabelling_mem m) G
 
 open Classical in
@@ -369,12 +269,6 @@ section PairsOf
 
 variable {n : ℕ}
 
-/-- Equal sorted pairs come from the same unordered pair. -/
-theorem ub_eq_of_sortPair_eq {a b c d : Fin n} (h : sortPair a b = sortPair c d) :
-    (a = c ∧ b = d) ∨ (a = d ∧ b = c) := by
-  unfold sortPair at h
-  split_ifs at h <;> simp only [Prod.mk.injEq] at h <;> tauto
-
 /-- The pairs `u < v` with one end in `X` and the other in `Y`: the image of `X × Y` under
 `sortPair`. -/
 def ub_pairsOf (X Y : Finset (Fin n)) : Finset (Fin n × Fin n) :=
@@ -385,7 +279,7 @@ theorem ub_sortPair_injOn {X Y : Finset (Fin n)} (h : Disjoint X Y) :
     Set.InjOn (fun x : Fin n × Fin n => sortPair x.1 x.2) (X ×ˢ Y : Finset (Fin n × Fin n)) := by
   intro a ha b hb hab
   simp only [coe_product, Set.mem_prod, mem_coe] at ha hb
-  rcases ub_eq_of_sortPair_eq hab with ⟨h1, h2⟩ | ⟨h1, _⟩
+  rcases sortPair_eq_sortPair hab with ⟨h1, h2⟩ | ⟨h1, _⟩
   · exact Prod.ext h1 h2
   · exact absurd (h1 ▸ hb.2) (disjoint_left.1 h ha.1)
 
@@ -419,7 +313,7 @@ theorem ub_disjoint_pairsOf {X Y X' Y' : Finset (Fin n)} (h1 : Disjoint X X')
   intro x hx hx'
   obtain ⟨a, ha, b, hb, rfl⟩ := ub_mem_pairsOf hx
   obtain ⟨c, hc, d, hd, hcd⟩ := ub_mem_pairsOf hx'
-  rcases ub_eq_of_sortPair_eq hcd with ⟨e, _⟩ | ⟨e, _⟩
+  rcases sortPair_eq_sortPair hcd with ⟨e, _⟩ | ⟨e, _⟩
   · exact disjoint_left.1 h1 ha (e ▸ hc)
   · exact disjoint_left.1 h2 ha (e ▸ hd)
 
@@ -449,13 +343,6 @@ def EventSwap {m : ℕ} (Aw Bw : Finset (Fin (2 * m))) (G : SimpleGraph (Fin (2 
   edgesBetween G Aw (commA m \ Aw) + edgesBetween G Bw (commB m \ Bw) ≤
     edgesBetween G Aw (commB m \ Bw) + edgesBetween G Bw (commA m \ Aw)
 
-/-- The two communities of the standard labelling are disjoint. -/
-theorem ub_disjoint_commA_commB (m : ℕ) : Disjoint (commA m) (commB m) := by
-  rw [disjoint_left]
-  intro v hA hB
-  simp only [commA, commB, mem_filter, mem_univ, true_and] at hA hB
-  rw [hA] at hB; exact Bool.noConfusion hB
-
 /-- **Eq. (11)** (`eq:def:Pnk_1`) and the identity after Eq. (12): for `A_w ⊆ A` and `B_w ⊆ B` of
 size `k`, `P_n^{(k)} = T(2k(n/2 - k), p, q, 0)`. -/
 theorem eq11 (α β : ℝ) {m k : ℕ} (Aw Bw : Finset (Fin (2 * m)))
@@ -463,7 +350,7 @@ theorem eq11 (α β : ℝ) {m k : ℕ} (Aw Bw : Finset (Fin (2 * m)))
     stdProb α β m (EventSwap Aw Bw) =
       tailT (2 * k * (m - k)) (edgeProb α (2 * m)) (edgeProb β (2 * m)) 0 := by
   classical
-  have hAB := ub_disjoint_commA_commB m
+  have hAB := disjoint_commA_commB m
   -- the four sets of pairs of the event
   have d1 : Disjoint Aw (commA m \ Aw) := disjoint_sdiff
   have d2 : Disjoint Bw (commB m \ Bw) := disjoint_sdiff
@@ -509,9 +396,9 @@ theorem eq11 (α β : ℝ) {m k : ℕ} (Aw Bw : Finset (Fin (2 * m)))
     intro x hxS hxT
     exact (hTout x hxT).2 (hSin x hxS).2
   have hcA : #(commA m \ Aw) = m - k := by
-    rw [card_sdiff_of_subset hA, ub_card_commA, hAk]
+    rw [card_sdiff_of_subset hA, card_commA, hAk]
   have hcB : #(commB m \ Bw) = m - k := by
-    rw [card_sdiff_of_subset hB, ub_card_commB, hBk]
+    rw [card_sdiff_of_subset hB, card_commB, hBk]
   have hcS : #S = 2 * k * (m - k) := by
     rw [hS, card_union_of_disjoint dS, ub_card_pairsOf d1, ub_card_pairsOf d2, hAk, hBk, hcA,
       hcB]; ring
@@ -580,7 +467,7 @@ theorem eq12 {α β : ℝ} (m : ℕ) (hq : 0 < edgeProb β (2 * m))
           exact eq11 α β x.1 x.2 (mem_powersetCard.1 h1).1 (mem_powersetCard.1 h2).1
             (mem_powersetCard.1 h1).2 (mem_powersetCard.1 h2).2
         rw [sum_congr rfl hterm, sum_const, card_product, card_powersetCard, card_powersetCard,
-          ub_card_commA, ub_card_commB, nsmul_eq_mul]
+          card_commA, card_commB, nsmul_eq_mul]
         push_cast
         ring
 
@@ -810,117 +697,7 @@ theorem upperBound_rate {α β : ℝ} (hβ : 0 < β) (hβα : β < α) {ε : ℝ
 
 section Connectivity
 
-open External.ErdosRenyi1959 (erGraphProb erProb tendsto_erProb_connected)
-
-/-- The probability of a graph in `G(N, p)` is its probability in the model with `p = q`. -/
-theorem ub_erGraphProb_eq {N : ℕ} (p : ℝ) (σ : Fin N → Bool) (H : SimpleGraph (Fin N)) :
-    erGraphProb p H = graphProb p p σ H := by
-  unfold erGraphProb graphProb
-  refine prod_congr rfl fun u _ => prod_congr rfl fun v _ => ?_
-  rw [ite_self]
-
-/-- If `σ` is constant on the image of a strictly monotone map `e : Fin N → Fin n`, the graph
-that `G` induces on that image, `G.comap e`, is a `G(N, p)` graph: its law under the model given
-`σ` is that of `G(N, p)`. -/
-theorem ub_condProb_comap {n N : ℕ} (p q : ℝ) (σ : Fin n → Bool) {e : Fin N → Fin n}
-    (he : StrictMono e) (hσ : ∀ i j, σ (e i) = σ (e j)) (E : SimpleGraph (Fin N) → Prop) :
-    condProb p q σ (fun G => E (G.comap e)) = erProb N p E := by
-  classical
-  set w := pairWeight p q σ with hw
-  set f : Fin N × Fin N → Fin n × Fin n := fun x => (e x.1, e x.2) with hf
-  have hfinj : Function.Injective f := fun x y h => by
-    simp only [hf, Prod.mk.injEq] at h
-    exact Prod.ext (he.injective h.1) (he.injective h.2)
-  set P := (pairs N).image f with hP
-  set R := pairs n \ P with hR
-  have hPsub : P ⊆ pairs n := by
-    intro x hx
-    obtain ⟨y, hy, rfl⟩ := mem_image.1 hx
-    exact mem_pairs.2 (he (mem_pairs.1 hy))
-  have hPeq : pairs n = P ∪ R := (union_sdiff_of_subset hPsub).symm
-  have hdisj : Disjoint P R := disjoint_sdiff
-  -- the pairs outside `P` do not change the graph induced on the image of `e`
-  have hnotR : ∀ i j, (e i, e j) ∉ R := by
-    intro i j hm
-    obtain ⟨hm1, hm2⟩ := mem_sdiff.1 hm
-    exact hm2 (mem_image.2 ⟨(i, j), mem_pairs.2 (he.lt_iff_lt.1 (mem_pairs.1 hm1)), rfl⟩)
-  have hcomap : ∀ a ⊆ P, ∀ c ⊆ R,
-      (graphOfPairs (a ∪ c)).comap e = (graphOfPairs a).comap e := by
-    intro a _ c hc
-    ext i j
-    simp only [SimpleGraph.comap_adj, graphOfPairs, SimpleGraph.fromRel_adj, mem_union]
-    have h1 : (e i, e j) ∉ c := fun h => hnotR i j (hc h)
-    have h2 : (e j, e i) ∉ c := fun h => hnotR j i (hc h)
-    simp only [h1, h2, or_false]
-  have hcomap2 : ∀ b : Finset (Fin N × Fin N),
-      (graphOfPairs (b.image f)).comap e = graphOfPairs b := by
-    intro b
-    have key : ∀ u v, (e u, e v) ∈ b.image f ↔ (u, v) ∈ b := fun u v =>
-      hfinj.mem_finset_image (a := (u, v))
-    ext i j
-    simp only [SimpleGraph.comap_adj, graphOfPairs, SimpleGraph.fromRel_adj, key,
-      he.injective.ne_iff]
-  have hwP : ∀ x ∈ P, w x = p := by
-    intro x hx
-    obtain ⟨y, _, rfl⟩ := mem_image.1 hx
-    simp only [hw, pairWeight, hf, hσ y.1 y.2, ite_true]
-  unfold condProb erProb
-  rw [sum_graphs, sum_graphs]
-  calc ∑ s ∈ (pairs n).powerset, (if E ((graphOfPairs s).comap e) then
-          graphProb p q σ (graphOfPairs s) else 0)
-      = ∑ s ∈ (pairs n).powerset,
-          if E ((graphOfPairs s).comap e) then subsetWeight w (pairs n) s else 0 := by
-        refine sum_congr rfl fun s hs => ?_
-        rw [graphProb_graphOfPairs p q σ (mem_powerset.1 hs)]
-        rfl
-    _ = ∑ a ∈ P.powerset, ∑ c ∈ R.powerset,
-          if E ((graphOfPairs (a ∪ c)).comap e) then subsetWeight w (P ∪ R) (a ∪ c) else 0 := by
-        conv_lhs => rw [hPeq]
-        exact sum_powerset_union hdisj (fun s =>
-          if E ((graphOfPairs s).comap e) then subsetWeight w (P ∪ R) s else 0)
-    _ = ∑ a ∈ P.powerset, ∑ c ∈ R.powerset,
-          (if E ((graphOfPairs a).comap e) then subsetWeight w P a else 0) *
-            subsetWeight w R c := by
-        refine sum_congr rfl fun a ha => sum_congr rfl fun c hc => ?_
-        rw [mem_powerset] at ha hc
-        rw [hcomap a ha c hc, subsetWeight_union w hdisj ha hc]
-        split_ifs <;> simp
-    _ = ∑ a ∈ P.powerset, if E ((graphOfPairs a).comap e) then subsetWeight w P a else 0 := by
-        refine sum_congr rfl fun a _ => ?_
-        rw [← mul_sum, sum_subsetWeight, mul_one]
-    _ = ∑ b ∈ (pairs N).powerset, if E ((graphOfPairs (b.image f)).comap e) then
-          subsetWeight w P (b.image f) else 0 := by
-        rw [hP, powerset_image, sum_image fun x _ y _ hxy => image_injective hfinj hxy]
-    _ = ∑ b ∈ (pairs N).powerset,
-          if E (graphOfPairs b) then erGraphProb p (graphOfPairs b) else 0 := by
-        refine sum_congr rfl fun b hb => ?_
-        rw [mem_powerset] at hb
-        rw [hcomap2 b, subsetWeight_const hwP (image_subset_image hb),
-          ub_erGraphProb_eq p (fun _ => true), graphProb_graphOfPairs p p _ hb,
-          card_image_of_injective _ hfinj, hP, card_image_of_injective _ hfinj]
-        simp only [pairWeight, ite_self, prod_const, card_sdiff_of_subset hb]
-
-/-- The vertices of `A`: `i ↦ i`. -/
-def ub_embA (m : ℕ) : Fin m → Fin (2 * m) := fun i => ⟨i, by omega⟩
-
-/-- The vertices of `B`: `i ↦ m + i`. -/
-def ub_embB (m : ℕ) : Fin m → Fin (2 * m) := fun i => ⟨m + i, by omega⟩
-
-/-- The vertices of `A` are in increasing order. -/
-theorem ub_embA_strictMono (m : ℕ) : StrictMono (ub_embA m) := fun i j h => by
-  simp only [ub_embA, Fin.mk_lt_mk]; exact h
-
-/-- The vertices of `B` are in increasing order. -/
-theorem ub_embB_strictMono (m : ℕ) : StrictMono (ub_embB m) := fun i j h => by
-  simp only [ub_embB, Fin.mk_lt_mk]; exact Nat.add_lt_add_left h m
-
-/-- The vertices of `A` are labelled `true`. -/
-theorem ub_std_embA (m : ℕ) (i : Fin m) : stdLabelling m (ub_embA m i) = true := by
-  simp [stdLabelling, ub_embA]
-
-/-- The vertices of `B` are labelled `false`. -/
-theorem ub_std_embB (m : ℕ) (i : Fin m) : stdLabelling m (ub_embB m i) = false := by
-  simp [stdLabelling, ub_embB]
+open External.ErdosRenyi1959 (erProb tendsto_erProb_connected)
 
 /-- A labelling that cuts no edge of `G` is constant on a set on which `G` is connected. -/
 theorem ub_const_of_connected {n N : ℕ} {G : SimpleGraph (Fin n)} {e : Fin N → Fin n}
@@ -931,32 +708,14 @@ theorem ub_const_of_connected {n N : ℕ} {G : SimpleGraph (Fin n)} {e : Fin N �
   | nil => rfl
   | cons h _ ih => exact (hτ _ _ h).trans ih
 
-/-- With `q = 0`, a labelling of positive likelihood cuts no edge. -/
-theorem ub_no_cut_of_graphProb_pos {n : ℕ} {p : ℝ} {τ : Fin n → Bool} {G : SimpleGraph (Fin n)}
-    (h : 0 < graphProb p 0 τ G) : ∀ u v, G.Adj u v → τ u = τ v := by
-  classical
-  intro u v huv
-  by_contra hne
-  have hpos : 0 < edgesIn G (outPairs τ) := by
-    unfold edgesIn
-    refine card_pos.2 ⟨sortPair u v, ?_⟩
-    simp only [outPairs, mem_filter]
-    refine ⟨⟨sortPair_mem_pairs (G.ne_of_adj huv), ?_⟩, (adj_sortPair G u v).2 huv⟩
-    unfold sortPair
-    split_ifs
-    · exact hne
-    · exact fun h => hne h.symm
-  rw [graphProb_eq_pow, zero_pow hpos.ne'] at h
-  simp at h
-
 /-- The remark after Theorem 2, the deterministic step: with `β = 0` (`q = 0`), if both
 communities are connected, maximum likelihood fails on no graph of positive probability, since
 every other balanced partition cuts an edge inside a community. -/
 theorem ub_not_connected_of_mlFails {m : ℕ} {p : ℝ} (G : SimpleGraph (Fin (2 * m)))
     (hpos : 0 < graphProb p 0 (stdLabelling m) G) (hF : MLFails p 0 (stdLabelling m) G) :
-    ¬ (G.comap (ub_embA m)).Connected ∨ ¬ (G.comap (ub_embB m)).Connected := by
+    ¬ (G.comap (embA m)).Connected ∨ ¬ (G.comap (embB m)).Connected := by
   obtain ⟨τ, hτ, hne, hle⟩ := hF
-  have hcut := ub_no_cut_of_graphProb_pos (hpos.trans_le hle)
+  have hcut := fun u v => label_eq_of_adj (hpos.trans_le hle).ne' (u := u) (v := v)
   by_contra hc
   rw [not_or, not_not, not_not] at hc
   obtain ⟨hA, hB⟩ := hc
@@ -964,17 +723,17 @@ theorem ub_not_connected_of_mlFails {m : ℕ} {p : ℝ} (G : SimpleGraph (Fin (2
   have hm : 0 < m := Fin.pos i0
   -- `τ` is constant on `A` and on `B`
   have hτv : ∀ v : Fin (2 * m), τ v =
-      if stdLabelling m v then τ (ub_embA m i0) else τ (ub_embB m i0) := by
+      if stdLabelling m v then τ (embA m i0) else τ (embB m i0) := by
     intro v
     by_cases hv : v.val < m
-    · have hv' : v = ub_embA m ⟨v.val, hv⟩ := Fin.ext rfl
-      rw [hv', ub_std_embA, ite_eq_left rfl]
+    · have hv' : v = embA m ⟨v.val, hv⟩ := Fin.ext rfl
+      rw [hv', stdLabelling_embA, ite_eq_left rfl]
       exact ub_const_of_connected hA hcut _ _
-    · have hv' : v = ub_embB m ⟨v.val - m, by omega⟩ := Fin.ext (by simp only [ub_embB]; omega)
-      rw [hv', ub_std_embB]
+    · have hv' : v = embB m ⟨v.val - m, by omega⟩ := Fin.ext (by simp only [embB]; omega)
+      rw [hv', stdLabelling_embB]
       exact ub_const_of_connected hB hcut _ _
-  generalize τ (ub_embA m i0) = a at hτv
-  generalize τ (ub_embB m i0) = b at hτv
+  generalize τ (embA m i0) = a at hτv
+  generalize τ (embB m i0) = b at hτv
   have hcard := ub_card_true_of_balanced hτ
   apply hne
   cases a <;> cases b
@@ -992,20 +751,6 @@ theorem ub_not_connected_of_mlFails {m : ℕ} {p : ℝ} (G : SimpleGraph (Fin (2
       cases stdLabelling m v <;> simp
     rw [this, card_univ, Fintype.card_fin] at hcard
     omega
-
-/-- Monotonicity of probabilities up to the graphs of probability `0`. -/
-theorem ub_condProb_le_of_imp {n : ℕ} {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
-    (hq : q ∈ Set.Icc (0 : ℝ) 1) (σ : Fin n → Bool) {E E' : SimpleGraph (Fin n) → Prop}
-    (h : ∀ G, E G → 0 < graphProb p q σ G → E' G) : condProb p q σ E ≤ condProb p q σ E' := by
-  classical
-  unfold condProb
-  refine sum_le_sum fun G _ => ?_
-  have h0 := graphProb_nonneg hp hq σ G
-  by_cases hG : E G
-  · rcases h0.lt_or_eq with hpos | hz
-    · rw [ite_eq_left hG, ite_eq_left (h G hG hpos)]
-    · rw [ite_eq_left hG, ← hz]; split_ifs <;> simp
-  · rw [ite_eq_right hG]; split_ifs <;> simp [h0]
 
 /-- `q = 0` when `β = 0`. -/
 theorem ub_edgeProb_zero (n : ℕ) : edgeProb 0 n = 0 := by
@@ -1041,22 +786,21 @@ theorem ub_theorem2_std_zero {α : ℝ} (h : 1 < thresholdF α 0) :
     intro m
     have hpI := edgeProb_mem_Icc hα (2 * m)
     have hqI := edgeProb_mem_Icc (le_refl 0) (2 * m)
-    have hcA := ub_condProb_comap (edgeProb α (2 * m)) (edgeProb 0 (2 * m)) (stdLabelling m)
-      (ub_embA_strictMono m) (fun i j => by rw [ub_std_embA, ub_std_embA])
-      (fun H => H.Connected)
-    have hcB := ub_condProb_comap (edgeProb α (2 * m)) (edgeProb 0 (2 * m)) (stdLabelling m)
-      (ub_embB_strictMono m) (fun i j => by rw [ub_std_embB, ub_std_embB])
-      (fun H => H.Connected)
+    have hcA := condProb_comap_embA m (edgeProb α (2 * m)) (edgeProb 0 (2 * m))
+      fun H => H.Connected
+    have hcB := condProb_comap_embB m (edgeProb α (2 * m)) (edgeProb 0 (2 * m))
+      fun H => H.Connected
     have hnA := condProb_add_condProb_not (edgeProb α (2 * m)) (edgeProb 0 (2 * m)) (stdLabelling m)
-      (fun G => (G.comap (ub_embA m)).Connected)
+      (fun G => (G.comap (embA m)).Connected)
     have hnB := condProb_add_condProb_not (edgeProb α (2 * m)) (edgeProb 0 (2 * m)) (stdLabelling m)
-      (fun G => (G.comap (ub_embB m)).Connected)
+      (fun G => (G.comap (embB m)).Connected)
     have hor := condProb_or_le hpI hqI (stdLabelling m)
-      (fun G => ¬ (G.comap (ub_embA m)).Connected) (fun G => ¬ (G.comap (ub_embB m)).Connected)
+      (fun G => ¬ (G.comap (embA m)).Connected) (fun G => ¬ (G.comap (embB m)).Connected)
     have himp : stdProb α 0 m (EventF α 0 m) ≤ condProb (edgeProb α (2 * m)) (edgeProb 0 (2 * m))
-        (stdLabelling m) (fun G => ¬ (G.comap (ub_embA m)).Connected ∨
-          ¬ (G.comap (ub_embB m)).Connected) := by
-      refine ub_condProb_le_of_imp hpI hqI _ fun G hF hpos => ?_
+        (stdLabelling m) (fun G => ¬ (G.comap (embA m)).Connected ∨
+          ¬ (G.comap (embB m)).Connected) := by
+      refine condProb_mono_ae hpI hqI _ fun G h0 hF => ?_
+      have hpos := (graphProb_nonneg hpI hqI _ G).lt_of_ne' h0
       unfold EventF at hF
       rw [ub_edgeProb_zero] at hpos hF
       exact ub_not_connected_of_mlFails G hpos hF

@@ -148,10 +148,10 @@ theorem maximumLikelihood_npHard {p q : ℝ} (hq : 0 < q) (hqp : q < p) (hp : p 
     have hSb : (fun v => decide (v ∈ S)) ∈ balancedLabellings (2 * m) := by
       simp [balancedLabellings, hS]
     refine le_trans ?_ ((hcut S).symm.trans_le hK)
-    rw [ub_cutSize_eq_edgesIn, ub_cutSize_eq_edgesIn]
+    rw [cutSize_eq_edgesIn, cutSize_eq_edgesIn]
     by_contra hlt
     exact absurd (hmax _ hSb)
-      (not_le.2 (ub_graphProb_lt_of_cut_lt hq hqp hp hbal hSb G (not_le.1 hlt)))
+      (not_le.2 (graphProb_lt_of_cut_lt hq hqp hp hbal hSb G (not_le.1 hlt)))
   · intro hK
     refine ⟨univ.filter fun v => τ v = true, ?_, ?_⟩
     · have := hbal

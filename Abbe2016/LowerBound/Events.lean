@@ -1,9 +1,7 @@
 module
 
 public import Abbe2016.Tail.Lemma4
-public import Abbe2016.Model.Likelihood
-public import Abbe2016.External.ErdosRenyi1959.Isolated
-public import Abbe2016.External.MitzenmacherUpfal2005.Chernoff
+public import Abbe2016.Model.Communities
 
 /-! # Section V: the information-theoretic lower bound
 
@@ -80,37 +78,8 @@ open Classical in
 private theorem lb_edgesIn_outPairs {n : ℕ} (G : SimpleGraph (Fin n)) (τ : Fin n → Bool) :
     edgesIn G (outPairs τ) =
       ∑ u ∈ ({v | τ v = true} : Finset (Fin n)), nbrsIn G u {v | τ v = false} := by
-  have h1 : edgesIn G (outPairs τ) = #{x ∈ ({v | τ v = true} : Finset (Fin n)) ×ˢ
-      ({v | τ v = false} : Finset (Fin n)) | G.Adj x.1 x.2} := by
-    unfold edgesIn
-    refine card_bij' (fun x _ => orientPair τ x) (fun y _ => sortPair y.1 y.2) ?_ ?_ ?_ ?_
-    · intro x hx
-      simp only [outPairs, mem_filter, mem_pairs] at hx
-      simp only [mem_filter, mem_product, mem_univ, true_and, orientPair]
-      split_ifs with h
-      · exact ⟨⟨h, by cases h1 : τ x.2 <;> simp_all⟩, hx.2⟩
-      · exact ⟨⟨by cases h1 : τ x.2 <;> simp_all, by simpa using h⟩, hx.2.symm⟩
-    · intro y hy
-      simp only [mem_product, mem_filter, mem_univ, true_and] at hy
-      have hne : y.1 ≠ y.2 := fun h => by rw [h] at hy; simp_all
-      simp only [outPairs, mem_filter]
-      refine ⟨⟨sortPair_mem_pairs hne, ?_⟩, (adj_sortPair G y.1 y.2).2 hy.2⟩
-      unfold sortPair; split_ifs <;> simp [hy.1.1, hy.1.2]
-    · intro x hx
-      simp only [outPairs, mem_filter, mem_pairs] at hx
-      unfold orientPair
-      split_ifs with h
-      · exact sortPair_of_lt hx.1.1
-      · exact sortPair_of_gt hx.1.1
-    · intro y hy
-      simp only [mem_product, mem_filter, mem_univ, true_and] at hy
-      have hne : y.1 ≠ y.2 := fun h => by rw [h] at hy; simp_all
-      unfold orientPair sortPair
-      split_ifs with h1 h2 h2 <;> simp_all
-  rw [h1, card_filter, sum_product]
-  refine sum_congr rfl fun u _ => ?_
-  unfold nbrsIn
-  rw [card_filter]
+  rw [← cutSize_eq_edgesIn, cutSize, edgesBetween, card_filter, sum_product]
+  exact sum_congr rfl fun u _ => by rw [nbrsIn, card_filter]
 
 open Classical in
 /-- `e(u, S ∪ {k}) = e(u, S) + [u ∼ k]` for `k ∉ S`. -/
@@ -280,74 +249,43 @@ theorem stdLabelling_rev {m : ℕ} (v : Fin (2 * m)) :
   · simp [h]; omega
   · simp [h]; omega
 
+/-- The numbers of neighbours in a relabelled graph. -/
+private theorem lb_nbrsIn_map {n : ℕ} (G : SimpleGraph (Fin n)) (ς : Equiv.Perm (Fin n))
+    (i : Fin n) (S : Finset (Fin n)) :
+    nbrsIn (G.map ς.toEmbedding) (ς i) (S.map ς.toEmbedding) = nbrsIn G i S := by
+  classical
+  symm
+  unfold nbrsIn
+  rw [← card_map ς.toEmbedding]
+  congr 1
+  ext u
+  simp only [Finset.mem_map, mem_filter]
+  constructor
+  · rintro ⟨v, ⟨hv, h⟩, rfl⟩
+    exact ⟨⟨v, hv, rfl⟩, SimpleGraph.map_adj_apply.2 h⟩
+  · rintro ⟨⟨v, hv, rfl⟩, h⟩
+    exact ⟨v, ⟨hv, SimpleGraph.map_adj_apply.1 h⟩, rfl⟩
+
 /-- "By symmetry, the probability of a failure in `B` is also at least `2/3`" (proof of
 Lemma 1): `P(F_B) = P(F_A)`. -/
 theorem stdProb_eventFB (α β : ℝ) (m : ℕ) :
     stdProb α β m (EventFB m) = stdProb α β m (EventFA m) := by
-  classical
   set ς : Equiv.Perm (Fin (2 * m)) := Fin.revPerm with hς
-  have hrevA : ∀ v, v ∈ commA m ↔ Fin.rev v ∈ commB m := by
-    intro v; simp [commA, commB, stdLabelling_rev]
-  have hrevB : ∀ v, v ∈ commB m ↔ Fin.rev v ∈ commA m := by
-    intro v; simp [commA, commB, stdLabelling_rev]
-  have hadj : ∀ (G : SimpleGraph (Fin (2 * m))) u v,
-      (G.map ς.toEmbedding).Adj u v ↔ G.Adj (Fin.rev u) (Fin.rev v) := by
-    intro G u v
-    have : u = ς (Fin.rev u) := by simp [hς]
-    have h2 : v = ς (Fin.rev v) := by simp [hς]
-    conv_lhs => rw [this, h2]
-    exact SimpleGraph.map_adj_apply
-  have hnbrs : ∀ (G : SimpleGraph (Fin (2 * m))) i (S : Finset (Fin (2 * m))),
-      nbrsIn (G.map ς.toEmbedding) i S = nbrsIn G (Fin.rev i) (S.image Fin.rev) := by
-    intro G i S
-    unfold nbrsIn
-    rw [filter_image, card_image_of_injective _ Fin.rev_injective]
-    congr 1; ext u
-    simp only [mem_filter]
-    exact and_congr_right fun _ => hadj G i u
-  have himA : (commA m).image Fin.rev = commB m := by
-    ext v; constructor
-    · intro hv; obtain ⟨u, hu, rfl⟩ := mem_image.1 hv; exact (hrevA u).1 hu
-    · intro hv; exact mem_image.2 ⟨Fin.rev v, (hrevB v).1 hv, Fin.rev_rev v⟩
-  have himB : (commB m).image Fin.rev = commA m := by
-    ext v; constructor
-    · intro hv; obtain ⟨u, hu, rfl⟩ := mem_image.1 hv; exact (hrevB u).1 hu
-    · intro hv; exact mem_image.2 ⟨Fin.rev v, (hrevA v).1 hv, Fin.rev_rev v⟩
+  have hA : (commB m).map ς.toEmbedding = commA m := by
+    ext v; simp [hς, mem_map_equiv, mem_commA, mem_commB, stdLabelling_rev]
+  have hB : (commA m).map ς.toEmbedding = commB m := by
+    ext v; simp [hς, mem_map_equiv, mem_commA, mem_commB, stdLabelling_rev]
   have hev : ∀ G, EventFA m (G.map ς.toEmbedding) ↔ EventFB m G := by
     intro G
-    unfold EventFA EventFB
-    simp only [hnbrs, himA, himB]
-    constructor
-    · rintro ⟨i, hi, h⟩; exact ⟨Fin.rev i, (hrevA i).1 hi, h⟩
-    · rintro ⟨j, hj, h⟩
-      exact ⟨Fin.rev j, (hrevB j).1 hj, by simpa using h⟩
-  have hprob : ∀ G, graphProb (edgeProb α (2 * m)) (edgeProb β (2 * m)) (stdLabelling m)
-      (G.map ς.toEmbedding) = graphProb (edgeProb α (2 * m)) (edgeProb β (2 * m))
-        (stdLabelling m) G := by
-    intro G
-    have h1 := graphProb_perm (edgeProb α (2 * m)) (edgeProb β (2 * m)) (stdLabelling m) ς G
-    have h2 : stdLabelling m ∘ ς.symm = fun v => !stdLabelling m v := by
-      funext v; simp [hς, stdLabelling_rev]
-    rw [h2, graphProb_compl] at h1
-    exact h1
-  let eG : SimpleGraph (Fin (2 * m)) ≃ SimpleGraph (Fin (2 * m)) :=
-    { toFun := fun H => H.map ς.toEmbedding
-      invFun := fun H => H.map ς.symm.toEmbedding
-      left_inv := fun H => by
-        simp only [SimpleGraph.map_map]
-        convert SimpleGraph.map_id (G := H)
-        funext v; simp
-      right_inv := fun H => by
-        simp only [SimpleGraph.map_map]
-        convert SimpleGraph.map_id (G := H)
-        funext v; simp }
-  unfold stdProb condProb
-  refine Fintype.sum_equiv eG _ _ fun G => ?_
-  change (if EventFB m G then _ else 0) = if EventFA m (G.map ς.toEmbedding) then _ else 0
-  rw [hev]
-  split_ifs
-  · exact (hprob G).symm
-  · rfl
+    rw [EventFA, ς.surjective.exists]
+    refine exists_congr fun i => and_congr ?_ ?_
+    · rw [← hA]; exact mem_map' ς.toEmbedding
+    · rw [← lb_nbrsIn_map G ς i (commB m), ← lb_nbrsIn_map G ς i (commA m), hA, hB]
+  have h := condProb_perm (edgeProb α (2 * m)) (edgeProb β (2 * m)) (stdLabelling m) ς (EventFA m)
+  rw [show stdLabelling m ∘ ς.symm = fun v => !stdLabelling m v from
+    funext fun v => by simp [hς, stdLabelling_rev]] at h
+  rw [stdProb, stdProb, ← congrArg (condProb _ _ _) (funext fun G => propext (hev G)), ← h]
+  simp only [condProb, graphProb_compl]
 
 /-- **Lemma 1** (`lemma_FAF`): if `P(F_A) ≥ 2/3` then `P(F) ≥ 1/3`, for `n ≥ 4`. For `n = 2` the
 swap of the proof gives the complementary labelling, the same partition, and the lemma fails when
@@ -380,84 +318,19 @@ theorem eventDelta_and_eventFH_imp {m : ℕ} (G : SimpleGraph (Fin (2 * m)))
     rw [hsplit]; push_cast; linarith
   exact_mod_cast this
 
-/-! ### Events on disjoint sets of pairs
-
-An event that depends only on the edges among a set `S` of pairs has the probability of a random
-subset of `S`, each pair in it independently (`lb_condProb_marginal`); events on disjoint sets of
-pairs are independent. These identities hold for all real `p` and `q`. -/
-
-open Classical in
-/-- The probability of an event that depends only on the edges among the pairs of `S`: the sum
-of the weights of the subsets of `S` on which it holds. -/
-private theorem lb_condProb_marginal {n : ℕ} (p q : ℝ) (σ : Fin n → Bool)
-    {S : Finset (Fin n × Fin n)} (hS : S ⊆ pairs n) (Φ : Finset (Fin n × Fin n) → Prop) :
-    condProb p q σ (fun G => Φ (edgePairs G ∩ S)) =
-      ∑ a ∈ S.powerset, if Φ a then subsetWeight (pairWeight p q σ) S a else 0 := by
-  set w := pairWeight p q σ with hw
-  set R := pairs n \ S with hR
-  have hPeq : pairs n = S ∪ R := (union_sdiff_of_subset hS).symm
-  have hdisj : Disjoint S R := disjoint_sdiff
-  unfold condProb
-  rw [sum_graphs]
-  calc ∑ s ∈ (pairs n).powerset, (if Φ (edgePairs (graphOfPairs s) ∩ S)
-          then graphProb p q σ (graphOfPairs s) else 0)
-      = ∑ s ∈ (pairs n).powerset, if Φ (s ∩ S) then subsetWeight w (pairs n) s else 0 := by
-        refine sum_congr rfl fun s hs => ?_
-        rw [mem_powerset] at hs
-        rw [edgePairs_graphOfPairs hs, graphProb_graphOfPairs p q σ hs]
-        rfl
-    _ = ∑ a ∈ S.powerset, ∑ c ∈ R.powerset,
-          if Φ ((a ∪ c) ∩ S) then subsetWeight w (S ∪ R) (a ∪ c) else 0 := by
-        conv_lhs => rw [hPeq]
-        exact sum_powerset_union hdisj
-          (fun s => if Φ (s ∩ S) then subsetWeight w (S ∪ R) s else 0)
-    _ = ∑ a ∈ S.powerset, ∑ c ∈ R.powerset,
-          (if Φ a then subsetWeight w S a else 0) * subsetWeight w R c := by
-        refine sum_congr rfl fun a ha => sum_congr rfl fun c hc => ?_
-        rw [mem_powerset] at ha hc
-        have hcS : c ∩ S = ∅ :=
-          disjoint_iff_inter_eq_empty.1 (disjoint_of_subset_left hc hdisj.symm)
-        rw [union_inter_distrib_right, inter_eq_left.2 ha, hcS, union_empty,
-          subsetWeight_union w hdisj ha hc]
-        split_ifs <;> simp
-    _ = _ := by
-        refine sum_congr rfl fun a _ => ?_
-        rw [← mul_sum, sum_subsetWeight, mul_one]
-
-/-- The sure event has probability `1`, for all `p` and `q`. -/
-private theorem lb_condProb_true {n : ℕ} (p q : ℝ) (σ : Fin n → Bool) :
-    condProb p q σ (fun _ => True) = 1 := by
-  have h := lb_condProb_marginal p q σ (empty_subset (pairs n)) (fun _ => True)
-  simpa [subsetWeight] using h
-
-/-- The probabilities of an event and of its complement add up to `1`, for all `p` and `q`. -/
-private theorem lb_condProb_add_not {n : ℕ} (p q : ℝ) (σ : Fin n → Bool)
-    (E : SimpleGraph (Fin n) → Prop) :
-    condProb p q σ E + condProb p q σ (fun G => ¬ E G) = 1 := by
-  classical
-  rw [← lb_condProb_true p q σ]
-  unfold condProb
-  rw [← sum_add_distrib]
-  refine sum_congr rfl fun G _ => ?_
-  by_cases h : E G <;> simp [h]
-
-/-- A subset weight depends only on the weights of the elements of the set. -/
-private theorem lb_subsetWeight_congr {ι : Type*} [DecidableEq ι] {w w' : ι → ℝ}
-    {S a : Finset ι} (h : ∀ x ∈ S, w x = w' x) (ha : a ⊆ S) :
-    subsetWeight w S a = subsetWeight w' S a := by
-  unfold subsetWeight
-  congr 1
-  · exact prod_congr rfl fun x hx => h x (ha hx)
-  · exact prod_congr rfl fun x hx => by rw [h x (mem_sdiff.1 hx).1]
-
 /-! ### Lemmas 10 and 2 -/
 
 /-- `H ⊆ A`. -/
-private theorem lb_setH_subset (m : ℕ) : setH m ⊆ commA m := by
+theorem setH_subset_commA (m : ℕ) : setH m ⊆ commA m := by
   intro v hv
   simp only [setH, commA, stdLabelling, mem_filter, mem_univ, true_and,
     decide_eq_true_eq] at hv ⊢
   exact lt_of_lt_of_le hv (min_le_left _ _)
+
+theorem card_setH (m : ℕ) : #(setH m) = min m ⌈(2 * m : ℝ) / gammaN (2 * m)⌉₊ := by
+  unfold setH
+  rw [Fin.card_filter_val_lt]
+  omega
 
 /-- `γ(2m) = log³(2m)`. -/
 private theorem lb_gammaN (m : ℕ) : gammaN (2 * m) = log (2 * (m : ℝ)) ^ 3 := by
@@ -484,10 +357,7 @@ private theorem lb_card_setH {m : ℕ} (hm : 2 ≤ m) (hL : 2 ≤ log (2 * (m : 
       div_le_div_of_nonneg_left (by positivity) (by norm_num) hγ8
     have : (⌈(2 * m : ℝ) / gammaN (2 * m)⌉₊ : ℝ) < m := by linarith
     exact_mod_cast this
-  refine ⟨?_, hlt⟩
-  unfold setH
-  rw [Fin.card_filter_val_lt]
-  omega
+  exact ⟨(card_setH m).trans (min_eq_right hlt.le), hlt⟩
 
 /-- The facts about `L = log n`, `n = 2m`, for `m` large that the proofs of Lemmas 3 and 10 and of
 Theorem 1 use. -/
@@ -520,63 +390,23 @@ private theorem lb_eventually_log (c η : ℝ) (hη : 0 < η) :
   filter_upwards [e1, e2, e3, hLL.eventually e4] with m h1 h2 h3 h4
   exact ⟨h1, h2, h3, h4⟩
 
-open Classical in
-/-- The pairs inside `H`. -/
-private noncomputable def lb_pairsH (m : ℕ) : Finset (Fin (2 * m) × Fin (2 * m)) :=
-  {x ∈ pairs (2 * m) | x.1 ∈ setH m ∧ x.2 ∈ setH m}
-
-open Classical in
-/-- `Δ` as an event on the edges among the pairs inside `H`. -/
-private theorem lb_eventDelta_iff (m : ℕ) (G : SimpleGraph (Fin (2 * m))) :
-    EventDelta m G ↔ ∀ j ∈ setH m,
-      (#{u ∈ setH m | sortPair j u ∈ edgePairs G ∩ lb_pairsH m} : ℝ) < deltaN (2 * m) := by
-  have key : ∀ j ∈ setH m, ∀ u ∈ setH m,
-      sortPair j u ∈ edgePairs G ∩ lb_pairsH m ↔ G.Adj j u := by
-    intro j hj u hu
-    by_cases hju : j = u
-    · subst hju
-      simp only [SimpleGraph.irrefl, iff_false]
-      intro h
-      have := (mem_edgePairs.1 (mem_inter.1 h).1).1
-      simp [sortPair] at this
-    · rw [mem_inter, mem_edgePairs, adj_sortPair]
-      constructor
-      · exact fun h => h.1.2
-      · intro h
-        refine ⟨⟨mem_pairs.1 (sortPair_mem_pairs hju), h⟩, ?_⟩
-        simp only [lb_pairsH, mem_filter]
-        refine ⟨sortPair_mem_pairs hju, ?_⟩
-        unfold sortPair
-        split_ifs <;> simp [hj, hu]
-  unfold EventDelta nbrsIn
-  refine forall₂_congr fun j hj => ?_
-  rw [filter_congr fun u hu => key j hj u hu]
-
 /-- `Δ` depends only on the edges inside `H ⊆ A`, so its probability does not depend on `β`
 (proof of Lemma 10: "`Δ` is the event that in a graph with `n / log³ n` vertices where each pair
 of nodes is connected, independently, with probability `α log n / n`, …"). -/
 private theorem lb_stdProb_eventDelta (α β : ℝ) (m : ℕ) :
     stdProb α β m (EventDelta m) = stdProb α 0 m (EventDelta m) := by
   classical
-  have hS : lb_pairsH m ⊆ pairs (2 * m) := filter_subset _ _
-  set Φ : Finset (Fin (2 * m) × Fin (2 * m)) → Prop := fun c => ∀ j ∈ setH m,
-    (#{u ∈ setH m | sortPair j u ∈ c} : ℝ) < deltaN (2 * m) with hΦ
-  have hev : EventDelta m = fun G => Φ (edgePairs G ∩ lb_pairsH m) := by
-    funext G
-    exact propext (lb_eventDelta_iff m G)
-  have hw : ∀ (q q' : ℝ), ∀ x ∈ lb_pairsH m,
-      pairWeight (edgeProb α (2 * m)) q (stdLabelling m) x =
-        pairWeight (edgeProb α (2 * m)) q' (stdLabelling m) x := by
-    intro q q' x hx
-    simp only [lb_pairsH, mem_filter] at hx
-    have h1 := lb_setH_subset m hx.2.1
-    have h2 := lb_setH_subset m hx.2.2
-    simp only [commA, mem_filter, mem_univ, true_and] at h1 h2
-    simp [pairWeight, h1, h2]
-  unfold stdProb
-  rw [hev, lb_condProb_marginal _ _ _ hS Φ, lb_condProb_marginal _ _ _ hS Φ]
+  have h := fun q => condProb_eq_sum_powerset (edgeProb α (2 * m)) q (stdLabelling m)
+    (pairsBetween_subset (setH m) (setH m)) (EventDelta m) fun G G' h => by
+      unfold EventDelta nbrsIn
+      exact forall₂_congr fun j hj => by rw [filter_congr fun u hu => adj_iff_of_agree h hj hu]
+  rw [stdProb, stdProb, h, h]
   refine sum_congr rfl fun a ha => ?_
-  rw [lb_subsetWeight_congr (hw _ _) (mem_powerset.1 ha)]
+  rw [subsetWeight_congr (fun x hx => ?_) (mem_powerset.1 ha)]
+  have hx' : x.1 ∈ setH m ∧ x.2 ∈ setH m := by
+    rcases (mem_pairsBetween.1 hx).2 with h | h <;> exact ⟨h.1, h.2⟩
+  simp [pairWeight, mem_commA.1 (setH_subset_commA m hx'.1),
+    mem_commA.1 (setH_subset_commA m hx'.2)]
 
 open Classical in
 /-- The degree of `j ∈ H` inside `H` is at most its number of neighbours in `(H \ {j}) ∪ {v}`
@@ -585,8 +415,7 @@ for a vertex `v ∈ A \ H`, a `Bin(|H|, p)` variable (proof of Lemma 10:
 private theorem lb_degree_tail_le {α : ℝ} (hα : 0 ≤ α) {m : ℕ} {j v : Fin (2 * m)}
     (hj : j ∈ setH m) (hv : v ∈ commA m) (hvH : v ∉ setH m) (x : ℝ) :
     stdProb α 0 m (fun G => x ≤ (nbrsIn G j (setH m) : ℝ)) ≤
-      ∑ k ∈ range (#(setH m) + 1),
-        (if x ≤ (k : ℝ) then binPMF #(setH m) (edgeProb α (2 * m)) k else 0) := by
+      binExp #(setH m) (edgeProb α (2 * m)) fun k => if x ≤ k then 1 else 0 := by
   have hp := edgeProb_mem_Icc hα (2 * m)
   have hq := edgeProb_mem_Icc (le_refl (0 : ℝ)) (2 * m)
   set S := insert v ((setH m).erase j) with hSdef
@@ -599,75 +428,24 @@ private theorem lb_degree_tail_le {α : ℝ} (hα : 0 ≤ α) {m : ℕ} {j v : F
     rw [hSdef, card_insert_of_notMem hvS, card_erase_of_mem hj]
     have := card_pos.2 ⟨j, hj⟩
     omega
-  have hjA := lb_setH_subset m hj
+  have hjA := setH_subset_commA m hj
   have hSA : ∀ u ∈ S, stdLabelling m u = stdLabelling m j := by
     intro u hu
     have huA : u ∈ commA m := by
       rcases mem_insert.1 hu with rfl | h
       · exact hv
-      · exact lb_setH_subset m (mem_erase.1 h).2
+      · exact setH_subset_commA m (mem_erase.1 h).2
     simp only [commA, mem_filter, mem_univ, true_and] at huA hjA
     rw [huA, hjA]
   have hmono : ∀ G : SimpleGraph (Fin (2 * m)), nbrsIn G j (setH m) ≤ nbrsIn G j S := by
     intro G
     rw [hSdef, lb_nbrsIn_insert G j v hvS, lb_nbrsIn_self_erase G j hj]
     omega
-  have h0 : binPMF 0 (edgeProb 0 (2 * m)) 0 = 1 := by simp [binPMF]
   calc stdProb α 0 m (fun G => x ≤ (nbrsIn G j (setH m) : ℝ))
       ≤ condProb (edgeProb α (2 * m)) (edgeProb 0 (2 * m)) (stdLabelling m)
-          (fun G => (fun (k : ℕ) (_ : ℕ) => x ≤ (k : ℝ)) #{u ∈ S | G.Adj j u}
-            #{u ∈ (∅ : Finset (Fin (2 * m))) | G.Adj j u}) :=
+          (fun G => x ≤ (nbrsIn G j S : ℝ)) :=
         condProb_mono hp hq _ fun G hG => le_trans hG (by exact_mod_cast hmono G)
-    _ = ∑ k ∈ range (#S + 1), ∑ l ∈ range (#(∅ : Finset (Fin (2 * m))) + 1),
-          if x ≤ (k : ℝ) then binPMF #S (edgeProb α (2 * m)) k *
-            binPMF #(∅ : Finset (Fin (2 * m))) (edgeProb 0 (2 * m)) l else 0 :=
-        condProb_nbrs _ j S ∅ hjS hSA (by simp) (fun (k : ℕ) (_ : ℕ) => x ≤ (k : ℝ))
-    _ = _ := by
-        rw [hcard]
-        simp only [card_empty, zero_add, range_one, sum_singleton, h0, mul_one]
-
-open MeasureTheory ProbabilityTheory in
-/-- The multiplicative Chernoff bound in the form of the proof of Lemma 10: with `μ = N p` and
-`t = x / μ > 1`, `P(Bin(N, p) ≥ x) ≤ (e^{t - 1} / t^t)^μ ≤ (e^t / t^t)^μ = (t / e)^{-x}`. -/
-private theorem lb_binomial_tail_le {N : ℕ} {p x : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
-    (hμ : 0 < N * p) (hx : N * p < x) :
-    ∑ k ∈ range (N + 1), (if x ≤ (k : ℝ) then binPMF N p k else 0) ≤
-      exp (x - x * log (x / (N * p))) := by
-  set pI : unitInterval := ⟨p, hp⟩ with hpI
-  set t := x / (N * p) with ht
-  have ht1 : 1 < t := (one_lt_div hμ).2 hx
-  have ht0 : 0 < t := by linarith
-  have htx : t * (N * p) = x := div_mul_cancel₀ x hμ.ne'
-  have h1 : ∑ k ∈ range (N + 1), (if x ≤ (k : ℝ) then binPMF N p k else 0) ≤
-      (binomial N pI).real {k : ℕ | t * (N * (pI : ℝ)) ≤ k} := by
-    rw [← sum_filter]
-    have e : ∀ k ∈ filter (fun k : ℕ => x ≤ (k : ℝ)) (range (N + 1)),
-        binPMF N p k = (binomial N pI).real {k} := by
-      intro k _
-      rw [binomial_real_singleton]
-      rfl
-    rw [sum_congr rfl e, sum_measureReal_singleton]
-    refine measureReal_mono ?_ (measure_ne_top _ _)
-    intro k hk
-    simp only [coe_filter, Set.mem_ofPred_eq] at hk ⊢
-    change t * (N * p) ≤ k
-    rw [htx]
-    exact hk.2
-  have h2 := External.MitzenmacherUpfal2005.chernoff_binomial N pI ht1
-  have h3 : (exp (t - 1) / t ^ t) ^ (N * (pI : ℝ)) = exp ((t - 1 - t * log t) * (N * p)) := by
-    have hb : 0 < exp (t - 1) / t ^ t := div_pos (exp_pos _) (rpow_pos_of_pos ht0 t)
-    rw [rpow_def_of_pos hb, log_div (exp_pos _).ne' (rpow_pos_of_pos ht0 t).ne', log_exp,
-      log_rpow ht0]
-  calc _ ≤ _ := h1
-    _ ≤ _ := h2
-    _ = _ := h3
-    _ ≤ exp (x - x * log t) := by
-        apply exp_le_exp.2
-        have : (t - 1 - t * log t) * (N * p) = x - N * p - x * log t := by
-          rw [← htx]
-          ring
-        rw [this]
-        linarith
+    _ = _ := by rw [← hcard]; exact condProb_card_nbrs _ _ _ hjS hSA fun k => x ≤ (k : ℝ)
 
 /-- The arithmetic of the proof of Lemma 10: with `L = log n`, `δ = L / log L`, `|H| ≤ n`,
 `|H| ≤ 2n / L³` and `μ = |H| α L / n ≤ 2α / L²`, `|H| (t / e)^{-δ} ≤ exp(-(2 - η) L)` for
@@ -760,8 +538,8 @@ theorem lemma10_rate {α : ℝ} (hα : 0 ≤ α) (β : ℝ) {η : ℝ} (hη : 0 
   rw [hnot] at hadd
   have hunion := condProb_exists_le hp hq (stdLabelling m) (setH m)
     (fun j G => deltaN (2 * m) ≤ (nbrsIn G j (setH m) : ℝ))
-  set B := ∑ k ∈ range (#(setH m) + 1),
-    (if deltaN (2 * m) ≤ (k : ℝ) then binPMF #(setH m) (edgeProb α (2 * m)) k else 0) with hB
+  set B := binExp #(setH m) (edgeProb α (2 * m)) fun k => if deltaN (2 * m) ≤ k then 1 else 0
+    with hB
   have hj : ∀ j ∈ setH m, condProb (edgeProb α (2 * m)) (edgeProb 0 (2 * m)) (stdLabelling m)
       (fun G => deltaN (2 * m) ≤ (nbrsIn G j (setH m) : ℝ)) ≤ B :=
     fun j hj => lb_degree_tail_le hα hj hvA hvH _
@@ -811,7 +589,7 @@ theorem lemma10_rate {α : ℝ} (hα : 0 ≤ α) (β : ℝ) {η : ℝ} (hη : 0 
         have := log_le_sub_one_of_pos (by linarith : (0 : ℝ) < L)
         linarith
       linarith
-    have hB := lb_binomial_tail_le hp hμ0 hμδ
+    have hB := binExp_tail_le_of_le hp le_rfl hμ0 le_rfl hμδ
     have hrate' : log (log L) + log (2 * α) + 1 ≤ η * log L :=
       le_trans (by linarith [le_max_right (2 * α) (log (2 * α) + 1)]) hrate
     have key := lb_rate_arith hn hLdef hL1 hh0 hhn hhle hα0 hrate'
@@ -823,12 +601,8 @@ theorem lemma10_rate {α : ℝ} (hα : 0 ≤ α) (β : ℝ) {η : ℝ} (hη : 0 
   · -- `α = 0`: there is no edge inside `A`
     have hp0 : edgeProb α (2 * m) = 0 := by simp [← hα0, edgeProb]
     have hB0 : B = 0 := by
-      rw [hB]
-      refine sum_eq_zero fun k _ => ?_
-      rcases Nat.eq_zero_or_pos k with rfl | hk
-      · simp [not_le.2 hδ0]
-      · rw [hp0]
-        simp [binPMF, zero_pow hk.ne']
+      rw [hB, hp0, binExp_zero_right]
+      simp [not_le.2 hδ0]
     rw [hB0, mul_zero]
     exact (exp_pos _).le
 
@@ -860,196 +634,24 @@ theorem lemma2 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β ≤ α) :
   have himp : condProb (edgeProb α (2 * m)) (edgeProb β (2 * m)) (stdLabelling m)
       (fun G => EventDelta m G ∧ EventFH m G) ≤ stdProb α β m (EventFA m) :=
     condProb_mono hp hq _ fun G hG =>
-      eventDelta_and_eventFH_imp G (lb_setH_subset m) hG.1 hG.2
+      eventDelta_and_eventFH_imp G (setH_subset_commA m) hG.1 hG.2
   refine lemma1 hβ hβα hm ?_
   unfold stdProb at *
   linarith
 
 /-! ### Lemma 3: the independence of the `F_H^{(j)}` -/
 
-open Classical in
-/-- Two events that depend on the edges among disjoint sets of pairs are independent. -/
-private theorem lb_condProb_and {n : ℕ} (p q : ℝ) (σ : Fin n → Bool) {S T : Finset (Fin n × Fin n)}
-    (hS : S ⊆ pairs n) (hT : T ⊆ pairs n) (hST : Disjoint S T)
-    (Φ Ψ : Finset (Fin n × Fin n) → Prop) :
-    condProb p q σ (fun G => Φ (edgePairs G ∩ S) ∧ Ψ (edgePairs G ∩ T)) =
-      condProb p q σ (fun G => Φ (edgePairs G ∩ S)) *
-        condProb p q σ (fun G => Ψ (edgePairs G ∩ T)) := by
-  have hU : S ∪ T ⊆ pairs n := union_subset hS hT
-  have h1 : (fun G => Φ (edgePairs G ∩ S) ∧ Ψ (edgePairs G ∩ T)) =
-      fun G => (fun c => Φ (c ∩ S) ∧ Ψ (c ∩ T)) (edgePairs G ∩ (S ∪ T)) := by
-    funext G
-    simp only [inter_assoc, union_inter_cancel_left, union_inter_cancel_right]
-  rw [h1, lb_condProb_marginal p q σ hU (fun c => Φ (c ∩ S) ∧ Ψ (c ∩ T)),
-    lb_condProb_marginal p q σ hS, lb_condProb_marginal p q σ hT, sum_powerset_union hST,
-    sum_mul_sum]
-  refine sum_congr rfl fun a ha => sum_congr rfl fun b hb => ?_
-  rw [mem_powerset] at ha hb
-  have haT : a ∩ T = ∅ := disjoint_iff_inter_eq_empty.1 (disjoint_of_subset_left ha hST)
-  have hbS : b ∩ S = ∅ :=
-    disjoint_iff_inter_eq_empty.1 (disjoint_of_subset_left hb hST.symm)
-  rw [union_inter_distrib_right, union_inter_distrib_right, inter_eq_left.2 ha,
-    inter_eq_left.2 hb, haT, hbS, union_empty, empty_union,
-    subsetWeight_union _ hST ha hb]
-  by_cases h1 : Φ a <;> by_cases h2 : Ψ b <;> simp [h1, h2]
-
-open Classical in
-/-- Events that depend on the edges among pairwise disjoint sets of pairs are independent. -/
-private theorem lb_condProb_forall {n : ℕ} (p q : ℝ) (σ : Fin n → Bool) {ι : Type*} [DecidableEq ι]
-    (s : Finset ι) (P : ι → Finset (Fin n × Fin n)) (hP : ∀ i ∈ s, P i ⊆ pairs n)
-    (hdisj : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → Disjoint (P i) (P j))
-    (Φ : ι → Finset (Fin n × Fin n) → Prop) :
-    condProb p q σ (fun G => ∀ i ∈ s, Φ i (edgePairs G ∩ P i)) =
-      ∏ i ∈ s, condProb p q σ (fun G => Φ i (edgePairs G ∩ P i)) := by
-  induction s using Finset.induction_on with
-  | empty =>
-    simp only [notMem_empty, IsEmpty.forall_iff, implies_true, prod_empty]
-    exact lb_condProb_true p q σ
-  | insert a s ha ih =>
-    have hPs : ∀ i ∈ s, P i ⊆ pairs n := fun i hi => hP i (mem_insert_of_mem hi)
-    have hds : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → Disjoint (P i) (P j) := fun i hi j hj =>
-      hdisj i (mem_insert_of_mem hi) j (mem_insert_of_mem hj)
-    have hU : s.biUnion P ⊆ pairs n := biUnion_subset.2 hPs
-    have hdU : Disjoint (P a) (s.biUnion P) := by
-      rw [disjoint_biUnion_right]
-      intro i hi
-      exact hdisj a (mem_insert_self a s) i (mem_insert_of_mem hi)
-        (fun h => ha (h ▸ hi))
-    have hinter : ∀ (c : Finset (Fin n × Fin n)), ∀ i ∈ s, c ∩ s.biUnion P ∩ P i = c ∩ P i := by
-      intro c i hi
-      rw [inter_assoc, inter_eq_right.2 (subset_biUnion_of_mem P hi)]
-    have h1 : (fun G => ∀ i ∈ insert a s, Φ i (edgePairs G ∩ P i)) =
-        fun G => Φ a (edgePairs G ∩ P a) ∧
-          (fun c => ∀ i ∈ s, Φ i (c ∩ P i)) (edgePairs G ∩ s.biUnion P) := by
-      funext G
-      apply propext
-      simp only [forall_mem_insert]
-      constructor
-      · rintro ⟨h1, h2⟩
-        exact ⟨h1, fun i hi => by rw [hinter _ i hi]; exact h2 i hi⟩
-      · rintro ⟨h1, h2⟩
-        exact ⟨h1, fun i hi => by rw [← hinter _ i hi]; exact h2 i hi⟩
-    have h2 : (fun G => (fun c => ∀ i ∈ s, Φ i (c ∩ P i)) (edgePairs G ∩ s.biUnion P)) =
-        fun G => ∀ i ∈ s, Φ i (edgePairs G ∩ P i) := by
-      funext G
-      apply propext
-      constructor
-      · intro h i hi; rw [← hinter _ i hi]; exact h i hi
-      · intro h i hi; rw [hinter _ i hi]; exact h i hi
-    rw [h1, lb_condProb_and p q σ (hP a (mem_insert_self a s)) hU hdU (Φ a)
-      (fun c => ∀ i ∈ s, Φ i (c ∩ P i)), prod_insert ha, h2, ih hPs hds]
-
-/-- Two sorted pairs are equal only when the pairs are equal as sets. -/
-private theorem lb_sortPair_eq {n : ℕ} {a b c d : Fin n} (h : sortPair a b = sortPair c d) :
-    (a = c ∧ b = d) ∨ (a = d ∧ b = c) := by
-  unfold sortPair at h
-  split_ifs at h <;> simp only [Prod.mk.injEq] at h <;> tauto
-
-/-- A permutation of the vertices that preserves the labelling preserves the probabilities. -/
-private theorem lb_condProb_map {n : ℕ} (p q : ℝ) (σ : Fin n → Bool) (ς : Equiv.Perm (Fin n))
-    (hς : σ ∘ ς.symm = σ) (E : SimpleGraph (Fin n) → Prop) :
-    condProb p q σ (fun G => E (G.map ς.toEmbedding)) = condProb p q σ E := by
-  classical
-  let eG : SimpleGraph (Fin n) ≃ SimpleGraph (Fin n) :=
-    { toFun := fun H => H.map ς.toEmbedding
-      invFun := fun H => H.map ς.symm.toEmbedding
-      left_inv := fun H => by
-        simp only [SimpleGraph.map_map]
-        convert SimpleGraph.map_id (G := H)
-        funext v; simp
-      right_inv := fun H => by
-        simp only [SimpleGraph.map_map]
-        convert SimpleGraph.map_id (G := H)
-        funext v; simp }
-  unfold condProb
-  refine Fintype.sum_equiv eG _ _ fun G => ?_
-  change (if E (G.map ς.toEmbedding) then graphProb p q σ G else 0) =
-    if E (G.map ς.toEmbedding) then graphProb p q σ (G.map ς.toEmbedding) else 0
-  have h := graphProb_perm p q σ ς G
-  rw [hς] at h
-  rw [h]
-
-/-- The pairs between `j` and `(A \ H) ∪ B`, on which `F_H^{(j)}` depends. -/
-private noncomputable def lb_pairsFH (m : ℕ) (j : Fin (2 * m)) :
-    Finset (Fin (2 * m) × Fin (2 * m)) :=
-  ((commA m \ setH m) ∪ commB m).image (sortPair j)
-
-/-- A vertex of `(A \ H) ∪ B` is not a vertex `j` of `H`. -/
-private theorem lb_notMem_of_mem_setH {m : ℕ} (hH : setH m ⊆ commA m) {j u : Fin (2 * m)}
-    (hj : j ∈ setH m) (hu : u ∈ (commA m \ setH m) ∪ commB m) : u ≠ j := by
-  rintro rfl
-  rcases mem_union.1 hu with h | h
-  · exact (mem_sdiff.1 h).2 hj
-  · have h1 := hH hj
-    simp only [commA, commB, mem_filter, mem_univ, true_and] at h h1
-    rw [h1] at h; exact absurd h (by simp)
-
-/-- The pairs of `F_H^{(j)}` are pairs `u < v`. -/
-private theorem lb_pairsFH_subset {m : ℕ} (hH : setH m ⊆ commA m) {j : Fin (2 * m)}
-    (hj : j ∈ setH m) :
-    lb_pairsFH m j ⊆ pairs (2 * m) := by
-  intro x hx
-  obtain ⟨u, hu, rfl⟩ := mem_image.1 hx
-  exact sortPair_mem_pairs (lb_notMem_of_mem_setH hH hj hu).symm
-
-/-- For `j ≠ j'` in `H`, `F_H^{(j)}` and `F_H^{(j')}` depend on disjoint sets of pairs: a pair
-`{j, u}` with `u ∉ H` is not a pair `{j', u'}` with `u' ∉ H`. -/
-private theorem lb_pairsFH_disjoint {m : ℕ} {j j' : Fin (2 * m)} (hj' : j' ∈ setH m)
-    (hne : j ≠ j') : Disjoint (lb_pairsFH m j) (lb_pairsFH m j') := by
-  rw [disjoint_left]
-  intro x hx hx'
-  obtain ⟨u, hu, rfl⟩ := mem_image.1 hx
-  obtain ⟨u', hu', he⟩ := mem_image.1 hx'
-  have huH : ∀ v ∈ (commA m \ setH m) ∪ commB m, v ∉ setH m := by
-    intro v hv hvH
-    rcases mem_union.1 hv with h | h
-    · exact (mem_sdiff.1 h).2 hvH
-    · have : v.val < m := by
-        simp only [setH, mem_filter, mem_univ, true_and] at hvH
-        exact lt_of_lt_of_le hvH (min_le_left _ _)
-      simp only [commB, stdLabelling, mem_filter, mem_univ, true_and,
-        decide_eq_false_iff_not] at h
-      exact h this
-  rcases lb_sortPair_eq he with h | h
-  · exact hne h.1.symm
-  · exact huH u hu (h.1 ▸ hj')
-
-open Classical in
-/-- `F_H^{(j)}` as an event on the edges among the pairs of `lb_pairsFH m j`. -/
-private theorem lb_eventFHj_iff {m : ℕ} (hH : setH m ⊆ commA m) {j : Fin (2 * m)} (hj : j ∈ setH m)
-    (G : SimpleGraph (Fin (2 * m))) :
-    EventFHj m j G ↔
-      (#{u ∈ commA m \ setH m | sortPair j u ∈ edgePairs G ∩ lb_pairsFH m j} : ℝ) +
-          deltaN (2 * m) ≤ #{u ∈ commB m | sortPair j u ∈ edgePairs G ∩ lb_pairsFH m j} := by
-  have key : ∀ u ∈ (commA m \ setH m) ∪ commB m,
-      sortPair j u ∈ edgePairs G ∩ lb_pairsFH m j ↔ G.Adj j u := by
-    intro u hu
-    have hne := lb_notMem_of_mem_setH hH hj hu
-    rw [mem_inter, mem_edgePairs, adj_sortPair]
-    constructor
-    · exact fun h => h.1.2
-    · intro h
-      exact ⟨⟨mem_pairs.1 (sortPair_mem_pairs hne.symm), h⟩, mem_image_of_mem _ hu⟩
-  unfold EventFHj nbrsIn
-  rw [filter_congr fun u hu => key u (mem_union_left _ hu),
-    filter_congr fun u hu => key u (mem_union_right _ hu)]
-
 /-- Exchanging `j` and `j'` moves the neighbours of `j'` in a set avoiding both to `j`. -/
 private theorem lb_nbrsIn_map_swap {n : ℕ} (G : SimpleGraph (Fin n)) {j j' : Fin n}
     {S : Finset (Fin n)} (hj : j ∉ S) (hj' : j' ∉ S) :
     nbrsIn (G.map (Equiv.swap j j').toEmbedding) j S = nbrsIn G j' S := by
-  unfold nbrsIn
-  congr 1
-  ext u
-  simp only [mem_filter]
-  refine and_congr_right fun hu => ?_
-  have hu1 : u ≠ j := fun h => hj (h ▸ hu)
-  have hu2 : u ≠ j' := fun h => hj' (h ▸ hu)
-  have h := SimpleGraph.map_adj_apply (G := G) (f := (Equiv.swap j j').toEmbedding) (a := j')
-    (b := u)
-  simp only [Equiv.coe_toEmbedding, Equiv.swap_apply_right,
-    Equiv.swap_apply_of_ne_of_ne hu1 hu2] at h
-  exact h
+  have hS : S.map (Equiv.swap j j').toEmbedding = S := by
+    refine map_eq_of_subset fun u hu => ?_
+    obtain ⟨v, hv, rfl⟩ := mem_map.1 hu
+    have h1 : v ≠ j := fun h => hj (h ▸ hv)
+    have h2 : v ≠ j' := fun h => hj' (h ▸ hv)
+    rwa [Equiv.coe_toEmbedding, Equiv.swap_apply_of_ne_of_ne h1 h2]
+  simpa [hS] using lb_nbrsIn_map G (Equiv.swap j j') j' S
 
 /-- The events `F_H^{(j)}`, `j ∈ H`, have the same probability. -/
 private theorem lb_stdProb_eventFHj_eq (α β : ℝ) {m : ℕ} (hH : setH m ⊆ commA m)
@@ -1068,19 +670,16 @@ private theorem lb_stdProb_eventFHj_eq (α β : ℝ) {m : ℕ} (hH : setH m ⊆ 
     · subst hv2; simp [h1, h2]
     rw [Equiv.swap_apply_of_ne_of_ne hv1 hv2]
   have hS : ∀ k ∈ setH m, k ∉ (commA m \ setH m) := fun k hk h => (mem_sdiff.1 h).2 hk
-  have hB : ∀ k ∈ setH m, k ∉ commB m := fun k hk h => by
-    have h1 := hH hk
-    simp only [commA, commB, mem_filter, mem_univ, true_and] at h h1
-    rw [h1] at h; exact absurd h (by simp)
-  have hev : ∀ G, EventFHj m j (G.map ς.toEmbedding) ↔ EventFHj m j' G := by
-    intro G
-    unfold EventFHj
-    rw [lb_nbrsIn_map_swap G (hS j hj) (hS j' hj'), lb_nbrsIn_map_swap G (hB j hj) (hB j' hj')]
-  unfold stdProb
-  rw [← lb_condProb_map _ _ _ ς hςσ (EventFHj m j)]
+  have hB : ∀ k ∈ setH m, k ∉ commB m := fun k hk =>
+    disjoint_left.1 (disjoint_commA_commB m) (hH hk)
+  have h := condProb_perm (edgeProb α (2 * m)) (edgeProb β (2 * m)) (stdLabelling m) ς
+    (EventFHj m j)
+  rw [hςσ] at h
+  rw [stdProb, stdProb, h]
   congr 1
   funext G
-  exact propext (hev G).symm
+  rw [EventFHj, EventFHj, lb_nbrsIn_map_swap G (hS j hj) (hS j' hj'),
+    lb_nbrsIn_map_swap G (hB j hj) (hB j' hj')]
 
 /-- "The `F_H^{(i)}` are independent and identically distributed" (proof of Lemma 3):
 `P(F_H) = 1 - (1 - ρ(n))^{|H|}`, where `ρ(n) = P(F_H^{(j)})` for any `j ∈ H`. -/
@@ -1088,40 +687,40 @@ theorem stdProb_eventFH (α β : ℝ) {m : ℕ} (hH : setH m ⊆ commA m) (j : F
     (hj : j ∈ setH m) :
     stdProb α β m (EventFH m) = 1 - (1 - stdProb α β m (EventFHj m j)) ^ #(setH m) := by
   classical
-  have hadd := lb_condProb_add_not (edgeProb α (2 * m)) (edgeProb β (2 * m)) (stdLabelling m)
+  -- `F_H^{(k)}` depends on the pairs between `k` and `(A \ H) ∪ B`
+  set T := (commA m \ setH m) ∪ commB m with hT
+  have hTH : ∀ v ∈ T, v ∉ setH m := fun v hv hvH => by
+    rcases mem_union.1 hv with h | h
+    · exact (mem_sdiff.1 h).2 hvH
+    · exact disjoint_left.1 (disjoint_commA_commB m) (hH hvH) h
+  have hdisj : ∀ k ∈ setH m, ∀ k' ∈ setH m, k ≠ k' →
+      Disjoint (pairsBetween {k} T) (pairsBetween {k'} T) := by
+    intro k _ k' hk' hne
+    rw [disjoint_left]
+    intro x hx hx'
+    simp only [mem_pairsBetween, mem_singleton] at hx hx'
+    rcases hx.2 with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rcases hx'.2 with ⟨h3, h4⟩ | ⟨h3, h4⟩
+    · exact hne (h1.symm.trans h3)
+    · exact hTH _ h2 (h4 ▸ hk')
+    · exact hTH _ h1 (h3 ▸ hk')
+    · exact hne (h2.symm.trans h4)
+  have hind := condProb_forall_of_disjoint (edgeProb α (2 * m)) (edgeProb β (2 * m))
+    (stdLabelling m) (setH m) (fun k => pairsBetween {k} T) (fun _ _ => pairsBetween_subset _ _)
+    hdisj (fun k G => ¬ EventFHj m k G) fun k _ G G' h => by
+      unfold EventFHj nbrsIn
+      rw [filter_congr fun u hu => adj_iff_of_agree h (mem_singleton_self k) (mem_union_left _ hu),
+        filter_congr fun u hu => adj_iff_of_agree h (mem_singleton_self k) (mem_union_right _ hu)]
+  have hnot : (fun G => ¬ EventFH m G) = fun G => ∀ k ∈ setH m, ¬ EventFHj m k G := by
+    funext G; simp [EventFH]
+  have hadd := condProb_add_condProb_not (edgeProb α (2 * m)) (edgeProb β (2 * m)) (stdLabelling m)
     (EventFH m)
-  have hnot : (fun G => ¬ EventFH m G) = fun G => ∀ k ∈ setH m,
-      (fun c => ¬ ((#{u ∈ commA m \ setH m | sortPair k u ∈ c} : ℝ) +
-          deltaN (2 * m) ≤ #{u ∈ commB m | sortPair k u ∈ c})) (edgePairs G ∩ lb_pairsFH m k) := by
-    funext G
-    apply propext
-    unfold EventFH
-    simp only [not_exists, not_and]
-    constructor
-    · intro h k hk; have := h k hk; rwa [lb_eventFHj_iff hH hk] at this
-    · intro h k hk; rw [lb_eventFHj_iff hH hk]; exact h k hk
-  rw [hnot, lb_condProb_forall _ _ _ (setH m) (lb_pairsFH m)
-    (fun k hk => lb_pairsFH_subset hH hk)
-    (fun _ _ k' hk' hne => lb_pairsFH_disjoint hk' hne)
-    (fun k c => ¬ ((#{u ∈ commA m \ setH m | sortPair k u ∈ c} : ℝ) +
-          deltaN (2 * m) ≤ #{u ∈ commB m | sortPair k u ∈ c}))] at hadd
   have hfac : ∀ k ∈ setH m, condProb (edgeProb α (2 * m)) (edgeProb β (2 * m)) (stdLabelling m)
-      (fun G => (fun c => ¬ ((#{u ∈ commA m \ setH m | sortPair k u ∈ c} : ℝ) +
-          deltaN (2 * m) ≤ #{u ∈ commB m | sortPair k u ∈ c})) (edgePairs G ∩ lb_pairsFH m k)) =
-        1 - stdProb α β m (EventFHj m j) := by
+      (fun G => ¬ EventFHj m k G) = 1 - stdProb α β m (EventFHj m j) := by
     intro k hk
-    have h1 := lb_condProb_add_not (edgeProb α (2 * m)) (edgeProb β (2 * m)) (stdLabelling m)
-      (EventFHj m k)
-    have h2 : (fun G => ¬ EventFHj m k G) = fun G => (fun c => ¬ ((#{u ∈ commA m \ setH m |
-        sortPair k u ∈ c} : ℝ) + deltaN (2 * m) ≤ #{u ∈ commB m | sortPair k u ∈ c}))
-          (edgePairs G ∩ lb_pairsFH m k) := by
-      funext G
-      exact propext (not_congr (lb_eventFHj_iff hH hk G))
-    rw [h2] at h1
-    have h3 := lb_stdProb_eventFHj_eq α β hH hj hk
-    unfold stdProb at h3 ⊢
-    linarith
-  rw [prod_congr rfl hfac, prod_const] at hadd
+    rw [← lb_stdProb_eventFHj_eq α β hH hj hk, stdProb]
+    linarith [condProb_add_condProb_not (edgeProb α (2 * m)) (edgeProb β (2 * m))
+      (stdLabelling m) (EventFHj m k)]
+  rw [hnot, hind, prod_congr rfl hfac, prod_const] at hadd
   unfold stdProb at hadd ⊢
   linarith
 
@@ -1152,7 +751,7 @@ theorem lemma3 {α β : ℝ} (hβ : 0 ≤ β) (hβα : β ≤ α) :
   have hj : j ∈ setH m := by
     simp only [setH, mem_filter, mem_univ, true_and, j, lt_min_iff]
     omega
-  rw [stdProb_eventFH α β (lb_setH_subset m) j hj]
+  rw [stdProb_eventFH α β (setH_subset_commA m) j hj]
   set ρ := stdProb α β m (EventFHj m j) with hρdef
   have hρj := hρ j hj
   have hρ1 : ρ ≤ 1 := condProb_le_one hp hq _ _
@@ -1200,126 +799,25 @@ theorem eq7 (α β : ℝ) {m : ℕ} (hH : setH m ⊆ commA m)
     rw [hu', hjA]
   have hjS : j ∉ commA m \ setH m := fun h => (mem_sdiff.1 h).2 hj
   have hcardA : #(commA m \ setH m) = m - #(setH m) := by
-    rw [card_sdiff_of_subset hH]
-    congr 1
-    simp only [commA, stdLabelling, decide_eq_true_eq]
-    rw [Fin.card_filter_val_lt]; omega
-  have hcardB : #(commB m) = m := by
-    simp only [commB, stdLabelling, decide_eq_false_iff_not, not_lt]
-    have h := card_filter_add_card_filter_not (s := (univ : Finset (Fin (2 * m))))
-      (fun v : Fin (2 * m) => v.val < m)
-    rw [Fin.card_filter_val_lt, card_univ, Fintype.card_fin] at h
-    simp only [not_lt] at h
-    omega
+    rw [card_sdiff_of_subset hH, card_commA]
   unfold stdProb EventFHj nbrsIn
   rw [condProb_nbrs (stdLabelling m) j
     (commA m \ setH m) (commB m) hjS hAA hAB (fun k l => (k : ℝ) + deltaN (2 * m) ≤ l),
-    hcardA, hcardB]
+    hcardA, card_commB]
   unfold tailTgen
   refine sum_congr rfl fun k _ => sum_congr rfl fun l _ => ?_
   congr 1
   apply propext
   constructor <;> intro h <;> linarith
 
-/-- The binomial probabilities are nonnegative for `0 ≤ p ≤ 1`. -/
-private theorem lb_binPMF_nonneg {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (N k : ℕ) :
-    0 ≤ binPMF N p k := by
-  have h1 : 0 ≤ 1 - p := by linarith [hp.2]
-  unfold binPMF
-  have := hp.1
-  positivity
-
-/-- Pascal's rule for the binomial probabilities: `Bin(n + 1, p)` is `Bin(n, p)` plus one more
-`Bernoulli(p)` variable. -/
-private theorem lb_binPMF_succ_succ (n k : ℕ) (p : ℝ) :
-    binPMF (n + 1) p (k + 1) = p * binPMF n p k + (1 - p) * binPMF n p (k + 1) := by
-  unfold binPMF
-  rw [Nat.choose_succ_succ', Nat.cast_add, Nat.add_sub_add_right]
-  rcases le_or_gt (k + 1) n with h | h
-  · have e : n - k = n - (k + 1) + 1 := by omega
-    rw [e, pow_succ, pow_succ]
-    ring
-  · rw [Nat.choose_eq_zero_of_lt h]
-    ring
-
-/-- `P(Bin(n + 1, p) = 0) = (1 - p) P(Bin(n, p) = 0)`. -/
-private theorem lb_binPMF_zero (n : ℕ) (p : ℝ) : binPMF (n + 1) p 0 = (1 - p) * binPMF n p 0 := by
-  simp [binPMF, pow_succ]
-  ring
-
-/-- Adding one `Bernoulli(p)` variable to `W` does not increase `P(W ≤ c)`: for a set `P` of
-values closed under going down. -/
-private theorem lb_sum_binPMF_succ_le {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (P : ℕ → Prop)
-    [DecidablePred P] (hP : ∀ k, P (k + 1) → P k) (n : ℕ) :
-    ∑ k ∈ range (n + 1 + 1), (if P k then binPMF (n + 1) p k else 0) ≤
-      ∑ k ∈ range (n + 1), (if P k then binPMF n p k else 0) := by
-  set F := ∑ k ∈ range (n + 1), (if P k then binPMF n p k else 0) with hF
-  have h1p : 0 ≤ 1 - p := by linarith [hp.2]
-  have hlast : binPMF n p (n + 1) = 0 := by
-    simp [binPMF]
-  have hF' : ∑ k ∈ range (n + 1), (if P (k + 1) then binPMF n p (k + 1) else 0) +
-      (if P 0 then binPMF n p 0 else 0) = F := by
-    rw [← sum_range_succ' (fun k => if P k then binPMF n p k else 0), sum_range_succ, hlast]
-    simp [hF]
-  have hdown : ∑ k ∈ range (n + 1), (if P (k + 1) then binPMF n p k else 0) ≤ F := by
-    refine sum_le_sum fun k _ => ?_
-    by_cases h : P (k + 1)
-    · simp [h, hP k h]
-    · simp only [h, ite_false]
-      split_ifs
-      · exact lb_binPMF_nonneg hp n k
-      · exact le_rfl
-  rw [sum_range_succ']
-  calc ∑ k ∈ range (n + 1), (if P (k + 1) then binPMF (n + 1) p (k + 1) else 0) +
-        (if P 0 then binPMF (n + 1) p 0 else 0)
-      = p * ∑ k ∈ range (n + 1), (if P (k + 1) then binPMF n p k else 0) +
-          (1 - p) * (∑ k ∈ range (n + 1), (if P (k + 1) then binPMF n p (k + 1) else 0) +
-            (if P 0 then binPMF n p 0 else 0)) := by
-        rw [mul_add, mul_sum, mul_sum, ← add_assoc, ← sum_add_distrib]
-        congr 1
-        · refine sum_congr rfl fun k _ => ?_
-          rw [lb_binPMF_succ_succ]
-          split_ifs <;> ring
-        · rw [lb_binPMF_zero]
-          split_ifs <;> ring
-    _ ≤ p * F + (1 - p) * F := by
-        rw [hF']
-        gcongr
-        exact hp.1
-    _ = F := by ring
-
-/-- Removing some of the `W_i` does not decrease `P(W ≤ c)`. -/
-private theorem lb_sum_binPMF_add_le {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (P : ℕ → Prop)
-    [DecidablePred P] (hP : ∀ k, P (k + 1) → P k) (a : ℕ) : ∀ b : ℕ,
-    ∑ k ∈ range (a + b + 1), (if P k then binPMF (a + b) p k else 0) ≤
-      ∑ k ∈ range (a + 1), (if P k then binPMF a p k else 0)
-  | 0 => le_rfl
-  | b + 1 => (lb_sum_binPMF_succ_le hp P hP (a + b)).trans (lb_sum_binPMF_add_le hp P hP a b)
-
-/-- `T(N_z, N_w, p, q, ε) = ∑_l P(Z = l) P(W ≤ l - ε)`. -/
-private theorem lb_tailTgen_eq (Nz Nw : ℕ) (p q ε : ℝ) :
-    tailTgen Nz Nw p q ε = ∑ l ∈ range (Nz + 1), binPMF Nz q l *
-      ∑ k ∈ range (Nw + 1), (if ε ≤ (l : ℝ) - k then binPMF Nw p k else 0) := by
-  unfold tailTgen
-  rw [sum_comm]
-  refine sum_congr rfl fun l _ => ?_
-  rw [mul_sum]
-  refine sum_congr rfl fun k _ => ?_
-  split_ifs <;> ring
-
 /-- **Eq. (8)** (`eq:8`): removing some of the `W_i` does not decrease the probability, for
 `0 ≤ p ≤ 1`. -/
 theorem eq8 {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1) (N h : ℕ) (x : ℝ) :
     tailT N p q x ≤ tailTgen N (N - h) p q x := by
-  classical
-  unfold tailT
-  rw [lb_tailTgen_eq, lb_tailTgen_eq]
-  refine sum_le_sum fun l _ => mul_le_mul_of_nonneg_left ?_ (lb_binPMF_nonneg hq N l)
-  have hN : N = (N - h) + (N - (N - h)) := by omega
-  have key := lb_sum_binPMF_add_le hp (fun k => x ≤ (l : ℝ) - k)
-    (fun k hk => by push_cast at hk; linarith) (N - h) (N - (N - h))
-  rw [← hN] at key
-  exact key
+  rw [tailT, tailTgen_eq_binExp, tailTgen_eq_binExp]
+  refine binExp_mono hq fun l => binExp_le_of_ge hp (fun k k' hk => ?_) (Nat.sub_le N h)
+  have hk' : (k : ℝ) ≤ k' := by exact_mod_cast hk
+  split_ifs <;> linarith
 
 /-- The remark after Theorem 1 (`rt:beta0-isolated`): "if `β = 0`, recovery is possible if and
 only if there are no isolated nodes". Maximum likelihood fails when both communities have an
@@ -1374,159 +872,7 @@ private theorem lb_eventually_lt_exp {a : ℝ} (ha : a < 1) :
 
 section BetaZero
 
-open External.ErdosRenyi1959 (erGraphProb erProb tendsto_erProb_exists_isolated)
-
-/-- The probability of a graph in `G(N, p)` is its probability in the model with `p = q`. -/
-private theorem lb_erGraphProb_eq {N : ℕ} (p : ℝ) (σ : Fin N → Bool) (H : SimpleGraph (Fin N)) :
-    erGraphProb p H = graphProb p p σ H := by
-  unfold erGraphProb graphProb
-  refine prod_congr rfl fun u _ => prod_congr rfl fun v _ => ?_
-  rw [ite_self]
-
-/-- If `σ` is constant on the image of a strictly monotone map `e : Fin N → Fin n`, the graph
-that `G` induces on that image, `G.comap e`, is a `G(N, p)` graph. -/
-private theorem lb_condProb_comap {n N : ℕ} (p q : ℝ) (σ : Fin n → Bool) {e : Fin N → Fin n}
-    (he : StrictMono e) (hσ : ∀ i j, σ (e i) = σ (e j)) (E : SimpleGraph (Fin N) → Prop) :
-    condProb p q σ (fun G => E (G.comap e)) = erProb N p E := by
-  classical
-  set w := pairWeight p q σ with hw
-  set f : Fin N × Fin N → Fin n × Fin n := fun x => (e x.1, e x.2) with hf
-  have hfinj : Function.Injective f := fun x y h => by
-    simp only [hf, Prod.mk.injEq] at h
-    exact Prod.ext (he.injective h.1) (he.injective h.2)
-  set P := (pairs N).image f with hP
-  set R := pairs n \ P with hR
-  have hPsub : P ⊆ pairs n := by
-    intro x hx
-    obtain ⟨y, hy, rfl⟩ := mem_image.1 hx
-    exact mem_pairs.2 (he (mem_pairs.1 hy))
-  have hPeq : pairs n = P ∪ R := (union_sdiff_of_subset hPsub).symm
-  have hdisj : Disjoint P R := disjoint_sdiff
-  have hnotR : ∀ i j, (e i, e j) ∉ R := by
-    intro i j hm
-    obtain ⟨hm1, hm2⟩ := mem_sdiff.1 hm
-    exact hm2 (mem_image.2 ⟨(i, j), mem_pairs.2 (he.lt_iff_lt.1 (mem_pairs.1 hm1)), rfl⟩)
-  have hcomap : ∀ a ⊆ P, ∀ c ⊆ R,
-      (graphOfPairs (a ∪ c)).comap e = (graphOfPairs a).comap e := by
-    intro a _ c hc
-    ext i j
-    simp only [SimpleGraph.comap_adj, graphOfPairs, SimpleGraph.fromRel_adj, mem_union]
-    have h1 : (e i, e j) ∉ c := fun h => hnotR i j (hc h)
-    have h2 : (e j, e i) ∉ c := fun h => hnotR j i (hc h)
-    simp only [h1, h2, or_false]
-  have hcomap2 : ∀ b : Finset (Fin N × Fin N),
-      (graphOfPairs (b.image f)).comap e = graphOfPairs b := by
-    intro b
-    have key : ∀ u v, (e u, e v) ∈ b.image f ↔ (u, v) ∈ b := fun u v =>
-      hfinj.mem_finset_image (a := (u, v))
-    ext i j
-    simp only [SimpleGraph.comap_adj, graphOfPairs, SimpleGraph.fromRel_adj, key,
-      he.injective.ne_iff]
-  have hwP : ∀ x ∈ P, w x = p := by
-    intro x hx
-    obtain ⟨y, _, rfl⟩ := mem_image.1 hx
-    simp only [hw, pairWeight, hf, hσ y.1 y.2, ite_true]
-  unfold condProb erProb
-  rw [sum_graphs, sum_graphs]
-  calc ∑ s ∈ (pairs n).powerset, (if E ((graphOfPairs s).comap e) then
-          graphProb p q σ (graphOfPairs s) else 0)
-      = ∑ s ∈ (pairs n).powerset,
-          if E ((graphOfPairs s).comap e) then subsetWeight w (pairs n) s else 0 := by
-        refine sum_congr rfl fun s hs => ?_
-        rw [graphProb_graphOfPairs p q σ (mem_powerset.1 hs)]
-        rfl
-    _ = ∑ a ∈ P.powerset, ∑ c ∈ R.powerset,
-          if E ((graphOfPairs (a ∪ c)).comap e) then subsetWeight w (P ∪ R) (a ∪ c) else 0 := by
-        conv_lhs => rw [hPeq]
-        exact sum_powerset_union hdisj (fun s =>
-          if E ((graphOfPairs s).comap e) then subsetWeight w (P ∪ R) s else 0)
-    _ = ∑ a ∈ P.powerset, ∑ c ∈ R.powerset,
-          (if E ((graphOfPairs a).comap e) then subsetWeight w P a else 0) *
-            subsetWeight w R c := by
-        refine sum_congr rfl fun a ha => sum_congr rfl fun c hc => ?_
-        rw [mem_powerset] at ha hc
-        rw [hcomap a ha c hc, subsetWeight_union w hdisj ha hc]
-        split_ifs <;> simp
-    _ = ∑ a ∈ P.powerset, if E ((graphOfPairs a).comap e) then subsetWeight w P a else 0 := by
-        refine sum_congr rfl fun a _ => ?_
-        rw [← mul_sum, sum_subsetWeight, mul_one]
-    _ = ∑ b ∈ (pairs N).powerset, if E ((graphOfPairs (b.image f)).comap e) then
-          subsetWeight w P (b.image f) else 0 := by
-        rw [hP, powerset_image, sum_image fun x _ y _ hxy => image_injective hfinj hxy]
-    _ = ∑ b ∈ (pairs N).powerset,
-          if E (graphOfPairs b) then erGraphProb p (graphOfPairs b) else 0 := by
-        refine sum_congr rfl fun b hb => ?_
-        rw [mem_powerset] at hb
-        rw [hcomap2 b, subsetWeight_const hwP (image_subset_image hb),
-          lb_erGraphProb_eq p (fun _ => true), graphProb_graphOfPairs p p _ hb,
-          card_image_of_injective _ hfinj, hP, card_image_of_injective _ hfinj]
-        simp only [pairWeight, ite_self, prod_const, card_sdiff_of_subset hb]
-
-/-- The vertices of `A`: `i ↦ i`. -/
-private def lb_embA (m : ℕ) : Fin m → Fin (2 * m) := fun i => ⟨i, by omega⟩
-
-/-- The vertices of `B`: `i ↦ m + i`. -/
-private def lb_embB (m : ℕ) : Fin m → Fin (2 * m) := fun i => ⟨m + i, by omega⟩
-
-/-- The vertices of `A` are in increasing order. -/
-private theorem lb_embA_strictMono (m : ℕ) : StrictMono (lb_embA m) := fun i j h => by
-  simp only [lb_embA, Fin.mk_lt_mk]; exact h
-
-/-- The vertices of `B` are in increasing order. -/
-private theorem lb_embB_strictMono (m : ℕ) : StrictMono (lb_embB m) := fun i j h => by
-  simp only [lb_embB, Fin.mk_lt_mk]; exact Nat.add_lt_add_left h m
-
-/-- The vertices of `A` are labelled `true`. -/
-private theorem lb_std_embA (m : ℕ) (i : Fin m) : stdLabelling m (lb_embA m i) = true := by
-  simp [stdLabelling, lb_embA]
-
-/-- The vertices of `B` are labelled `false`. -/
-private theorem lb_std_embB (m : ℕ) (i : Fin m) : stdLabelling m (lb_embB m i) = false := by
-  simp [stdLabelling, lb_embB]
-
-/-- Every vertex of `A` is some `lb_embA m i`, and every vertex of `B` some `lb_embB m i`. -/
-private theorem lb_exists_emb {m : ℕ} (v : Fin (2 * m)) :
-    (stdLabelling m v = true → ∃ i, lb_embA m i = v) ∧
-      (stdLabelling m v = false → ∃ i, lb_embB m i = v) := by
-  constructor
-  · intro hv
-    simp only [stdLabelling, decide_eq_true_eq] at hv
-    exact ⟨⟨v.val, hv⟩, Fin.ext rfl⟩
-  · intro hv
-    simp only [stdLabelling, decide_eq_false_iff_not, not_lt] at hv
-    exact ⟨⟨v.val - m, by omega⟩, Fin.ext (by simp only [lb_embB]; omega)⟩
-
-/-- With `q = 0`, a graph of positive probability has no edge across the communities. -/
-private theorem lb_no_cross_of_graphProb_pos {n : ℕ} {p : ℝ} {σ : Fin n → Bool}
-    {G : SimpleGraph (Fin n)} (h : 0 < graphProb p 0 σ G) : ∀ u v, G.Adj u v → σ u = σ v := by
-  classical
-  intro u v huv
-  by_contra hne
-  have hpos : 0 < edgesIn G (outPairs σ) := by
-    unfold edgesIn
-    refine card_pos.2 ⟨sortPair u v, ?_⟩
-    simp only [outPairs, mem_filter]
-    refine ⟨⟨sortPair_mem_pairs (G.ne_of_adj huv), ?_⟩, (adj_sortPair G u v).2 huv⟩
-    unfold sortPair
-    split_ifs
-    · exact hne
-    · exact fun h => hne h.symm
-  rw [graphProb_eq_pow, zero_pow hpos.ne'] at h
-  simp at h
-
-/-- Monotonicity of probabilities up to the graphs of probability `0`. -/
-private theorem lb_condProb_le_of_imp {n : ℕ} {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
-    (hq : q ∈ Set.Icc (0 : ℝ) 1) (σ : Fin n → Bool) {E E' : SimpleGraph (Fin n) → Prop}
-    (h : ∀ G, E G → 0 < graphProb p q σ G → E' G) : condProb p q σ E ≤ condProb p q σ E' := by
-  classical
-  unfold condProb
-  refine sum_le_sum fun G _ => ?_
-  have h0 := graphProb_nonneg hp hq σ G
-  by_cases hG : E G
-  · rcases h0.lt_or_eq with hpos | hz
-    · rw [ite_eq_left hG, ite_eq_left (h G hG hpos)]
-    · rw [ite_eq_left hG, ← hz]; split_ifs <;> simp
-  · rw [ite_eq_right hG]; split_ifs <;> simp [h0]
+open External.ErdosRenyi1959 (erProb tendsto_erProb_exists_isolated)
 
 /-- The case `β = 0` of Theorem 1 (`rt:beta0-isolated`, the remark after the theorem): each
 community is a `G(n/2, α log n / n)` graph, `α / 2 < 1`, which has an isolated vertex with high
@@ -1564,31 +910,29 @@ private theorem lb_theorem1_std_zero {α : ℝ} (hα : 0 < α) (h : thresholdF �
   have hiso : ∀ (e : Fin m → Fin (2 * m)) (b : Bool), (∀ i, stdLabelling m (e i) = b) →
       (∀ v, stdLabelling m v = b → ∃ i, e i = v) → ∀ G : SimpleGraph (Fin (2 * m)),
       (∃ v, ∀ u, ¬ (G.comap e).Adj v u) →
-      0 < graphProb (edgeProb α (2 * m)) (edgeProb 0 (2 * m)) (stdLabelling m) G →
+      graphProb (edgeProb α (2 * m)) (edgeProb 0 (2 * m)) (stdLabelling m) G ≠ 0 →
       ∃ i, stdLabelling m i = b ∧ ∀ u, ¬ G.Adj i u := by
     intro e b he hsurj G ⟨v, hv⟩ hpos
     rw [hq0] at hpos
     refine ⟨e v, he v, fun u hu => ?_⟩
-    have hσ := lb_no_cross_of_graphProb_pos hpos _ _ hu
+    have hσ := label_eq_of_adj hpos hu
     obtain ⟨i, rfl⟩ := hsurj u (hσ ▸ he v)
     exact hv i (SimpleGraph.comap_adj.2 hu)
   have hA : 2 / 3 ≤ condProb (edgeProb α (2 * m)) (edgeProb 0 (2 * m)) (stdLabelling m)
       (fun G => ∃ i ∈ commA m, ∀ u, ¬ G.Adj i u) := by
-    have hc := lb_condProb_comap (edgeProb α (2 * m)) (edgeProb 0 (2 * m)) (stdLabelling m)
-      (lb_embA_strictMono m) (fun i j => by rw [lb_std_embA, lb_std_embA])
-      (fun H => ∃ v, ∀ u, ¬ H.Adj v u)
-    refine hm.trans (le_of_eq_of_le hc.symm (lb_condProb_le_of_imp hp hq _ fun G hG hpos => ?_))
-    obtain ⟨i, hi, hiso'⟩ := hiso (lb_embA m) true (lb_std_embA m)
-      (fun v hv => (lb_exists_emb v).1 hv) G hG hpos
+    have hc := condProb_comap_embA m (edgeProb α (2 * m)) (edgeProb 0 (2 * m))
+      fun H => ∃ v, ∀ u, ¬ H.Adj v u
+    refine hm.trans (le_of_eq_of_le hc.symm (condProb_mono_ae hp hq _ fun G hpos hG => ?_))
+    obtain ⟨i, hi, hiso'⟩ := hiso (embA m) true (stdLabelling_embA m)
+      (fun v hv => (mem_commA_iff_embA m v).1 (mem_commA.2 hv)) G hG hpos
     exact ⟨i, by simpa [commA] using hi, hiso'⟩
   have hB : 2 / 3 ≤ condProb (edgeProb α (2 * m)) (edgeProb 0 (2 * m)) (stdLabelling m)
       (fun G => ∃ j ∈ commB m, ∀ u, ¬ G.Adj j u) := by
-    have hc := lb_condProb_comap (edgeProb α (2 * m)) (edgeProb 0 (2 * m)) (stdLabelling m)
-      (lb_embB_strictMono m) (fun i j => by rw [lb_std_embB, lb_std_embB])
-      (fun H => ∃ v, ∀ u, ¬ H.Adj v u)
-    refine hm.trans (le_of_eq_of_le hc.symm (lb_condProb_le_of_imp hp hq _ fun G hG hpos => ?_))
-    obtain ⟨i, hi, hiso'⟩ := hiso (lb_embB m) false (lb_std_embB m)
-      (fun v hv => (lb_exists_emb v).2 hv) G hG hpos
+    have hc := condProb_comap_embB m (edgeProb α (2 * m)) (edgeProb 0 (2 * m))
+      fun H => ∃ v, ∀ u, ¬ H.Adj v u
+    refine hm.trans (le_of_eq_of_le hc.symm (condProb_mono_ae hp hq _ fun G hpos hG => ?_))
+    obtain ⟨i, hi, hiso'⟩ := hiso (embB m) false (stdLabelling_embB m)
+      (fun v hv => (mem_commB_iff_embB m v).1 (mem_commB.2 hv)) G hG hpos
     exact ⟨i, by simpa [commB] using hi, hiso'⟩
   have hand := condProb_and_ge hp hq (stdLabelling m) (fun G => ∃ i ∈ commA m, ∀ u, ¬ G.Adj i u)
     (fun G => ∃ j ∈ commB m, ∀ u, ¬ G.Adj j u)
@@ -1616,7 +960,7 @@ theorem theorem1_std {α β : ℝ} (hβ : 0 ≤ β) (hβα : β < α) (h : thres
       with m h3 h4 hb
     apply h3
     intro j hj
-    rw [eq7 α β (lb_setH_subset m) j hj]
+    rw [eq7 α β (setH_subset_commA m) j hj]
     calc gammaN (2 * m) * log 10 / (2 * m) < exp (-((thresholdF α β + η) * log (2 * m))) := hb
       _ ≤ tailT m (edgeProb α (2 * m)) (edgeProb β (2 * m))
             (log (2 * m) / log (log (2 * m))) := h4
@@ -1674,7 +1018,7 @@ theorem theorem1_std_whp {α β : ℝ} (hβ : 0 < β) (hβα : β < α) (h : thr
   set ρ := stdProb α β m (EventFHj m j) with hρdef
   have hρ1 : ρ ≤ 1 := condProb_le_one hp hq _ _
   have hρ : exp (-(a * log (2 * m))) ≤ ρ := by
-    rw [hρdef, eq7 α β (lb_setH_subset m) j hj]
+    rw [hρdef, eq7 α β (setH_subset_commA m) j hj]
     calc exp (-(a * log (2 * m))) ≤ tailT m (edgeProb α (2 * m)) (edgeProb β (2 * m))
             (log (2 * m) / log (log (2 * m))) := h4
       _ = tailT m (edgeProb α (2 * m)) (edgeProb β (2 * m)) (deltaN (2 * m)) := by
@@ -1694,7 +1038,7 @@ theorem theorem1_std_whp {α β : ℝ} (hβ : 0 < β) (hβα : β < α) (h : thr
           mul_le_mul hρ hcardR (by positivity) ((exp_pos _).le.trans hρ)
   have hFH : 1 - exp (-(log 10 * exp ((b - a) * log (2 * (m : ℝ))))) ≤
       stdProb α β m (EventFH m) := by
-    rw [stdProb_eventFH α β (lb_setH_subset m) j hj, ← hρdef]
+    rw [stdProb_eventFH α β (setH_subset_commA m) j hj, ← hρdef]
     have hpow : (1 - ρ) ^ #(setH m) ≤ exp (-(ρ * #(setH m))) := by
       calc (1 - ρ) ^ #(setH m) ≤ exp (-ρ) ^ #(setH m) :=
             pow_le_pow_left₀ (by linarith) (one_sub_le_exp_neg ρ) _
@@ -1708,7 +1052,7 @@ theorem theorem1_std_whp {α β : ℝ} (hβ : 0 < β) (hβα : β < α) (h : thr
   have himp : condProb (edgeProb α (2 * m)) (edgeProb β (2 * m)) (stdLabelling m)
       (fun G => EventDelta m G ∧ EventFH m G) ≤ stdProb α β m (EventFA m) :=
     condProb_mono hp hq _ fun G hG =>
-      eventDelta_and_eventFH_imp G (lb_setH_subset m) hG.1 hG.2
+      eventDelta_and_eventFH_imp G (setH_subset_commA m) hG.1 hG.2
   have hB := stdProb_eventFB α β m
   have hboth := condProb_and_ge hp hq (stdLabelling m) (EventFA m) (EventFB m)
   have himp2 : condProb (edgeProb α (2 * m)) (edgeProb β (2 * m)) (stdLabelling m)

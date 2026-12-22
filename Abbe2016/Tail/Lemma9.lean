@@ -18,12 +18,12 @@ the order of the probability for `δ` small: the printed exponent is a misprint.
 `γ = 1/(δ √(log(1/δ)))`, so `γδ = 1/√(log(1/δ))`. The bound holds for `δ` small enough (the last
 step of the proof).
 
-The proof follows Eqs. (56)-(60). Eq. (56) (`l9_eq56`) splits the event at `γδ log n`. The number
-of terms of the second sum is at most `2δn`, and the multiplicative Chernoff bound (`l9_chernoff`)
-with the choice of `γ` (`l9_small`) gives `n^{-(1 + Ω(1))}`. The first sum is `T(n/2, p, q, ·)` at
-the negative offset `-γδ log n`; the argument of Lemma 8 bounds it by the dominant term `T*` at
-that offset (`l9_eq60`), which Eq. (29) bounds by `n^{-g}` (`l9_tailT_le`). In the normalisation of
-Lemma 7 the last argument of `T*` in Eq. (60) is `ε = -2γδ`. -/
+The proof follows Eqs. (56)-(60). Eq. (56) (`l9_eq56`) splits the event at `γδ log n`. The number of
+terms of the second sum is at most `2δn`, and the multiplicative Chernoff bound
+(`binExp_tail_le_of_le`) with the choice of `γ` (`l9_small`) gives `n^{-(1 + Ω(1))}`. The first sum
+is `T(n/2, p, q, ·)` at the negative offset `-γδ log n`; the argument of Lemma 8 bounds it by the
+dominant term `T*` at that offset (`l9_eq60`), which Eq. (29) bounds by `n^{-g}` (`l9_tailT_le`). In
+the normalisation of Lemma 7 the last argument of `T*` in Eq. (60) is `ε = -2γδ`. -/
 
 @[expose] public section
 
@@ -41,120 +41,16 @@ noncomputable def tail4 (a b c d : ℕ) (p q : ℝ) : ℝ :=
 /-- `γ = 1/(δ √(log(1/δ)))`, the constant of the proof of Theorem 4. -/
 noncomputable def gammaC (δ : ℝ) : ℝ := 1 / (δ * √(log (1 / δ)))
 
-/-! ### Expectations of binomial variables
-
-The expectation `E g(X)` of a binomial variable `X ∼ Bin(N, r)`, as a finite sum. The sum of
-independent `Bin(M, r)` and `Bin(N, r)` variables is `Bin(M + N, r)` (`l9_E_add_index`), which
-splits and regroups the sums of the proof of Lemma 9. -/
-
-/-- The expectation `E g(X)` of `X ∼ Bin(N, r)`. -/
-private noncomputable def l9_E (N : ℕ) (r : ℝ) (g : ℕ → ℝ) : ℝ :=
-  ∑ i ∈ range (N + 1), binPMF N r i * g i
-
-/-- Pascal's rule for the binomial probabilities. -/
-private theorem l9_binPMF_succ_succ (N j : ℕ) (r : ℝ) :
-    binPMF (N + 1) r (j + 1) = r * binPMF N r j + (1 - r) * binPMF N r (j + 1) := by
-  unfold binPMF
-  rw [Nat.choose_succ_succ, Nat.cast_add, Nat.succ_sub_succ]
-  rcases lt_or_ge j N with h | h
-  · have e : N - j = (N - (j + 1)) + 1 := by omega
-    rw [e]; ring
-  · rw [Nat.choose_eq_zero_of_lt (by omega : N < j + 1)]; ring
-
-/-- `Bin(N + 1, r)` is `Bin(N, r)` plus an independent `Bernoulli(r)`. -/
-private theorem l9_E_succ (N : ℕ) (r : ℝ) (g : ℕ → ℝ) :
-    l9_E (N + 1) r g = (1 - r) * l9_E N r g + r * l9_E N r (fun i => g (i + 1)) := by
-  have h1 : l9_E (N + 1) r g = ∑ j ∈ range (N + 1), binPMF (N + 1) r (j + 1) * g (j + 1) +
-      binPMF (N + 1) r 0 * g 0 := by
-    unfold l9_E; rw [sum_range_succ']
-  have h2 : l9_E N r g = ∑ j ∈ range (N + 1), binPMF N r (j + 1) * g (j + 1) +
-      binPMF N r 0 * g 0 := by
-    have : l9_E N r g = ∑ i ∈ range (N + 1 + 1), binPMF N r i * g i := by
-      rw [sum_range_succ, l8_binPMF_of_lt (Nat.lt_succ_self N), zero_mul, add_zero]
-      rfl
-    rw [this, sum_range_succ']
-  have h3 : ∑ j ∈ range (N + 1), binPMF (N + 1) r (j + 1) * g (j + 1) =
-      r * l9_E N r (fun i => g (i + 1)) +
-        (1 - r) * ∑ j ∈ range (N + 1), binPMF N r (j + 1) * g (j + 1) := by
-    unfold l9_E
-    rw [mul_sum, mul_sum, ← sum_add_distrib]
-    refine sum_congr rfl fun j _ => ?_
-    rw [l9_binPMF_succ_succ]; ring
-  have h4 : binPMF (N + 1) r 0 = (1 - r) * binPMF N r 0 := by
-    simp only [binPMF, Nat.choose_zero_right, pow_zero, Nat.sub_zero, pow_succ]; ring
-  rw [h1, h2, h3, h4]
-  ring
-
-private theorem l9_E_mono {N : ℕ} {r : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1) {g g' : ℕ → ℝ}
-    (h : ∀ i, g i ≤ g' i) : l9_E N r g ≤ l9_E N r g' :=
-  sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (h i) (l8_binPMF_nonneg hr.1 hr.2 i)
-
-private theorem l9_E_lin (N : ℕ) (r a b : ℝ) (g h : ℕ → ℝ) :
-    l9_E N r (fun i => a * g i + b * h i) = a * l9_E N r g + b * l9_E N r h := by
-  unfold l9_E
-  rw [mul_sum, mul_sum, ← sum_add_distrib]
-  exact sum_congr rfl fun i _ => by ring
-
-private theorem l9_E_add (N : ℕ) (r : ℝ) (g h : ℕ → ℝ) :
-    l9_E N r (fun i => g i + h i) = l9_E N r g + l9_E N r h := by
-  have := l9_E_lin N r 1 1 g h
-  simpa only [one_mul] using this
-
-/-- The binomial probabilities add up to `1`. -/
-private theorem l9_sum_binPMF (N : ℕ) (r : ℝ) : ∑ i ∈ range (N + 1), binPMF N r i = 1 := by
-  have h := add_pow r (1 - r) N
-  rw [add_sub_cancel, one_pow] at h
-  rw [h]
-  exact sum_congr rfl fun i _ => by unfold binPMF; ring
-
-private theorem l9_E_const (N : ℕ) (r c : ℝ) : l9_E N r (fun _ => c) = c := by
-  unfold l9_E
-  rw [← sum_mul, l9_sum_binPMF, one_mul]
-
-/-- The sum of independent `Bin(M, r)` and `Bin(N, r)` variables is `Bin(M + N, r)`. -/
-private theorem l9_E_add_index (M : ℕ) (r : ℝ) : ∀ (N : ℕ) (g : ℕ → ℝ),
-    l9_E (M + N) r g = l9_E M r (fun i => l9_E N r (fun j => g (i + j))) := by
-  intro N
-  induction N with
-  | zero =>
-    intro g
-    simp [l9_E, binPMF]
-  | succ N ih =>
-    intro g
-    rw [← add_assoc, l9_E_succ, ih, ih, ← l9_E_lin]
-    congr 1
-    funext i
-    rw [l9_E_succ]
-    simp only [add_assoc]
-
-/-- `E g(Bin(N, r))` grows with `N` for `g` nondecreasing. -/
-private theorem l9_E_le_of_le {N N' : ℕ} {r : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1) {g : ℕ → ℝ}
-    (hg : Monotone g) (hN : N ≤ N') : l9_E N r g ≤ l9_E N' r g := by
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hN
-  rw [l9_E_add_index]
-  refine l9_E_mono hr fun i => ?_
-  calc g i = l9_E j r (fun _ => g i) := (l9_E_const j r (g i)).symm
-    _ ≤ _ := l9_E_mono hr fun k => hg (Nat.le_add_right i k)
-
 /-! ### The split (56) -/
 
 /-- `tail4` as an iterated expectation. -/
-private theorem l9_tail4_eq (a b c d : ℕ) (p q : ℝ) :
-    tail4 a b c d p q = l9_E a q (fun i => l9_E b p (fun j => l9_E c p (fun k => l9_E d q
+theorem tail4_eq_binExp (a b c d : ℕ) (p q : ℝ) :
+    tail4 a b c d p q = binExp a q (fun i => binExp b p (fun j => binExp c p (fun k => binExp d q
       (fun l => if k + l ≤ i + j then 1 else 0)))) := by
-  unfold tail4 l9_E
+  unfold tail4 binExp
   simp only [mul_sum]
   refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => sum_congr rfl fun k _ =>
     sum_congr rfl fun l _ => ?_
-  split_ifs <;> ring
-
-/-- `T(m, p, q, ε)` as an iterated expectation. -/
-private theorem l9_tailT_eq (m : ℕ) (p q ε : ℝ) :
-    tailT m p q ε = l9_E m q (fun i => l9_E m p (fun k => if ε ≤ (i : ℝ) - k then 1 else 0)) := by
-  unfold tailT tailTgen l9_E
-  rw [sum_comm]
-  simp only [mul_sum]
-  refine sum_congr rfl fun i _ => sum_congr rfl fun k _ => ?_
   split_ifs <;> ring
 
 /-- **Eq. (56)** (`sumoftwoterms`): for `a, c ≤ m` and every `x`,
@@ -163,45 +59,48 @@ P(∑_{i ≤ m} Z_i - ∑_{i ≤ m} W'_i ≥ -x) + P(∑_{i ≤ b} W_i + ∑_{c 
 The paper's three steps: the `Z'_i` are dropped and the first sum is extended to `m` terms; the
 sum of the `W'_i` over `i ≤ c` is the one over `i ≤ m` minus the one over `c < i ≤ m`; and
 `A + B ≥ 0` implies `A ≥ -x` or `B ≥ x`. -/
-private theorem l9_eq56 {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)
+theorem l9_eq56 {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)
     {a c m : ℕ} (b d : ℕ) (ha : a ≤ m) (hc : c ≤ m) (x : ℝ) :
     tail4 a b c d p q ≤ tailT m p q (-x) +
-      l9_E (b + (m - c)) p (fun k => if x ≤ (k : ℝ) then 1 else 0) := by
+      binExp (b + (m - c)) p (fun k => if x ≤ (k : ℝ) then 1 else 0) := by
   -- the `Z'_i` are dropped
   have h1 : tail4 a b c d p q ≤
-      l9_E a q (fun i => l9_E b p (fun j => l9_E c p (fun k => if k ≤ i + j then 1 else 0))) := by
-    rw [l9_tail4_eq]
-    refine l9_E_mono hq fun i => l9_E_mono hp fun j => l9_E_mono hp fun k => ?_
-    calc l9_E d q (fun l => if k + l ≤ i + j then 1 else 0)
-        ≤ l9_E d q (fun _ => if k ≤ i + j then 1 else 0) := by
-          refine l9_E_mono hq fun l => ?_
+      binExp a q (fun i => binExp b p (fun j =>
+        binExp c p (fun k => if k ≤ i + j then 1 else 0))) := by
+    rw [tail4_eq_binExp]
+    refine binExp_mono hq fun i => binExp_mono hp fun j => binExp_mono hp fun k => ?_
+    calc binExp d q (fun l => if k + l ≤ i + j then 1 else 0)
+        ≤ binExp d q (fun _ => if k ≤ i + j then 1 else 0) := by
+          refine binExp_mono hq fun l => ?_
           split_ifs with h h'
           · exact le_rfl
           · omega
           · exact zero_le_one
           · exact le_rfl
-      _ = _ := l9_E_const _ _ _
+      _ = _ := binExp_const _ _ _
   -- the first sum is extended to `m` terms
-  have h2 : l9_E a q (fun i => l9_E b p (fun j => l9_E c p (fun k =>
+  have h2 : binExp a q (fun i => binExp b p (fun j => binExp c p (fun k =>
         if k ≤ i + j then 1 else 0))) ≤
-      l9_E m q (fun i => l9_E b p (fun j => l9_E c p (fun k => if k ≤ i + j then 1 else 0))) := by
-    refine l9_E_le_of_le hq (fun i i' hii => l9_E_mono hp fun j => l9_E_mono hp fun k => ?_) ha
+      binExp m q (fun i => binExp b p (fun j =>
+        binExp c p (fun k => if k ≤ i + j then 1 else 0))) := by
+    refine binExp_le_of_le hq
+      (fun i i' hii => binExp_mono hp fun j => binExp_mono hp fun k => ?_) ha
     split_ifs with h h'
     · exact le_rfl
     · omega
     · exact zero_le_one
     · exact le_rfl
   -- the `W'_i` with `c < i ≤ m` are added on both sides, and `A + B ≥ 0` is split
-  have h3 : l9_E m q (fun i => l9_E b p (fun j => l9_E c p (fun k =>
+  have h3 : binExp m q (fun i => binExp b p (fun j => binExp c p (fun k =>
         if k ≤ i + j then 1 else 0))) ≤
-      l9_E m q (fun i => l9_E b p (fun j => l9_E c p (fun k => l9_E (m - c) p (fun k' =>
+      binExp m q (fun i => binExp b p (fun j => binExp c p (fun k => binExp (m - c) p (fun k' =>
         (if -x ≤ (i : ℝ) - ((k + k' : ℕ) : ℝ) then 1 else 0) +
           (if x ≤ ((j + k' : ℕ) : ℝ) then 1 else 0))))) := by
-    refine l9_E_mono hq fun i => l9_E_mono hp fun j => l9_E_mono hp fun k => ?_
+    refine binExp_mono hq fun i => binExp_mono hp fun j => binExp_mono hp fun k => ?_
     calc (if k ≤ i + j then (1 : ℝ) else 0)
-        = l9_E (m - c) p (fun _ => if k ≤ i + j then 1 else 0) := (l9_E_const _ _ _).symm
+        = binExp (m - c) p (fun _ => if k ≤ i + j then 1 else 0) := (binExp_const _ _ _).symm
       _ ≤ _ := by
-          refine l9_E_mono hp fun k' => ?_
+          refine binExp_mono hp fun k' => ?_
           by_cases h : k ≤ i + j
           · rw [ite_eq_left h]
             have h' : (k : ℝ) ≤ i + j := by exact_mod_cast h
@@ -214,59 +113,17 @@ private theorem l9_eq56 {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈
             split_ifs <;> norm_num
   refine h1.trans (h2.trans (h3.trans (le_of_eq ?_)))
   have hcm : c + (m - c) = m := by omega
-  simp only [l9_E_add, l9_E_const]
+  simp only [binExp_add, binExp_const]
   congr 1
-  · rw [l9_tailT_eq]
+  · rw [tailT, tailTgen_eq_binExp]
     congr 1
     funext i
-    have h := l9_E_add_index c p (m - c) (fun k => if -x ≤ (i : ℝ) - (k : ℝ) then 1 else 0)
+    have h := binExp_add_index c p (m - c) (fun k => if -x ≤ (i : ℝ) - (k : ℝ) then 1 else 0)
     rw [hcm] at h
     exact h.symm
-  · exact (l9_E_add_index b p (m - c) (fun k => if x ≤ (k : ℝ) then 1 else 0)).symm
+  · exact (binExp_add_index b p (m - c) (fun k => if x ≤ (k : ℝ) then 1 else 0)).symm
 
 /-! ### The second term of (56): the multiplicative Chernoff bound -/
-
-open MeasureTheory ProbabilityTheory unitInterval in
-/-- The multiplicative Chernoff bound in the paper's form
-`P(X ≥ (1 + ε) μ) ≤ ((1 + ε)/e)^{-(1 + ε) μ}`, `X ∼ Bin(N, r)`, `μ = N r`: if `c > 1` and
-`c μ ≤ x`, then `P(X ≥ x) ≤ (c/e)^{-x}`. It is `chernoff_binomial` at `t = x/μ ≥ c`, with
-`e^{t - 1}/t^t ≤ (t/e)^{-t}`. -/
-private theorem l9_chernoff {N : ℕ} {r : ℝ} (hr : r ∈ Set.Icc (0 : ℝ) 1) {x c : ℝ}
-    (hμ : 0 < N * r) (hc : 1 < c) (hx : c * (N * r) ≤ x) :
-    l9_E N r (fun k => if x ≤ (k : ℝ) then 1 else 0) ≤ exp (-(x * (log c - 1))) := by
-  set μ := (N : ℝ) * r with hμdef
-  set t := x / μ with ht
-  have hct : c ≤ t := by rw [ht, le_div_iff₀ hμ]; exact hx
-  have ht1 : 1 < t := by linarith
-  have ht0 : 0 < t := by linarith
-  have htμ : t * μ = x := by rw [ht]; field_simp
-  have hx0 : 0 < x := by rw [← htμ]; positivity
-  set P : I := ⟨r, hr⟩
-  have hsum : l9_E N r (fun k => if x ≤ (k : ℝ) then 1 else 0) ≤
-      (binomial N P).real {k : ℕ | t * (N * (P : ℝ)) ≤ k} := by
-    have e1 : l9_E N r (fun k => if x ≤ (k : ℝ) then 1 else 0) =
-        ∑ i ∈ (range (N + 1)).filter (fun i : ℕ => x ≤ (i : ℝ)), (binomial N P).real {i} := by
-      unfold l9_E
-      rw [sum_filter]
-      refine sum_congr rfl fun i _ => ?_
-      rw [binomial_real_singleton]
-      by_cases h : x ≤ (i : ℝ) <;> simp [h, binPMF, P]
-    rw [e1, sum_measureReal_singleton]
-    refine measureReal_mono ?_
-    intro k hk
-    simp only [coe_filter, mem_range, Set.mem_ofPred_eq] at hk ⊢
-    change t * μ ≤ k
-    rw [htμ]; exact hk.2
-  refine hsum.trans ((External.MitzenmacherUpfal2005.chernoff_binomial N P ht1).trans ?_)
-  change (exp (t - 1) / t ^ t) ^ μ ≤ _
-  have hbase : 0 < exp (t - 1) / t ^ t := by positivity
-  rw [rpow_def_of_pos hbase, log_div (exp_pos _).ne' (rpow_pos_of_pos ht0 t).ne', log_exp,
-    log_rpow ht0]
-  refine exp_le_exp.2 ?_
-  have hlog : log c ≤ log t := log_le_log (by linarith) hct
-  have e : (t - 1 - t * log t) * μ = x - μ - x * log t := by rw [← htμ]; ring
-  rw [e]
-  nlinarith [mul_le_mul_of_nonneg_left hlog hx0.le]
 
 /-- The choice of `δ₀` in Lemma 9: for `δ` small enough, with `s = √(log(1/δ))`, so that
 `γδ = 1/s` and `log γ = s² - log s`: `0 < γδ < (α - β)/2`, `γ > 2α`, and the exponent
@@ -325,37 +182,14 @@ private theorem l9_small {α β : ℝ} (hα : 0 < α) (hβα : β < α) :
 
 /-! ### The first term of (56): the adaptation of Lemma 8 -/
 
-/-- `P(X = k + 1) (k + 1)(1 - r) = P(X = k) (N - k) r` for `X ∼ Bin(N, r)`. -/
-private theorem l9_binPMF_ratio (N k : ℕ) (r : ℝ) :
-    binPMF N r (k + 1) * (((k : ℝ) + 1) * (1 - r)) = binPMF N r k * (((N : ℝ) - k) * r) := by
-  rcases lt_trichotomy k N with h | h | h
-  · have hC : (N.choose (k + 1) : ℝ) * (k + 1) = N.choose k * ((N : ℝ) - k) := by
-      have := Nat.choose_succ_right_eq N k
-      have h2 : ((N - k : ℕ) : ℝ) = (N : ℝ) - k := Nat.cast_sub h.le
-      rw [← h2]
-      exact_mod_cast this
-    have e : N - k = (N - (k + 1)) + 1 := by omega
-    unfold binPMF
-    rw [e]
-    calc (N.choose (k + 1) : ℝ) * r ^ (k + 1) * (1 - r) ^ (N - (k + 1)) *
-          (((k : ℝ) + 1) * (1 - r))
-        = ((N.choose (k + 1) : ℝ) * (k + 1)) * r ^ (k + 1) * (1 - r) ^ (N - (k + 1)) *
-            (1 - r) := by ring
-      _ = _ := by rw [hC]; ring
-  · subst h
-    rw [l8_binPMF_of_lt (Nat.lt_succ_self k)]
-    ring
-  · rw [l8_binPMF_of_lt (by omega : N < k + 1), l8_binPMF_of_lt h]
-    ring
-
 /-- `P(X = k) ≤ P(X = k + 1)` for `k + 1 ≤ (N + 1) r`, `X ∼ Bin(N, r)`. -/
 private theorem l9_binPMF_le_succ {N k : ℕ} {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1)
     (hk : (k : ℝ) + 1 ≤ (N + 1) * r) : binPMF N r k ≤ binPMF N r (k + 1) := by
   have h1r : 0 < 1 - r := by linarith
   have hpos : 0 < ((k : ℝ) + 1) * (1 - r) := by positivity
   refine le_of_mul_le_mul_right ?_ hpos
-  rw [l9_binPMF_ratio]
-  exact mul_le_mul_of_nonneg_left (by nlinarith) (l8_binPMF_nonneg hr0 hr1.le k)
+  rw [binPMF_succ_mul]
+  exact mul_le_mul_of_nonneg_left (by nlinarith) (binPMF_nonneg ⟨hr0, hr1.le⟩ k)
 
 /-- `P(X = k + 1) ≤ P(X = k)` for `(N + 1) r ≤ k + 1`, `X ∼ Bin(N, r)`. -/
 private theorem l9_binPMF_succ_le {N k : ℕ} {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1)
@@ -363,17 +197,8 @@ private theorem l9_binPMF_succ_le {N k : ℕ} {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r
   have h1r : 0 < 1 - r := by linarith
   have hpos : 0 < ((k : ℝ) + 1) * (1 - r) := by positivity
   refine le_of_mul_le_mul_right ?_ hpos
-  rw [l9_binPMF_ratio]
-  exact mul_le_mul_of_nonneg_left (by nlinarith) (l8_binPMF_nonneg hr0 hr1.le k)
-
-/-- `T*(m, p, q, d) ≥ 0`. -/
-private theorem l9_dominantT_nonneg {m : ℕ} {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
-    (hq : q ∈ Set.Icc (0 : ℝ) 1) (d : ℤ) : 0 ≤ dominantT m p q d := by
-  unfold dominantT
-  refine le_trans ?_ (Finset.le_sup' _ (mem_range.2 (Nat.succ_pos m)))
-  split_ifs
-  · exact mul_nonneg (l8_binPMF_nonneg hp.1 hp.2 _) (l8_binPMF_nonneg hq.1 hq.2 _)
-  · exact le_rfl
+  rw [binPMF_succ_mul]
+  exact mul_le_mul_of_nonneg_left (by nlinarith) (binPMF_nonneg ⟨hr0, hr1.le⟩ k)
 
 /-- The dominant-term bound at a negative offset: for `0 ≤ D ≤ (m + 1)(p - q)` and
 `k ≤ l + D`, `P(W = k) P(Z = l) ≤ T*(m, p, q, -D)`. If `k < l + D`, one of two moves towards the
@@ -394,13 +219,13 @@ private theorem l9_term_le_dominantT {m : ℕ} {p q : ℝ} (hq : 0 ≤ q) (hqp :
       rw [ite_eq_left (by omega : 0 ≤ (k : ℤ) + -(D : ℤ)),
         show ((k : ℤ) + -(D : ℤ)).toNat = l by omega]
       rfl
-    · rw [l8_binPMF_of_lt (by omega : m < k), zero_mul]
-      exact l9_dominantT_nonneg ⟨hp0, hp.le⟩ ⟨hq, hq1.le⟩ _
+    · rw [binPMF_of_lt (by omega : m < k), zero_mul]
+      exact dominantT_nonneg ⟨hp0, hp.le⟩ ⟨hq, hq1.le⟩ _
   | succ e ih =>
     intro k l h
     by_cases hk : (k : ℝ) + 1 ≤ (m + 1) * p
     · exact (mul_le_mul_of_nonneg_right (l9_binPMF_le_succ hp0 hp hk)
-        (l8_binPMF_nonneg hq hq1.le l)).trans (ih (k + 1) l (by omega))
+        (binPMF_nonneg ⟨hq, hq1.le⟩ l)).trans (ih (k + 1) l (by omega))
     · push Not at hk
       have hl : ((m : ℝ) + 1) * q < l := by
         have h1 : (k : ℝ) + 1 ≤ l + D := by exact_mod_cast (by omega : k + 1 ≤ l + D)
@@ -411,7 +236,7 @@ private theorem l9_term_le_dominantT {m : ℕ} {p q : ℝ} (hq : 0 ≤ q) (hqp :
       obtain ⟨l', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hl0.ne'
       push_cast at hl
       exact (mul_le_mul_of_nonneg_left (l9_binPMF_succ_le hq hq1 hl.le)
-        (l8_binPMF_nonneg hp0 hp.le k)).trans (ih k l' (by omega))
+        (binPMF_nonneg ⟨hp0, hp.le⟩ k)).trans (ih k l' (by omega))
 
 /-- **Eq. (60)**, with the factors that the steps of Eq. (52) give at the offset `-D`: for
 `0 ≤ D ≤ (m + 1)(p - q)` and an integer `M`,
@@ -426,11 +251,11 @@ private theorem l9_eq60 {p q : ℝ} (hq : 0 ≤ q) (hqp : q ≤ p) (hp : p < 1) 
   have hp0 : 0 ≤ p := hq.trans hqp
   have hq1 : q ≤ 1 := hqp.trans hp.le
   set T := dominantT m p q (-(D : ℤ)) with hT
-  have hT0 : 0 ≤ T := l9_dominantT_nonneg ⟨hp0, hp.le⟩ ⟨hq, hq1⟩ _
-  have ha : ∀ k, 0 ≤ binPMF m p k := l8_binPMF_nonneg hp0 hp.le
-  have hb : ∀ l, 0 ≤ binPMF m q l := l8_binPMF_nonneg hq hq1
+  have hT0 : 0 ≤ T := dominantT_nonneg ⟨hp0, hp.le⟩ ⟨hq, hq1⟩ _
+  have ha : ∀ k, 0 ≤ binPMF m p k := binPMF_nonneg ⟨hp0, hp.le⟩
+  have hb : ∀ l, 0 ≤ binPMF m q l := binPMF_nonneg ⟨hq, hq1⟩
   have hb1 : ∀ l ∈ range (m + 1), binPMF m q l ≤ 1 := fun l hl => by
-    rw [← l9_sum_binPMF m q]
+    rw [← sum_binPMF m q]
     exact single_le_sum (f := fun l => binPMF m q l) (fun l _ => hb l) hl
   -- the difference is the sum over the pairs with `k ≤ l + D` and `l ≤ k + M`
   have hdiff : tailT m p q (-(D : ℝ)) - tailT m p q (M + 1) =
@@ -698,7 +523,7 @@ private theorem l9_tailT_le {α β θ : ℝ} (hβ : 0 < β) (hβα : β < α) (h
     linarith
   -- Eq. (58), with Eqs. (59) and (60)
   have h51' : tailT m p q (M + 1) ≤ exp (-κ * x ^ 2 / y) :=
-    (l8_tailT_anti hp hq hM1.le).trans (h51 m hmy)
+    (tailTgen_anti hp hq hM1.le).trans (h51 m hmy)
   have h60 := l9_eq60 hq.1 hqp hp1 hDpq M
   rw [l9_tailT_floor m p q (by positivity)]
   have hEκ : ∀ c, min κ κW ≤ c → exp (-c * x ^ 2 / y) ≤ exp (-(min κ κW) * x ^ 2 / y) := by
@@ -710,8 +535,8 @@ private theorem l9_tailT_le {α β θ : ℝ} (hβ : 0 < β) (hβα : β < α) (h
     have := mul_le_mul_of_nonneg_right hxθ hx0.le
     linarith
   have := l9_combine hx1 (by linarith) hy1 (exp_pos _).le (by positivity) hMD
-    (l9_dominantT_nonneg hp hq _) hT
-    (sum_nonneg fun k _ => l8_binPMF_nonneg hp.1 hp.2 k)
+    (dominantT_nonneg hp hq _) hT
+    (sum_nonneg fun k _ => binPMF_nonneg hp k)
     ((hW m hmy).trans (hEκ _ (min_le_right _ _))) (h51'.trans (hEκ _ (min_le_left _ _))) hA1 hA2
   linarith
 
@@ -790,25 +615,14 @@ theorem lemma9 {α β : ℝ} (hβ : 0 < β) (hβα : β < α) :
     have hN1 : 1 ≤ N := Nat.le_floor (by push_cast; linarith)
     have hN0 : (0 : ℝ) < N := by exact_mod_cast hN1
     have hp0 : 0 < p := by rw [hpe]; positivity
-    have hmono : Monotone (fun k : ℕ => if θ * x ≤ (k : ℝ) then (1 : ℝ) else 0) := by
-      intro k k' hk
-      have hk' : (k : ℝ) ≤ k' := by exact_mod_cast hk
-      dsimp only
-      split_ifs with h h'
-      · exact le_rfl
-      · exact absurd (h.trans hk') h'
-      · exact zero_le_one
-      · exact le_rfl
-    refine (l9_E_le_of_le hp hmono hbN).trans ?_
     -- the multiplicative Chernoff bound with `1 + ε = γ/(2α)`
-    have hμ : gammaC δ / (2 * α) * (N * p) ≤ θ * x := by
-      have h1 : (N : ℝ) * p ≤ 2 * δ * α * x := by
-        calc (N : ℝ) * p ≤ 2 * δ * (2 * m) * p := mul_le_mul_of_nonneg_right hNle hp0.le
-          _ = 2 * δ * α * x := by rw [hpe]; field_simp
-      calc _ ≤ gammaC δ / (2 * α) * (2 * δ * α * x) :=
-            mul_le_mul_of_nonneg_left h1 (by linarith)
-        _ = θ * x := by rw [hθdef]; field_simp
-    refine (l9_chernoff hp (by positivity) hγ1 hμ).trans ?_
+    have hν : (N : ℝ) * p ≤ 2 * δ * α * x := by
+      calc (N : ℝ) * p ≤ 2 * δ * (2 * m) * p := mul_le_mul_of_nonneg_right hNle hp0.le
+        _ = 2 * δ * α * x := by rw [hpe]; field_simp
+    have hγ : θ * x / (2 * δ * α * x) = gammaC δ / (2 * α) := by rw [hθdef]; field_simp
+    refine (binExp_tail_le_of_le hp hbN (by positivity) hν
+      ((one_lt_div (by positivity)).1 (hγ ▸ hγ1))).trans ?_
+    rw [hγ]
     rw [rpow_def_of_pos (by positivity)]
     refine exp_le_exp.2 ?_
     nlinarith [mul_le_mul_of_nonneg_right hexp hx0.le]

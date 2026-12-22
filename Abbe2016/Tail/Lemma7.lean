@@ -149,13 +149,6 @@ private theorem l7_binPMF_le {m k : ℕ} {p α L : ℝ} (hp0 : 0 ≤ p) (hp1 : p
       congr 1
       linear_combination (-1 : ℝ) * hmp
 
-/-- `binPMF m p k ≥ 0` for `0 ≤ p ≤ 1`. -/
-private theorem l7_binPMF_nonneg {m k : ℕ} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
-    0 ≤ binPMF m p k := by
-  have : 0 ≤ 1 - p := by linarith
-  unfold binPMF
-  positivity
-
 /-- Eqs. (34) and (42) for one pair of indices `(k, l)`: with `m p = α L`, `m q = β L`,
 `τ = k / L` and `ε = (l - k) / L`, Eqs. (32), (33) and `-log(1 - p) ≥ p` give
 `-log V(k, l) ≥ L h(τ, ε) - (k p + l q)`, where `k p + l q = L ((p + q) τ + q ε)`. By
@@ -182,7 +175,7 @@ private theorem l7_termV_le {α β p q L E η : ℝ} (hα : 0 < α) (hβ : 0 < �
     calc binPMF m p k * binPMF m q l
         ≤ exp (-(L * (τ * log (τ / exp 1) - τ * log α + α)) + k * p) *
           exp (-(L * ((τ + ε) * log ((τ + ε) / exp 1) - (τ + ε) * log β + β)) + l * q) :=
-          mul_le_mul h1 h2 (l7_binPMF_nonneg hq0 hq1) (exp_pos _).le
+          mul_le_mul h1 h2 (binPMF_nonneg ⟨hq0, hq1⟩ _) (exp_pos _).le
       _ = exp (-(L * hFun α β τ ε) + k * p + l * q) := by
           rw [← exp_add, hh]
           ring_nf
@@ -276,7 +269,7 @@ private theorem l7_termV_ge {α β p q L : ℝ} (hα : 0 < α) (hβ : 0 < β) {m
   have h2 := l7_binPMF_ge hq0 hq1 hβ hL hmq hl6 hl
   have hh := l7_hFun_eq hα hβ (k / L) (l / L)
   rw [show (l : ℝ) / L - k / L = (l - k) / L by ring] at hh
-  have hpos : 0 ≤ binPMF m p k := l7_binPMF_nonneg hp0.le (by linarith)
+  have hpos : 0 ≤ binPMF m p k := binPMF_nonneg ⟨hp0.le, by linarith⟩ _
   unfold termV
   refine le_trans (le_of_eq ?_) (mul_le_mul h1 h2 (exp_pos _).le hpos)
   rw [← exp_add, hh]

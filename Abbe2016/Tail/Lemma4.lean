@@ -20,16 +20,8 @@ namespace Abbe2016
 
 open Finset Filter Topology Real
 
-/-- `binPMF m p k ≥ 0` for `0 ≤ p ≤ 1`. -/
-private theorem l7_binPMF_nonneg_of_mem {m k : ℕ} {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) :
-    0 ≤ binPMF m p k := by
-  have : 0 ≤ 1 - p := by linarith [hp.2]
-  have := hp.1
-  unfold binPMF
-  positivity
-
 /-- `T(N_z, N_w, p, q, ε)` decreases in `ε`. -/
-private theorem l7_tailTgen_anti {Nz Nw : ℕ} {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
+theorem tailTgen_anti {Nz Nw : ℕ} {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) {ε ε' : ℝ} (h : ε ≤ ε') :
     tailTgen Nz Nw p q ε' ≤ tailTgen Nz Nw p q ε := by
   unfold tailTgen
@@ -37,7 +29,7 @@ private theorem l7_tailTgen_anti {Nz Nw : ℕ} {p q : ℝ} (hp : p ∈ Set.Icc (
   split_ifs with h1 h2
   · exact le_rfl
   · exact absurd (h.trans h1) h2
-  · exact mul_nonneg (l7_binPMF_nonneg_of_mem hp) (l7_binPMF_nonneg_of_mem hq)
+  · exact mul_nonneg (binPMF_nonneg hp _) (binPMF_nonneg hq _)
   · exact le_rfl
 
 /-- The dominant term `T*(m, p, q, δ)` at the integer offset `δ ≥ 0` is at most the sum
@@ -47,15 +39,13 @@ private theorem l7_dominantT_le {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1)
     (hq : q ∈ Set.Icc (0 : ℝ) 1) (m δ : ℕ) :
     dominantT m p q δ ≤ ∑ k ∈ range (m - δ + 1), binPMF m p k * binPMF m q (k + δ) := by
   have hnn : ∀ k ∈ range (m - δ + 1), 0 ≤ binPMF m p k * binPMF m q (k + δ) :=
-    fun k _ => mul_nonneg (l7_binPMF_nonneg_of_mem hp) (l7_binPMF_nonneg_of_mem hq)
+    fun k _ => mul_nonneg (binPMF_nonneg hp _) (binPMF_nonneg hq _)
   refine Finset.sup'_le _ _ fun k _ => ?_
   have hkd : (0 : ℤ) ≤ (k : ℤ) + (δ : ℤ) := by positivity
   simp only [hkd, ↓reduceIte, show ((k : ℤ) + (δ : ℤ)).toNat = k + δ by omega]
   rcases le_or_gt (k + δ) m with h | h
   · exact single_le_sum hnn (mem_range.2 (by omega))
-  · have h0 : binPMF m q (k + δ) = 0 := by
-      rw [binPMF, Nat.choose_eq_zero_of_lt h, Nat.cast_zero, zero_mul, zero_mul]
-    rw [termV, h0, mul_zero]
+  · rw [termV, binPMF_of_lt h, mul_zero]
     exact sum_nonneg hnn
 
 /-- `g(α, β, ·)` is continuous at `0`, the step "`ε log β = o(1)`, `2 √((ε/2)² + αβ) = 2 √(αβ)
@@ -80,7 +70,7 @@ theorem eq44 {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0
     ∑ k ∈ range (m - δ + 1), binPMF m p k * binPMF m q (k + δ) ≤ tailT m p q δ := by
   unfold tailT tailTgen
   have hnn : ∀ k l, 0 ≤ binPMF m p k * binPMF m q l :=
-    fun k l => mul_nonneg (l7_binPMF_nonneg_of_mem hp) (l7_binPMF_nonneg_of_mem hq)
+    fun k l => mul_nonneg (binPMF_nonneg hp _) (binPMF_nonneg hq _)
   calc ∑ k ∈ range (m - δ + 1), binPMF m p k * binPMF m q (k + δ)
       ≤ ∑ k ∈ range (m + 1), binPMF m p k * binPMF m q (k + δ) :=
         sum_le_sum_of_subset_of_nonneg (range_subset_range.2 (by omega))
@@ -196,6 +186,6 @@ theorem lemma4 {α β : ℝ} (hβ : 0 < β) (hβα : β < α) {η : ℝ} (hη : 
     _ ≤ dominantT m (edgeProb α (2 * m)) (edgeProb β (2 * m)) (δ m) := hT
     _ ≤ tailT m (edgeProb α (2 * m)) (edgeProb β (2 * m)) (δ m) := eq45 hp hq m (δ m)
     _ ≤ tailT m (edgeProb α (2 * m)) (edgeProb β (2 * m)) (x / y) :=
-        l7_tailTgen_anti hp hq (Nat.le_ceil _)
+        tailTgen_anti hp hq (Nat.le_ceil _)
 
 end Abbe2016

@@ -335,15 +335,8 @@ theorem l11_setH {m : ℕ} (hm : 0 < m) (hL : 2 ≤ log (2 * m : ℝ)) :
     norm_num at this
     exact this
   have hx : 0 < (2 * m : ℝ) / log (2 * m) ^ 3 := by positivity
-  refine ⟨fun v hv => ?_, ?_, ?_⟩
-  · simp only [setH, mem_filter, mem_univ, true_and] at hv
-    simp only [commA, stdLabelling, mem_filter, mem_univ, true_and, decide_eq_true_eq]
-    exact lt_of_lt_of_le hv (min_le_left _ _)
-  · have hcard : #(setH m) = min m ⌈(2 * m : ℝ) / gammaN (2 * m)⌉₊ := by
-      unfold setH
-      rw [Fin.card_filter_val_lt]
-      omega
-    rw [hcard, hγ, Nat.cast_min]
+  refine ⟨setH_subset_commA m, ?_, ?_⟩
+  · rw [card_setH, hγ, Nat.cast_min]
     refine le_min ?_ (Nat.le_ceil _)
     rw [div_le_iff₀ (by positivity)]
     nlinarith
@@ -517,13 +510,7 @@ theorem l11_vertex_prob_zero {α : ℝ} (hα : 0 < α) (hα2 : α ≤ 2) :
   set P := condProb p 0 (stdLabelling m)
     (fun G => ∃ i ∈ commA m, ∀ u ∈ commA m ∪ commB m, ¬ G.Adj i u) with hPdef
   have hP0 : 0 ≤ P := condProb_nonneg hp ⟨le_rfl, zero_le_one⟩ _ _
-  have hP : 1 / 18 ≤ P := by
-    have e1 : μ / 2 ≤ μ * (1 - p) := by nlinarith
-    have e2 : (1 - p + μ) * P ≤ (1 + μ) * P := by nlinarith [hp.1]
-    have h3 : μ / 2 ≤ (1 + μ) * P := by linarith
-    by_contra hlt
-    push Not at hlt
-    nlinarith [mul_pos (show 0 < 1 + μ by linarith) (show 0 < 1 / 18 - P by linarith)]
+  have hP : 1 / 18 ≤ P := one_div_eighteen_le hμ hp.1 (by linarith) hP0 hbound
   refine hP.trans ?_
   unfold stdProb
   rw [hq0]
