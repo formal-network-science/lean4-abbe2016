@@ -153,6 +153,18 @@ theorem graphProb_perm (p q : ℝ) (σ : Fin n → Bool) (π : Equiv.Perm (Fin n
       exact SimpleGraph.map_adj_apply
     simp only [hadj]
 
+/-- Relabelling the vertices: the probability of `E` given `σ ∘ π.symm` is the probability, given
+`σ`, that the image of the graph under `π` is in `E`. -/
+theorem condProb_perm (p q : ℝ) (σ : Fin n → Bool) (π : Equiv.Perm (Fin n))
+    (E : SimpleGraph (Fin n) → Prop) :
+    condProb p q (σ ∘ π.symm) E = condProb p q σ fun G => E (G.map π.toEmbedding) := by
+  classical
+  unfold condProb
+  refine (Fintype.sum_equiv (SimpleGraph.equivOfBijective π π.bijective) _ _ fun G => ?_).symm
+  change _ = if E (G.map π.toEmbedding) then
+    graphProb p q (σ ∘ π.symm) (G.map π.toEmbedding) else 0
+  rw [graphProb_perm]
+
 /-- Every balanced labelling of `Fin (2 m)` is the standard labelling up to a permutation of
 the vertices. -/
 theorem exists_perm_of_mem_balanced {m : ℕ} {σ : Fin (2 * m) → Bool}
@@ -197,23 +209,8 @@ theorem sbmProb_eq_condProb_std (m : ℕ) (p q : ℝ)
     obtain ⟨π, hπ⟩ := exists_perm_of_mem_balanced hσ
     have hσπ : σ = stdLabelling m ∘ π.symm := by
       rw [← hπ]; funext v; simp
-    -- reindex the graphs by `π`
-    let eG : SimpleGraph (Fin (2 * m)) ≃ SimpleGraph (Fin (2 * m)) :=
-      { toFun := fun H => H.map π.toEmbedding
-        invFun := fun H => H.map π.symm.toEmbedding
-        left_inv := fun H => by
-          simp only [SimpleGraph.map_map]
-          convert SimpleGraph.map_id (G := H)
-          funext v; simp
-        right_inv := fun H => by
-          simp only [SimpleGraph.map_map]
-          convert SimpleGraph.map_id (G := H)
-          funext v; simp }
-    unfold condProb
-    refine (Fintype.sum_equiv eG _ _ fun H => ?_).symm
-    change (if E (stdLabelling m) H then graphProb p q (stdLabelling m) H else 0) =
-      if E σ (H.map π.toEmbedding) then graphProb p q σ (H.map π.toEmbedding) else 0
-    rw [hσπ, hE, graphProb_perm]
+    rw [hσπ, condProb_perm]
+    simp only [hE]
   rw [sbmProb_eq_sum_condProb, sum_congr rfl hstd, sum_const, nsmul_eq_mul]
   have hpos : (#(balancedLabellings (2 * m)) : ℝ) ≠ 0 := by
     exact_mod_cast (card_pos.2 ⟨_, stdLabelling_mem m⟩).ne'
@@ -223,6 +220,119 @@ theorem sbmProb_eq_condProb_std (m : ℕ) (p q : ℝ)
 at `k`. -/
 noncomputable def binPMF (N : ℕ) (p : ℝ) (k : ℕ) : ℝ :=
   N.choose k * p ^ k * (1 - p) ^ (N - k)
+
+/-- The sure event has probability `1`. -/
+theorem condProb_true {p q : ℝ} (σ : Fin n → Bool) : condProb p q σ (fun _ => True) = 1 := by
+  simp only [condProb, ite_true]
+  exact sum_graphProb σ
+
+open Classical in
+/-- The probability of an event that depends only on the pairs of `P` is a sum over the subsets
+of `P`: the pairs outside `P` sum out. -/
+theorem condProb_eq_sum_powerset (p q : ℝ) (σ : Fin n → Bool) {P : Finset (Fin n × Fin n)}
+    (hP : P ⊆ pairs n) (E : SimpleGraph (Fin n) → Prop)
+    (hE : ∀ G G' : SimpleGraph (Fin n), (∀ x ∈ P, (G.Adj x.1 x.2 ↔ G'.Adj x.1 x.2)) →
+      (E G ↔ E G')) :
+    condProb p q σ E = ∑ a ∈ P.powerset,
+      if E (graphOfPairs a) then subsetWeight (pairWeight p q σ) P a else 0 := by
+  classical
+  set w := pairWeight p q σ with hw
+  set R := pairs n \ P with hR
+  have hPeq : pairs n = P ∪ R := (union_sdiff_of_subset hP).symm
+  have hdisj : Disjoint P R := disjoint_sdiff
+  unfold condProb
+  rw [sum_graphs]
+  calc ∑ s ∈ (pairs n).powerset,
+        (if E (graphOfPairs s) then graphProb p q σ (graphOfPairs s) else 0)
+      = ∑ s ∈ (pairs n).powerset,
+          if E (graphOfPairs s) then subsetWeight w (pairs n) s else 0 := by
+        refine sum_congr rfl fun s hs => ?_
+        rw [graphProb_graphOfPairs p q σ (mem_powerset.1 hs)]
+        rfl
+    _ = ∑ a ∈ P.powerset, ∑ c ∈ R.powerset,
+          if E (graphOfPairs (a ∪ c)) then subsetWeight w (P ∪ R) (a ∪ c) else 0 := by
+        conv_lhs => rw [hPeq]
+        exact sum_powerset_union hdisj
+          (fun s => if E (graphOfPairs s) then subsetWeight w (P ∪ R) s else 0)
+    _ = ∑ a ∈ P.powerset, ∑ c ∈ R.powerset,
+          (if E (graphOfPairs a) then subsetWeight w P a else 0) * subsetWeight w R c := by
+        refine sum_congr rfl fun a ha => sum_congr rfl fun c hc => ?_
+        rw [mem_powerset] at ha hc
+        have hcP : c ⊆ pairs n := hc.trans sdiff_subset
+        have haP : a ⊆ pairs n := ha.trans hP
+        have hE' : E (graphOfPairs (a ∪ c)) ↔ E (graphOfPairs a) := by
+          apply hE
+          intro x hx
+          rw [graphOfPairs_adj_iff_mem (union_subset haP hcP) (hP hx),
+            graphOfPairs_adj_iff_mem haP (hP hx), mem_union]
+          constructor
+          · rintro (h | h)
+            · exact h
+            · exact absurd hx (disjoint_right.1 hdisj (hc h))
+          · exact Or.inl
+        rw [hE', subsetWeight_union w hdisj ha hc]
+        split_ifs <;> simp
+    _ = ∑ a ∈ P.powerset, if E (graphOfPairs a) then subsetWeight w P a else 0 := by
+        refine sum_congr rfl fun a _ => ?_
+        rw [← mul_sum, sum_subsetWeight, mul_one]
+
+open Classical in
+/-- Events that depend on disjoint sets of pairs are independent. -/
+theorem condProb_and_of_disjoint (p q : ℝ) (σ : Fin n → Bool)
+    {P P' : Finset (Fin n × Fin n)} (hP : P ⊆ pairs n) (hP' : P' ⊆ pairs n) (hd : Disjoint P P')
+    (E E' : SimpleGraph (Fin n) → Prop)
+    (hE : ∀ G G' : SimpleGraph (Fin n), (∀ x ∈ P, (G.Adj x.1 x.2 ↔ G'.Adj x.1 x.2)) →
+      (E G ↔ E G'))
+    (hE' : ∀ G G' : SimpleGraph (Fin n), (∀ x ∈ P', (G.Adj x.1 x.2 ↔ G'.Adj x.1 x.2)) →
+      (E' G ↔ E' G')) :
+    condProb p q σ (fun G => E G ∧ E' G) = condProb p q σ E * condProb p q σ E' := by
+  classical
+  have hPP : P ∪ P' ⊆ pairs n := union_subset hP hP'
+  rw [condProb_eq_sum_powerset p q σ hPP _ (fun G G' h => and_congr
+      (hE G G' fun x hx => h x (mem_union_left _ hx))
+      (hE' G G' fun x hx => h x (mem_union_right _ hx))),
+    condProb_eq_sum_powerset p q σ hP E hE, condProb_eq_sum_powerset p q σ hP' E' hE',
+    sum_powerset_union hd, sum_mul_sum]
+  refine sum_congr rfl fun a ha => sum_congr rfl fun b hb => ?_
+  rw [mem_powerset] at ha hb
+  have haP := ha.trans hP
+  have hbP := hb.trans hP'
+  have hab : a ∪ b ⊆ pairs n := union_subset haP hbP
+  have h1 : E (graphOfPairs (a ∪ b)) ↔ E (graphOfPairs a) := by
+    apply hE
+    intro x hx
+    rw [graphOfPairs_adj_iff_mem hab (hP hx), graphOfPairs_adj_iff_mem haP (hP hx), mem_union]
+    exact ⟨fun h => h.elim id fun h' => absurd (hb h') (disjoint_left.1 hd hx), Or.inl⟩
+  have h2 : E' (graphOfPairs (a ∪ b)) ↔ E' (graphOfPairs b) := by
+    apply hE'
+    intro x hx
+    rw [graphOfPairs_adj_iff_mem hab (hP' hx), graphOfPairs_adj_iff_mem hbP (hP' hx), mem_union]
+    exact ⟨fun h => h.elim (fun h' => absurd (ha h') (disjoint_right.1 hd hx)) id, Or.inr⟩
+  rw [h1, h2, subsetWeight_union _ hd ha hb]
+  by_cases g1 : E (graphOfPairs a) <;> by_cases g2 : E' (graphOfPairs b) <;> simp [g1, g2]
+
+/-- Events that depend on pairwise disjoint sets of pairs are independent. -/
+theorem condProb_forall_of_disjoint (p q : ℝ) (σ : Fin n → Bool) {ι : Type*} (s : Finset ι)
+    (P : ι → Finset (Fin n × Fin n)) (hP : ∀ i ∈ s, P i ⊆ pairs n)
+    (hd : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → Disjoint (P i) (P j))
+    (E : ι → SimpleGraph (Fin n) → Prop)
+    (hE : ∀ i ∈ s, ∀ G G' : SimpleGraph (Fin n),
+      (∀ x ∈ P i, (G.Adj x.1 x.2 ↔ G'.Adj x.1 x.2)) → (E i G ↔ E i G')) :
+    condProb p q σ (fun G => ∀ i ∈ s, E i G) = ∏ i ∈ s, condProb p q σ (E i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using condProb_true σ
+  | insert a s ha ih =>
+    have hs : ∀ i ∈ s, i ∈ insert a s := fun i hi => mem_insert_of_mem hi
+    have haS := mem_insert_self a s
+    simp only [forall_mem_insert]
+    rw [condProb_and_of_disjoint p q σ (hP a haS) (biUnion_subset.2 fun i hi => hP i (hs i hi))
+      ((disjoint_biUnion_right _ _ _).2 fun i hi => hd a haS i (hs i hi) fun h => ha (h ▸ hi))
+      (E a) (fun G => ∀ i ∈ s, E i G) (hE a haS)
+      (fun G G' h => forall₂_congr fun i hi =>
+        hE i (hs i hi) G G' fun x hx => h x (mem_biUnion.2 ⟨i, hi, hx⟩)),
+      prod_insert ha, ih (fun i hi => hP i (hs i hi))
+        (fun i hi j hj => hd i (hs i hi) j (hs j hj)) (fun i hi => hE i (hs i hi))]
 
 open Classical in
 /-- The numbers of edges in two disjoint sets of pairs `S` and `T`, the first inside the
@@ -237,80 +347,28 @@ theorem condProb_counts {p q : ℝ} (σ : Fin n → Bool) (S T : Finset (Fin n �
   classical
   have hSP : S ⊆ pairs n := fun x hx => mem_pairs.2 (hS x hx).1
   have hTP : T ⊆ pairs n := fun x hx => mem_pairs.2 (hT x hx).1
-  set w := pairWeight p q σ with hw
-  set R := pairs n \ (S ∪ T) with hR
-  have hSTP : S ∪ T ⊆ pairs n := union_subset hSP hTP
-  have hPeq : pairs n = (S ∪ T) ∪ R := (union_sdiff_of_subset hSTP).symm
-  have hdisj : Disjoint (S ∪ T) R := disjoint_sdiff
-  -- adjacency in the graph of a set of pairs
-  have hadj : ∀ s ⊆ pairs n, ∀ x ∈ pairs n, (graphOfPairs s).Adj x.1 x.2 ↔ x ∈ s := by
-    intro s hs x hx
-    have := congrArg (x ∈ ·) (edgePairs_graphOfPairs hs)
-    simp only [mem_edgePairs, eq_iff_iff] at this
-    rw [← this]
-    exact ⟨fun h => ⟨mem_pairs.1 hx, h⟩, fun h => h.2⟩
-  have hcount : ∀ s ⊆ pairs n, ∀ U ⊆ pairs n,
-      #{x ∈ U | (graphOfPairs s).Adj x.1 x.2} = #(s ∩ U) := by
-    intro s hs U hU
-    congr 1
-    ext x
-    simp only [mem_filter, mem_inter]
-    constructor
-    · rintro ⟨hxU, h⟩; exact ⟨(hadj s hs x (hU hxU)).1 h, hxU⟩
-    · rintro ⟨hxs, hxU⟩; exact ⟨hxU, (hadj s hs x (hU hxU)).2 hxs⟩
-  have hwS : ∀ x ∈ S, w x = p := fun x hx => by simp [hw, pairWeight, (hS x hx).2]
-  have hwT : ∀ x ∈ T, w x = q := fun x hx => by simp [hw, pairWeight, (hT x hx).2]
-  unfold condProb
-  rw [sum_graphs]
-  calc ∑ s ∈ (pairs n).powerset, (if f #{x ∈ S | (graphOfPairs s).Adj x.1 x.2}
-          #{x ∈ T | (graphOfPairs s).Adj x.1 x.2} then graphProb p q σ (graphOfPairs s) else 0)
-      = ∑ s ∈ (pairs n).powerset,
-          if f #(s ∩ S) #(s ∩ T) then subsetWeight w (pairs n) s else 0 := by
-        refine sum_congr rfl fun s hs => ?_
-        rw [mem_powerset] at hs
-        rw [hcount s hs S hSP, hcount s hs T hTP, graphProb_graphOfPairs p q σ hs]
-        rfl
-    _ = ∑ a ∈ (S ∪ T).powerset, ∑ c ∈ R.powerset,
-          if f #((a ∪ c) ∩ S) #((a ∪ c) ∩ T) then subsetWeight w ((S ∪ T) ∪ R) (a ∪ c)
-          else 0 := by
-        conv_lhs => rw [hPeq]
-        exact sum_powerset_union hdisj (fun s =>
-          if f #(s ∩ S) #(s ∩ T) then subsetWeight w ((S ∪ T) ∪ R) s else 0)
-    _ = ∑ a ∈ (S ∪ T).powerset, ∑ c ∈ R.powerset,
-          (if f #(a ∩ S) #(a ∩ T) then subsetWeight w (S ∪ T) a else 0) *
-            subsetWeight w R c := by
-        refine sum_congr rfl fun a ha => sum_congr rfl fun c hc => ?_
-        rw [mem_powerset] at ha hc
-        have hcS : c ∩ S = ∅ :=
-          disjoint_iff_inter_eq_empty.1 (disjoint_of_subset_left hc
-            (disjoint_of_subset_right subset_union_left hdisj.symm))
-        have hcT : c ∩ T = ∅ :=
-          disjoint_iff_inter_eq_empty.1 (disjoint_of_subset_left hc
-            (disjoint_of_subset_right subset_union_right hdisj.symm))
-        rw [union_inter_distrib_right, union_inter_distrib_right, hcS, hcT, union_empty,
-          union_empty, subsetWeight_union w hdisj ha hc]
-        split_ifs <;> simp
-    _ = ∑ a ∈ (S ∪ T).powerset,
-          if f #(a ∩ S) #(a ∩ T) then subsetWeight w (S ∪ T) a else 0 := by
-        refine sum_congr rfl fun a _ => ?_
-        rw [← mul_sum, sum_subsetWeight, mul_one]
-    _ = ∑ a ∈ S.powerset, ∑ b ∈ T.powerset,
-          if f #a #b then subsetWeight w S a * subsetWeight w T b else 0 := by
-        rw [sum_powerset_union hST]
-        refine sum_congr rfl fun a ha => sum_congr rfl fun b hb => ?_
-        rw [mem_powerset] at ha hb
-        have haT : a ∩ T = ∅ := disjoint_iff_inter_eq_empty.1 (disjoint_of_subset_left ha hST)
-        have hbS : b ∩ S = ∅ :=
-          disjoint_iff_inter_eq_empty.1 (disjoint_of_subset_left hb hST.symm)
-        rw [union_inter_distrib_right, union_inter_distrib_right, inter_eq_left.2 ha,
-          inter_eq_left.2 hb, haT, hbS, union_empty, empty_union,
-          subsetWeight_union w hST ha hb]
-    _ = ∑ a ∈ S.powerset, ∑ b ∈ T.powerset,
+  rw [condProb_eq_sum_powerset p q σ (union_subset hSP hTP) _ fun G G' h => by
+      rw [filter_congr fun x hx => h x (mem_union_left _ hx),
+        filter_congr fun x hx => h x (mem_union_right _ hx)],
+    sum_powerset_union hST]
+  calc _ = ∑ a ∈ S.powerset, ∑ b ∈ T.powerset,
           if f #a #b then (p ^ #a * (1 - p) ^ (#S - #a)) * (q ^ #b * (1 - q) ^ (#T - #b))
           else 0 := by
         refine sum_congr rfl fun a ha => sum_congr rfl fun b hb => ?_
         rw [mem_powerset] at ha hb
-        rw [subsetWeight_const hwS ha, subsetWeight_const hwT hb]
+        have hadj : ∀ x ∈ pairs n, (graphOfPairs (a ∪ b)).Adj x.1 x.2 ↔ x ∈ a ∪ b := fun x hx =>
+          graphOfPairs_adj_iff_mem (union_subset (ha.trans hSP) (hb.trans hTP)) hx
+        have h1 : {x ∈ S | (graphOfPairs (a ∪ b)).Adj x.1 x.2} = a := by
+          rw [filter_congr fun x hx => hadj x (hSP hx), filter_mem_eq_inter,
+            inter_union_distrib_left, inter_eq_right.2 ha,
+            disjoint_iff_inter_eq_empty.1 (disjoint_of_subset_right hb hST), union_empty]
+        have h2 : {x ∈ T | (graphOfPairs (a ∪ b)).Adj x.1 x.2} = b := by
+          rw [filter_congr fun x hx => hadj x (hTP hx), filter_mem_eq_inter,
+            inter_union_distrib_left, inter_eq_right.2 hb,
+            disjoint_iff_inter_eq_empty.1 (disjoint_of_subset_right ha hST.symm), empty_union]
+        rw [h1, h2, subsetWeight_union _ hST ha hb,
+          subsetWeight_const (r := p) (fun x hx => by simp [pairWeight, (hS x hx).2]) ha,
+          subsetWeight_const (r := q) (fun x hx => by simp [pairWeight, (hT x hx).2]) hb]
     _ = ∑ k ∈ range (#S + 1), ∑ l ∈ range (#T + 1),
           if f k l then binPMF #S p k * binPMF #T q l else 0 := by
         rw [sum_powerset_apply_card (fun k => ∑ b ∈ T.powerset,
@@ -402,11 +460,6 @@ theorem condProb_mono {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ S
   refine sum_le_sum fun G _ => ?_
   have := graphProb_nonneg hp hq σ G
   split_ifs with h1 h2 <;> first | exact le_rfl | exact this | exact absurd (h G h1) h2
-
-/-- The sure event has probability `1`. -/
-theorem condProb_true {p q : ℝ} (σ : Fin n → Bool) : condProb p q σ (fun _ => True) = 1 := by
-  simp only [condProb, ite_true]
-  exact sum_graphProb σ
 
 /-- Probabilities are nonnegative. -/
 theorem condProb_nonneg {p q : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1)

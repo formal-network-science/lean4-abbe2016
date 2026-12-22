@@ -1,6 +1,7 @@
 module
 
 public import Mathlib
+public import Abbe2016.Basic.GraphPairs
 
 /-! # Erdős and Rényi (1959): isolated vertices and connectivity of `G(N, p)`
 
@@ -23,6 +24,8 @@ for connectivity, not by Erdős and Rényi's argument for the model with a given
 namespace External.ErdosRenyi1959
 
 open Finset Filter Topology Real
+open SimpleGraph (pairs mem_pairs edgePairs mem_edgePairs graphOfPairs edgePairs_graphOfPairs
+  graphOfPairs_adj_iff_mem sum_graphs prod_Ioi_eq_prod_pairs)
 
 open Classical in
 /-- The probability of the graph `G` in `G(N, p)`. -/
@@ -34,87 +37,12 @@ open Classical in
 noncomputable def erProb (N : ℕ) (p : ℝ) (E : SimpleGraph (Fin N) → Prop) : ℝ :=
   ∑ G : SimpleGraph (Fin N), if E G then erGraphProb p G else 0
 
-/-! ### Graphs on `Fin N` as sets of pairs
+/-! ### The edges of `G(N, p)` are independent
 
-A graph on `Fin N` is the set of its edges, written as the pairs `(u, v)` with `u < v`, and every
-set of such pairs is the edge set of one graph. The probability of a graph is the product over the
-pairs of the probability of each pair's state, so that a sum over the graphs of a product over the
-pairs factorizes (`sum_prod_pairs`). -/
+The probability of a graph is the product over the pairs `u < v` of the probability of each pair's
+state, so that a sum over the graphs of a product over the pairs factorizes (`sum_prod_pairs`). -/
 
 variable {N : ℕ}
-
-/-- The pairs `(u, v)` of vertices with `u < v`. -/
-private def pairs (N : ℕ) : Finset (Fin N × Fin N) := {x | x.1 < x.2}
-
-private theorem mem_pairs {x : Fin N × Fin N} : x ∈ pairs N ↔ x.1 < x.2 := by
-  simp [pairs]
-
-open Classical in
-/-- The edges of `G`, as the pairs `(u, v)` with `u < v`. -/
-private noncomputable def edgePairs (G : SimpleGraph (Fin N)) : Finset (Fin N × Fin N) :=
-  {x ∈ pairs N | G.Adj x.1 x.2}
-
-/-- The graph whose edges are the pairs of `s`. -/
-private def graphOfPairs (s : Finset (Fin N × Fin N)) : SimpleGraph (Fin N) :=
-  SimpleGraph.fromRel fun u v => (u, v) ∈ s
-
-private theorem mem_edgePairs {G : SimpleGraph (Fin N)} {x : Fin N × Fin N} :
-    x ∈ edgePairs G ↔ x.1 < x.2 ∧ G.Adj x.1 x.2 := by
-  classical
-  simp [edgePairs, mem_pairs]
-
-private theorem graphOfPairs_edgePairs (G : SimpleGraph (Fin N)) :
-    graphOfPairs (edgePairs G) = G := by
-  ext u v
-  simp only [graphOfPairs, SimpleGraph.fromRel_adj, mem_edgePairs]
-  constructor
-  · rintro ⟨_, (⟨_, h⟩ | ⟨_, h⟩)⟩
-    · exact h
-    · exact h.symm
-  · intro h
-    refine ⟨G.ne_of_adj h, ?_⟩
-    rcases lt_or_gt_of_ne (G.ne_of_adj h) with hlt | hlt
-    · exact Or.inl ⟨hlt, h⟩
-    · exact Or.inr ⟨hlt, h.symm⟩
-
-private theorem edgePairs_graphOfPairs {s : Finset (Fin N × Fin N)} (hs : s ⊆ pairs N) :
-    edgePairs (graphOfPairs s) = s := by
-  ext ⟨u, v⟩
-  simp only [mem_edgePairs, graphOfPairs, SimpleGraph.fromRel_adj]
-  constructor
-  · rintro ⟨huv, -, (h | h)⟩
-    · exact h
-    · have := mem_pairs.1 (hs h)
-      exact absurd (lt_trans huv this) (lt_irrefl _)
-  · intro h
-    have huv : u < v := mem_pairs.1 (hs h)
-    exact ⟨huv, huv.ne, Or.inl h⟩
-
-/-- Sums over the graphs on `Fin N` are sums over the subsets of `pairs N`. -/
-private theorem sum_graphs {M : Type*} [AddCommMonoid M] (F : SimpleGraph (Fin N) → M) :
-    ∑ G, F G = ∑ s ∈ (pairs N).powerset, F (graphOfPairs s) := by
-  refine Finset.sum_nbij' (fun G => edgePairs G) graphOfPairs ?_ ?_ ?_ ?_ ?_
-  · intro G _
-    rw [mem_powerset]
-    intro x hx
-    rw [mem_edgePairs] at hx
-    exact mem_pairs.2 hx.1
-  · intro s _
-    simp
-  · intro G _
-    exact graphOfPairs_edgePairs G
-  · intro s hs
-    exact edgePairs_graphOfPairs (mem_powerset.1 hs)
-  · intro G _
-    rw [graphOfPairs_edgePairs]
-
-/-- A product over `u < v` is a product over `pairs N`. -/
-private theorem prod_Ioi_eq_prod_pairs {M : Type*} [CommMonoid M] (g : Fin N × Fin N → M) :
-    ∏ u : Fin N, ∏ v ∈ Ioi u, g (u, v) = ∏ x ∈ pairs N, g x := by
-  classical
-  rw [pairs, prod_filter, Fintype.prod_prod_type]
-  refine Finset.prod_congr rfl fun u _ => ?_
-  rw [← filter_lt_eq_Ioi, prod_filter]
 
 open Classical in
 /-- A sum over the graphs of a product over the pairs of a factor that depends on the pair and on
@@ -125,11 +53,8 @@ private theorem sum_prod_pairs (a b : Fin N × Fin N → ℝ) :
   rw [sum_graphs, prod_add]
   refine sum_congr rfl fun s hs => ?_
   rw [mem_powerset] at hs
-  have hadj : ∀ x ∈ pairs N, ((graphOfPairs s).Adj x.1 x.2 ↔ x ∈ s) := by
-    intro x hx
-    rw [← mem_edgePairs.trans (and_iff_right (mem_pairs.1 hx)), edgePairs_graphOfPairs hs]
-  rw [prod_congr rfl fun x hx => if_congr (hadj x hx) rfl rfl, prod_ite, filter_mem_eq_inter,
-    filter_notMem_eq_sdiff, inter_eq_right.2 hs]
+  rw [prod_congr rfl fun x hx => if_congr (graphOfPairs_adj_iff_mem hs hx) rfl rfl, prod_ite,
+    filter_mem_eq_inter, filter_notMem_eq_sdiff, inter_eq_right.2 hs]
 
 open Classical in
 private theorem erGraphProb_eq_prod_pairs (p : ℝ) (G : SimpleGraph (Fin N)) :

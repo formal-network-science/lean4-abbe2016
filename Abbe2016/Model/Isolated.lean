@@ -4,11 +4,9 @@ public import Abbe2016.Model.Asymptotics
 
 /-! # Isolated vertices, by the second moment method
 
-An event that depends on a set of pairs, its independence from an event that depends on a disjoint
-set of pairs (`condProb_and_of_disjoint`), and the second moment method for the number of the
-vertices of a community that have no neighbour in given sets of vertices
-(`condProb_exists_isolated_ge`). At `α = 2` and `β = 0`, the expected number of isolated vertices of
-a community is bounded below (`isolated_mean_at_two`). -/
+The second moment method for the number of the vertices of a community that have no neighbour in
+given sets of vertices (`condProb_exists_isolated_ge`). At `α = 2` and `β = 0`, the expected number
+of isolated vertices of a community is bounded below (`isolated_mean_at_two`). -/
 
 @[expose] public section
 
@@ -17,64 +15,6 @@ namespace Abbe2016
 open Finset Filter Topology Real
 
 variable {n : ℕ}
-
-/-- In the graph of a set `s` of pairs, the pair `x` is an edge exactly when `x ∈ s`. -/
-theorem graphOfPairs_adj_iff_mem {s : Finset (Fin n × Fin n)} (hs : s ⊆ pairs n)
-    {x : Fin n × Fin n} (hx : x ∈ pairs n) : (graphOfPairs s).Adj x.1 x.2 ↔ x ∈ s := by
-  have := congrArg (x ∈ ·) (edgePairs_graphOfPairs hs)
-  simp only [mem_edgePairs, eq_iff_iff] at this
-  rw [← this]
-  exact ⟨fun h => ⟨mem_pairs.1 hx, h⟩, fun h => h.2⟩
-
-open Classical in
-/-- The probability of an event that depends only on the pairs of `P` is a sum over the subsets
-of `P`: the pairs outside `P` sum out. -/
-theorem condProb_eq_sum_powerset (p q : ℝ) (σ : Fin n → Bool) {P : Finset (Fin n × Fin n)}
-    (hP : P ⊆ pairs n) (E : SimpleGraph (Fin n) → Prop)
-    (hE : ∀ G G' : SimpleGraph (Fin n), (∀ x ∈ P, (G.Adj x.1 x.2 ↔ G'.Adj x.1 x.2)) →
-      (E G ↔ E G')) :
-    condProb p q σ E = ∑ a ∈ P.powerset,
-      if E (graphOfPairs a) then subsetWeight (pairWeight p q σ) P a else 0 := by
-  classical
-  set w := pairWeight p q σ with hw
-  set R := pairs n \ P with hR
-  have hPeq : pairs n = P ∪ R := (union_sdiff_of_subset hP).symm
-  have hdisj : Disjoint P R := disjoint_sdiff
-  unfold condProb
-  rw [sum_graphs]
-  calc ∑ s ∈ (pairs n).powerset,
-        (if E (graphOfPairs s) then graphProb p q σ (graphOfPairs s) else 0)
-      = ∑ s ∈ (pairs n).powerset,
-          if E (graphOfPairs s) then subsetWeight w (pairs n) s else 0 := by
-        refine sum_congr rfl fun s hs => ?_
-        rw [graphProb_graphOfPairs p q σ (mem_powerset.1 hs)]
-        rfl
-    _ = ∑ a ∈ P.powerset, ∑ c ∈ R.powerset,
-          if E (graphOfPairs (a ∪ c)) then subsetWeight w (P ∪ R) (a ∪ c) else 0 := by
-        conv_lhs => rw [hPeq]
-        exact sum_powerset_union hdisj
-          (fun s => if E (graphOfPairs s) then subsetWeight w (P ∪ R) s else 0)
-    _ = ∑ a ∈ P.powerset, ∑ c ∈ R.powerset,
-          (if E (graphOfPairs a) then subsetWeight w P a else 0) * subsetWeight w R c := by
-        refine sum_congr rfl fun a ha => sum_congr rfl fun c hc => ?_
-        rw [mem_powerset] at ha hc
-        have hcP : c ⊆ pairs n := hc.trans sdiff_subset
-        have haP : a ⊆ pairs n := ha.trans hP
-        have hE' : E (graphOfPairs (a ∪ c)) ↔ E (graphOfPairs a) := by
-          apply hE
-          intro x hx
-          rw [graphOfPairs_adj_iff_mem (union_subset haP hcP) (hP hx),
-            graphOfPairs_adj_iff_mem haP (hP hx), mem_union]
-          constructor
-          · rintro (h | h)
-            · exact h
-            · exact absurd hx (disjoint_right.1 hdisj (hc h))
-          · exact Or.inl
-        rw [hE', subsetWeight_union w hdisj ha hc]
-        split_ifs <;> simp
-    _ = ∑ a ∈ P.powerset, if E (graphOfPairs a) then subsetWeight w P a else 0 := by
-        refine sum_congr rfl fun a _ => ?_
-        rw [← mul_sum, sum_subsetWeight, mul_one]
 
 /-- The probability that no pair of `P` is an edge is `∏_{x ∈ P} (1 - w(x))`. -/
 theorem condProb_noEdges (p q : ℝ) (σ : Fin n → Bool) {P : Finset (Fin n × Fin n)}
@@ -99,67 +39,6 @@ theorem condProb_noEdges (p q : ℝ) (σ : Fin n → Bool) {P : Finset (Fin n ×
       h x (ha hx) ((graphOfPairs_adj_iff_mem (ha.trans hP) (hP (ha hx))).2 hx)
     simp only [h1, ↓reduceIte]
   · intro h; exact absurd (empty_mem_powerset P) h
-
-open Classical in
-/-- Events that depend on disjoint sets of pairs are independent. -/
-theorem condProb_and_of_disjoint (p q : ℝ) (σ : Fin n → Bool)
-    {P P' : Finset (Fin n × Fin n)} (hP : P ⊆ pairs n) (hP' : P' ⊆ pairs n) (hd : Disjoint P P')
-    (E E' : SimpleGraph (Fin n) → Prop)
-    (hE : ∀ G G' : SimpleGraph (Fin n), (∀ x ∈ P, (G.Adj x.1 x.2 ↔ G'.Adj x.1 x.2)) →
-      (E G ↔ E G'))
-    (hE' : ∀ G G' : SimpleGraph (Fin n), (∀ x ∈ P', (G.Adj x.1 x.2 ↔ G'.Adj x.1 x.2)) →
-      (E' G ↔ E' G')) :
-    condProb p q σ (fun G => E G ∧ E' G) = condProb p q σ E * condProb p q σ E' := by
-  classical
-  have hPP : P ∪ P' ⊆ pairs n := union_subset hP hP'
-  rw [condProb_eq_sum_powerset p q σ hPP _ (fun G G' h => and_congr
-      (hE G G' fun x hx => h x (mem_union_left _ hx))
-      (hE' G G' fun x hx => h x (mem_union_right _ hx))),
-    condProb_eq_sum_powerset p q σ hP E hE, condProb_eq_sum_powerset p q σ hP' E' hE',
-    sum_powerset_union hd, sum_mul_sum]
-  refine sum_congr rfl fun a ha => sum_congr rfl fun b hb => ?_
-  rw [mem_powerset] at ha hb
-  have haP := ha.trans hP
-  have hbP := hb.trans hP'
-  have hab : a ∪ b ⊆ pairs n := union_subset haP hbP
-  have h1 : E (graphOfPairs (a ∪ b)) ↔ E (graphOfPairs a) := by
-    apply hE
-    intro x hx
-    rw [graphOfPairs_adj_iff_mem hab (hP hx), graphOfPairs_adj_iff_mem haP (hP hx), mem_union]
-    exact ⟨fun h => h.elim id fun h' => absurd (hb h') (disjoint_left.1 hd hx), Or.inl⟩
-  have h2 : E' (graphOfPairs (a ∪ b)) ↔ E' (graphOfPairs b) := by
-    apply hE'
-    intro x hx
-    rw [graphOfPairs_adj_iff_mem hab (hP' hx), graphOfPairs_adj_iff_mem hbP (hP' hx), mem_union]
-    exact ⟨fun h => h.elim (fun h' => absurd (ha h') (disjoint_right.1 hd hx)) id, Or.inr⟩
-  rw [h1, h2, subsetWeight_union _ hd ha hb]
-  by_cases g1 : E (graphOfPairs a) <;> by_cases g2 : E' (graphOfPairs b) <;> simp [g1, g2]
-
-open Classical in
-/-- The pairs `u < v` with one vertex in `U` and the other in `V`. -/
-noncomputable def pairsBetween (U V : Finset (Fin n)) : Finset (Fin n × Fin n) :=
-  (pairs n).filter fun x => (x.1 ∈ U ∧ x.2 ∈ V) ∨ (x.1 ∈ V ∧ x.2 ∈ U)
-
-theorem pairsBetween_subset (U V : Finset (Fin n)) : pairsBetween U V ⊆ pairs n := by
-  classical
-  exact filter_subset _ _
-
-/-- Two graphs that agree on the pairs between `U` and `V` have the same edges between `U` and
-`V`. -/
-theorem adj_iff_of_agree {U V : Finset (Fin n)} {G G' : SimpleGraph (Fin n)}
-    (h : ∀ x ∈ pairsBetween U V, (G.Adj x.1 x.2 ↔ G'.Adj x.1 x.2)) {u v : Fin n}
-    (hu : u ∈ U) (hv : v ∈ V) : G.Adj u v ↔ G'.Adj u v := by
-  classical
-  rcases lt_trichotomy u v with huv | rfl | huv
-  · exact h (u, v) (mem_filter.2 ⟨mem_pairs.2 huv, Or.inl ⟨hu, hv⟩⟩)
-  · simp
-  · rw [G.adj_comm, G'.adj_comm]
-    exact h (v, u) (mem_filter.2 ⟨mem_pairs.2 huv, Or.inr ⟨hv, hu⟩⟩)
-
-theorem mem_pairsBetween {U V : Finset (Fin n)} {x : Fin n × Fin n} :
-    x ∈ pairsBetween U V ↔ x.1 < x.2 ∧ ((x.1 ∈ U ∧ x.2 ∈ V) ∨ (x.1 ∈ V ∧ x.2 ∈ U)) := by
-  classical
-  simp [pairsBetween]
 
 open Classical in
 /-- The second moment method (Cauchy-Schwarz): for events `E_i`, `i ∈ s`, and `X` the number of
