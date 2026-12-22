@@ -24,7 +24,7 @@ Theorem 1.4: the paper's Theorem 5 and its reference [36].
 
 ## Proofs
 
-- The matrix inequality is proved from [`MatrixConcentration.bernstein_tail_real`](https://github.com/vltanh/lean4-matrix-concentration/blob/326ccec7e22c8b278f4eaee97e312186c46898fb/MatrixConcentration/Bernstein/Hermitian.lean#L149) of
+- The matrix inequality is proved from [`MatrixConcentration.bernstein_tail_real`](https://github.com/vltanh/lean4-matrix-concentration/blob/f08a88bbff4bb1c20842a81798aa8e919d081840/MatrixConcentration/Bernstein/Hermitian.lean#L149) of
   [lean4-matrix-concentration](https://github.com/vltanh/lean4-matrix-concentration), by Tropp's
   argument: Lieb's concavity theorem, the subadditivity of matrix cumulant generating functions, the
   master tail bound, and the Bernstein bound on the matrix moment generating function. The package

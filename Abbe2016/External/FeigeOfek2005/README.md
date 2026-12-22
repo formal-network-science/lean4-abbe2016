@@ -13,7 +13,7 @@ adjacency matrix in the sharp dual certificate ([`Abbe2016.sharp_certificate`](.
 when `f(α, β) > 1`, and the partial recovery algorithm of Section VII-B uses it for the spectral
 partition of the first graph.
 
-**Proof.** From [`MatrixConcentration.feigeOfek`](https://github.com/vltanh/lean4-matrix-concentration/blob/326ccec7e22c8b278f4eaee97e312186c46898fb/MatrixConcentration/FeigeOfek/Theorem.lean#L163) of
+**Proof.** From [`MatrixConcentration.feigeOfek`](https://github.com/vltanh/lean4-matrix-concentration/blob/f08a88bbff4bb1c20842a81798aa8e919d081840/MatrixConcentration/FeigeOfek/Theorem.lean#L163) of
 [lean4-matrix-concentration](https://github.com/vltanh/lean4-matrix-concentration), by the argument
 of Feige and Ofek as Chin, Rao and Vu give it (their Appendices A and D): the spectral norm is
 bounded on a net of the unit ball, the light couples by an exponential moment, and the heavy couples

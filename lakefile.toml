@@ -13,27 +13,27 @@ maxSynthPendingDepth = 3
 [[require]]
 name = "NetworkScience"
 git = "https://github.com/formal-network-science/lean4-netsci"
-rev = "f30a273e667a811c7f18eae034a322fc6eee9eca"
+rev = "ac8322235ac11cc6cc045a5c32536273ccbc33b8"
 
 # The hub of this paper: The statistics of networks.
 [[require]]
 name = "NetSciStatistics"
 git = "https://github.com/formal-network-science/lean4-netsci-statistics"
-rev = "dd55ba91a66d9c34f4fc7af3a04a4f5f827b556e"
+rev = "616dabd95a70758dbcc73499531117f33c677abe"
 
 # Matrix concentration inequalities: Lieb's theorem and the matrix Bernstein inequality (Tropp), and
 # the spectral norm of sparse random graphs (Feige and Ofek).
 [[require]]
 name = "MatrixConcentration"
 git = "https://github.com/vltanh/lean4-matrix-concentration"
-rev = "326ccec7e22c8b278f4eaee97e312186c46898fb"
+rev = "f08a88bbff4bb1c20842a81798aa8e919d081840"
 
 # Polynomial time on Turing machines (over cslib-frontier): minimum bisection is NP-complete, and the
 # semidefinite program over the elliptope is solved in polynomial time by path following.
 [[require]]
 name = "Complexity"
 git = "https://github.com/vltanh/lean4-complexity"
-rev = "80d9358563598c75006abc6fee8391c3d924d4ea"
+rev = "4345701da8d550cd52143696fbf515b5b77e387b"
 
 [[require]]
 name = "mathlib"
